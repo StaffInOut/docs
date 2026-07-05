@@ -1,0 +1,131 @@
+---
+title: "StaffInOut Organizasyonunuza Ekip Üyeleri Davet Edin"
+sidebarTitle: "Üye Davet Etme"
+description: "E-posta davetlerini kullanarak StaffInOut organizasyonunuza İK yöneticileri ve adminler ekleyin. Bekleyen davetleri, üye rollerini ve sahiplik transferini yönetin."
+---
+
+StaffInOut, organizasyonunuzdaki iki tür kişiyi birbirinden ayırır: **kullanıcılar** ve **çalışanlar**. Kullanıcılar; ayarları yapılandırmak, devamı incelemek ve izinleri yönetmek için StaffInOut kontrol paneline giriş yapan yöneticiler, İK personeli ve yöneticilerdir. Çalışanlar ise devamı takip edilen kişilerdir — kiosklarla veya çalışan arayüzüyle etkileşim kurarlar, ancak varsayılan olarak kontrol paneli erişimleri yoktur. Bu rehber, organizasyonunuza kullanıcı eklemenin nasıl yapıldığını kapsar.
+
+## Organizasyon rolleri
+
+Organizasyonunuzdaki her kullanıcıya iki rolden biri atanır:
+
+**Sahip (Owner)** — Organizasyonu oluşturan hesap varsayılan olarak sahiptir. Sahip; tüm ayarlar, faturalandırma, üye yönetimi üzerinde tam kontrole sahiptir ve sahipliği başka bir kullanıcıya devredebilir. Her organizasyonda her zaman yalnızca bir sahip bulunur.
+
+**Üye (Member)** — Diğer tüm kullanıcılar üyelerdir. Üyeler operasyonel erişime sahiptir: çalışanları yönetebilir, devam kayıtlarını inceleyebilir, izin taleplerini işleyebilir ve günlük özellikleri kullanabilirler. Üyeler faturalandırma ayarlarına erişemez veya organizasyonu silemez.
+
+<Info>
+  Bir ekip üyesinin faturalandırmayı yönetmesi veya tam yönetim kontrolüne sahip olması gerekiyorsa, üye rolünün bu eylemleri kapsamasını beklemek yerine sahipliği ona devredin.
+</Info>
+
+## Davet gönderin
+
+E-posta adresini sağlayarak yeni bir kullanıcıyı davet edin. StaffInOut iki senaryoyu otomatik olarak işler:
+
+- **Yeni kullanıcı** — e-posta adresi herhangi bir StaffInOut hesabıyla ilişkili değil. Davetli, tek bir adımda hesabını oluşturmak ve organizasyonunuza katılmak için bir bağlantı içeren bir e-posta alır.
+- **Mevcut kullanıcı** — e-posta adresi, halihazırda bir StaffInOut hesabı olan birine aittir. Bir bildirim alır ve yeni bir hesap oluşturmaya gerek kalmadan daveti doğrudan kabul edebilir.
+
+<Steps>
+  <Step title="Üyeler sayfasını açın">
+    StaffInOut kontrol panelinde **Ayarlar → Üyeler** menüsüne gidin.
+  </Step>
+  <Step title="Üye Davet Et'e tıklayın">
+    Davet formunu açmak için **Üye Davet Et** düğmesine tıklayın.
+  </Step>
+  <Step title="E-posta adresini girin">
+    Eklemek istediğiniz kişinin e-posta adresini yazın. Aynı anda bir davet gönderebilirsiniz.
+  </Step>
+  <Step title="Daveti gönderin">
+    **Davet Gönder** düğmesine tıklayın. StaffInOut daveti e-postasını hemen gönderir ve davet, `pending` durumuyla bekleyen davetler listenizde görünür.
+  </Step>
+</Steps>
+
+<Tip>
+  Organizasyonunuzda `allowUserInvites` ayarı devre dışıysa, yalnızca sahip davet gönderebilir. Birini davet etmeye çalışan bir üye davet seçeneğini görmez. Sahibinizden bunu [organizasyon ayarlarında](/tr/getting-started/organization-setup) etkinleştirmesini veya daveti doğrudan göndermesini isteyin.
+</Tip>
+
+## Davet yaşam döngüsü
+
+Bir davet, gönderildiği andan çözüldüğü ana kadar aşağıdaki durumlardan geçer:
+
+| Durum | Anlam |
+|---|---|
+| `pending` | Davet gönderildi ve alıcının yanıtı bekleniyor. |
+| `accepted` | Alıcı daveti kabul etti ve organizasyona katıldı. |
+| `rejected` | Alıcı daveti reddetti. |
+| `revoked` | Bir admin veya sahip, işlem yapılmadan önce daveti iptal etti. |
+| `expired` | Davet, izin verilen süre içinde kabul edilmedi ve artık geçerli değil. |
+
+Tüm davetleri ve mevcut durumlarını **Ayarlar → Üyeler → Davetler** sekmesinde görüntüleyebilirsiniz.
+
+## Bekleyen bir daveti iptal edin
+
+Daveti yanlışlıkla gönderdiyseniz veya kişinin rolü kabul etmeden önce değiştiyse, davet hala `pending` durumundayken istediğiniz zaman iptal edebilirsiniz.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/org/members/invites/INVITE_ID/revoke \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+`INVITE_ID` yerine iptal etmek istediğiniz davetin tanımlayıcısını yazın. Bir daveti iptal etmek alıcıya bildirim göndermez; davet e-postasındaki bağlantı basitçe çalışmaz hale gelir.
+
+## API üzerinden davet gönderin
+
+Bir ekip üyesini programatik olarak davet etmek için, davetlinin e-posta adresiyle birlikte bir `POST` isteği gönderin:
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/org/members/invites \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -d '{
+    "email": "hrmanager@acme.com"
+  }'
+```
+
+Başarılı bir yanıt; oluşturulan davet nesnesini, davet kimliğini, hedef türünü (`new_user` veya `existing_user`) ve mevcut durumu (`pending`) içerir.
+
+## Bir üyeyi kaldırın
+
+Mevcut bir üyeyi organizasyonunuzdan kaldırmak için kullanıcının kimliğiyle birlikte bir `DELETE` isteği gönderin:
+
+```bash
+curl -X DELETE https://app.staffinout.com/api/v1/org/members/USER_ID \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+`USER_ID` yerine kaldırmak istediğiniz üyenin tanımlayıcısını yazın. Bir üyeyi kaldırmak, kontrol paneline erişimini anında iptal eder. Geçmiş kayıtları — oluşturdukları devam girişleri veya onayladıkları izin talepleri gibi — korunur.
+
+<Warning>
+  Üye kaldırma uç noktasını kullanarak organizasyon sahibini kaldıramazsınız. Mevcut sahibi kaldırmanız gerekiyorsa, önce sahipliği başka bir üyeye devredin, ardından eski sahibi normal bir üye olarak kaldırın.
+</Warning>
+
+## Sahipliği devredin
+
+Sahiplik, organizasyonunuzun mevcut herhangi bir üyesine devredilebilir. Yalnızca mevcut sahip bir transferi başlatabilir.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/org/members/transfer-ownership \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -d '{
+    "targetUserId": "USER_ID"
+  }'
+```
+
+Başarılı bir transferden sonra:
+
+- Hedef kullanıcı, tam kontrol ve faturalandırma erişimine sahip yeni `owner` olur.
+- Rolünüz `member` seviyesine düşürülür.
+- Değişiklik anında etkinleşir.
+
+<Note>
+  Sahiplik transferi, yeni sahibin işbirliği olmadan geri alınamaz. Onaylamadan önce doğru kullanıcıya transfer yaptığınızdan emin olun.
+</Note>
+
+## Sonraki adımlar
+
+Ekip üyeleriniz davet edildikten ve roller atandıktan sonra, iş gücünüzü kurmaya başlamaya hazırsınız.
+
+- **Çalışan ekleyin** — Devamını takip etmek istediğiniz çalışanlar için çalışan kayıtları oluşturun.
+- **Lokasyonları kurun** — Çalışanların giriş ve çıkış yaptıkları fiziksel lokasyonları veya siteleri tanımlayın.
+- **Kiosk cihazlarını eşleştirin** — Organizasyon ayarlarında cihaz eşleştirmeyi etkinleştirdiyseniz, kiosk tabletlerinizi lokasyonlara kaydedin.

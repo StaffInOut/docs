@@ -1,0 +1,159 @@
+---
+title: "StaffInOut API Hata Kodları ve Hata Yanıt Biçimi"
+sidebarTitle: "Hatalar"
+description: "Tüm StaffInOut API hataları, makine tarafından okunabilir kodlarla tutarlı bir biçimi izler. Hata kodlarının tam listesine ve anlamlarına buradan başvurun."
+---
+
+Bir şeyler ters gittiğinde, StaffInOut API her zaman `ok: false` ile ve yapılandırılmış bir `error` nesnesiyle yanıt verir. `code` alanı, kodunuzda dallanabileceğiniz kararlı, makine tarafından okunabilir bir dizedir — API sürümleri arasında asla değişmez. `message` alanı insan tarafından okunabilir bir açıklama sağlar, `i18nKey` ise çevrilmiş kullanıcı arayüzleri oluşturmak için bir yerelleştirme anahtarına eşlenir.
+
+## Hata yanıt yapısı
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "The requested resource does not exist.",
+    "i18nKey": "errors.notFound",
+    "details": {}
+  },
+  "requestId": "req_01hx9z9abc"
+}
+```
+
+<ResponseField name="ok" type="boolean" required>
+  Hata yanıtları için her zaman `false`.
+</ResponseField>
+
+<ResponseField name="error" type="object" required>
+  Hata tanımlayıcı nesnesi.
+
+  <Expandable title="error alanları">
+    <ResponseField name="code" type="string" required>
+      Kararlı, büyük harf bir hata kodu. Kodunuzda belirli hata durumlarını yönetmek için bu alanı kullanın.
+    </ResponseField>
+    <ResponseField name="message" type="string" required>
+      Neyin yanlış gittiğine dair insan tarafından okunabilir bir açıklama.
+    </ResponseField>
+    <ResponseField name="i18nKey" type="string" required>
+      Kullanıcı arayüzünüzde çevrilmiş hata mesajlarını görüntülemek için kullanabileceğiniz noktayla ayrılmış bir yerelleştirme anahtarı.
+    </ResponseField>
+    <ResponseField name="details" type="object">
+      Hata için isteğe bağlı ek bağlam. `VALIDATION_ERROR` yanıtlarında `details.issues` dizisi olarak bulunur. Diğer hata kodları etki alanına özgü alanlar içerebilir.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="requestId" type="string">
+  Sunucu tarafı istek için benzersiz bir tanımlayıcı. Destek ekibiyle iletişime geçerken tam hatayı izlemeye yardımcı olmak için bu değeri ekleyin.
+</ResponseField>
+
+## HTTP durum kodları
+
+HTTP durum kodu ve `error.code` alanı tamamlayıcı bilgiler taşır. Durum kodu size başarısızlığın geniş kategorisini bildirir; `error.code` size kesin nedeni verir.
+
+| HTTP Durumu | Anlamı |
+|---|---|
+| `400` | Hatalı istek — doğrulama hatası, süresi dolmuş belirteç veya geçersiz işlem |
+| `401` | Kimliği doğrulanmamış — oturum yok veya yanlış kimlik bilgileri |
+| `402` | Ödeme gerekli — abonelik sorunu |
+| `403` | Yasak — geçerli oturum ama yetersiz izin |
+| `404` | Bulunamadı — kaynak veya kiracı mevcut değil |
+| `409` | Çakışma — yinelenen kaynak |
+| `429` | Hız sınırı aşıldı — yavaşlayın ve yeniden deneyin |
+| `500` | Dahili sunucu hatası — tarafımızda beklenmeyen bir hata |
+
+## Hata kodları
+
+Aşağıdaki tablo, API'nin döndürebileceği her hata kodunu, ilişkili HTTP durumunu ve ne zaman karşılaşacağınıza dair bir açıklamayı listeler.
+
+| Kod | HTTP Durumu | Açıklama |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | İstek gövdesi veya sorgu parametresi doğrulaması başarısız oldu. Alan düzeyindeki hatalar için `details.issues` kısmını kontrol edin. |
+| `UNAUTHENTICATED` | 401 | Geçerli oturum bulunamadı. Önce oturum açın. |
+| `FORBIDDEN` | 403 | Oturumunuz geçerli ancak bu eylemi gerçekleştirme izniniz yok. |
+| `TENANT_NOT_FOUND` | 404 | URL yolundaki kuruluş kısaltması, mevcut hiçbir kuruluşa karşılık gelmiyor. |
+| `TENANT_ACCESS_DENIED` | 403 | Kuruluş mevcut ancak hesabınız üyesi değil. |
+| `NOT_FOUND` | 404 | İstenen kaynak mevcut değil. |
+| `CONFLICT` | 409 | Aynı benzersiz tanımlayıcıya sahip bir kaynak zaten var. |
+| `RATE_LIMITED` | 429 | Kısa bir zaman aralığında çok fazla istek gönderdiniz. Geri çekilin ve yeniden deneyin. |
+| `SUBSCRIPTION_STATE_INVALID` | 402 | Aboneliğiniz bu eylem için geçerli bir durumda değil (ör. süresi dolmuş veya duraklatılmış). |
+| `ENTITLEMENT_DENIED` | 403 | Mevcut planınız bu özelliği içermiyor veya bir plan limitine ulaştınız. |
+| `INTERNAL_ERROR` | 500 | Beklenmeyen bir sunucu tarafı hatası oluştu. Hata bizim tarafımızda günlüğe kaydedilir. |
+| `INVALID_CREDENTIALS` | 401 | E-posta/parola veya kullanıcı adı/parola kombinasyonu yanlış. |
+| `RESET_TOKEN_EXPIRED` | 400 | Parola sıfırlama belirtecinin süresi dolmuş veya zaten kullanılmış. Yeni bir tane isteyin. |
+| `ALREADY_ORG_MEMBER` | 409 | Davet etmeye çalıştığınız kullanıcı zaten bu kuruluşun üyesi. |
+| `ACTIVE_INVITE_ALREADY_EXISTS` | 409 | Bu e-posta adresi için etkin bir davet zaten var. Yeni bir tane göndermeden önce iptal edin. |
+| `INVITE_NOT_REVOCABLE` | 400 | Davet mevcut durumda iptal edilemez (ör. zaten kabul edilmiş). |
+| `INVITE_TARGET_MISMATCH` | 400 | Davet belirteci, sağlanan e-posta adresinden veya kuruluştan farklı bir tanesi için verildi. |
+| `INVITE_EXPIRED_OR_INVALID` | 400 | Davet belirteci geçersiz veya süresi geçmiş. |
+| `OWNER_CANNOT_BE_REMOVED` | 400 | Kuruluş sahibini kaldıramazsınız. Önce sahipliği başka bir üyeye devredin. |
+| `CANNOT_REMOVE_SELF` | 400 | Kendi hesabınızı kuruluştan kaldıramazsınız. |
+| `PENDING_SUPPORT_REQUEST_EXISTS` | 409 | Bu konu için zaten açık ve bekleyen bir destek talebi var. |
+| `OUT_OF_GEOFENCE` | 400 | Giriş denemesi bu konum için izin verilen GPS yarıçapının dışında yapıldı. |
+
+## Doğrulama hataları
+
+`VALIDATION_ERROR` yanıtları, her alan düzeyindeki sorunu tanımlayan bir `details.issues` dizisi içerir. Her sorun, girdi yolunu ve başarısız olma nedenini tanımlar.
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed.",
+    "i18nKey": "errors.validationError",
+    "details": {
+      "issues": [
+        {
+          "path": ["email"],
+          "message": "Invalid email address."
+        },
+        {
+          "path": ["password"],
+          "message": "Password must be at least 8 characters."
+        }
+      ]
+    }
+  },
+  "requestId": "req_01hx9zabc1"
+}
+```
+
+Form kullanıcı arayüzünüzde alan başına mesajları göstermek için yalnızca üst düzey `message` dizesini görüntülemek yerine `details.issues` üzerinde yineleyin.
+
+## Kodda hataları işleme
+
+`data`'ya erişmeden önce her zaman `ok` alanını kontrol edin. TypeScript'te minimum bir örnek şudur:
+
+```typescript
+const res = await fetch("https://app.staffinout.com/api/v1/auth/sign-in", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ email, password }),
+});
+
+const body = await res.json();
+
+if (!body.ok) {
+  switch (body.error.code) {
+    case "INVALID_CREDENTIALS":
+      showError("Your email or password is incorrect.");
+      break;
+    case "RATE_LIMITED":
+      showError("Too many attempts. Please wait and try again.");
+      break;
+    default:
+      showError(body.error.message);
+  }
+  return;
+}
+
+// body.data is safe to access here
+console.log("Signed in as", body.data.id);
+```
+
+<Note>
+  `INTERNAL_ERROR` alırsanız, hata bizim tarafımızdadır — kısa bir gecikmenin ardından yeniden denemek mantıklıdır. Bir destek talebi açtığınızda yanıt gövdesindeki `requestId` değerini ekleyin.
+</Note>

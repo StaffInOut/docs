@@ -1,0 +1,159 @@
+---
+title: "StaffInOut Operatörleri için KVKK Uyum Kılavuzu (Taslak)"
+sidebarTitle: "KVKK"
+description: "StaffInOut için KVKK (Kişisel Verilerin Korunması Kanunu) uyum genel bakışı taslağı: açık rıza, VERBİS kaydı ve veri sahibi hakları."
+---
+
+6698 sayılı **Kişisel Verilerin Korunması Kanunu** (KVKK), Türkiye'de kişisel verilerin işlenmesine ilişkin temel yasal düzenlemedir. StaffInOut'u Türkiye'de veya Türkiye'de mukim bireylerin kişisel verilerini işlemek amacıyla kullanan kuruluşlar KVKK'ya tabidir. Bu sayfa, StaffInOut'un KVKK uyumunu desteklemek üzere nasıl tasarlandığını ve veri sorumlusu olarak yükümlülüklerinizin neler olduğunu özetlemektedir.
+
+<Warning>
+Bu sayfa yalnızca bilgilendirme ve dokümantasyon amaçlı hazırlanmış bir taslaktır. Hukuki tavsiye niteliği taşımaz ve yayımlanmadan veya kullanılmadan önce nitelikli hukuk müşavirliği tarafından incelenmelidir.
+</Warning>
+
+---
+
+## 1. KVKK'nın Uygulanabilirliği
+
+KVKK, gerçek kişilere ait kişisel verilerin tamamen veya kısmen otomatik yollarla ya da yapısal bir veri sisteminin parçası olduğu durumlarda otomatik olmayan yollarla işlenmesi durumunda uygulanır.
+
+Aşağıdaki durumlarda StaffInOut KVKK'ya tabidir:
+
+| Senaryo | KVKK Uygulanır mı? |
+|---------|:---:|
+| İşletici şirket Türkiye'de kuruludur | ✅ Evet |
+| Organizasyon müşterisi Türkiye'de kuruludur | ✅ Evet (organizasyon veri sorumlusudur) |
+| İşleme, Türkiye'de bulunan bireylerin kişisel verilerini içerir | ✅ Evet |
+
+---
+
+## 2. Veri Sorumluları Sicili (VERBİS)
+
+KVKK Madde 16, kişisel verileri otomatik yollarla işleyen veri sorumlularının, Kişisel Verileri Koruma Kurumu (KVKK Kurumu) tarafından tutulan veri sorumluları sicili olan **Veri Sorumluları Sicili Bilgi Sistemi (VERBİS)** kaydını yaptırmasını gerektirir.
+
+**StaffInOut VERBİS Kaydı:**
+**[GEREKLİ GİRDİ: VERBİS kayıt numarası veya "Kayıt beklemede" / "[Sebep] gerekçesiyle muaf" belirtin]**
+
+**Organizasyonunuzun VERBİS Yükümlülüğü:**
+Organizasyonunuz Türkiye'de kuruluysa ve kişisel verileri otomatik yollarla işliyorsa (StaffInOut'u çalışan katılımını takip etmek için kullanmak dahil), bağımsız olarak VERBİS'e kaydolmakla yükümlü olabilirsiniz. Kayıt yükümlülüklerinizi belirlemek için nitelikli hukuk müşavirinize danışın.
+
+---
+
+## 3. Hukuka Uygun İşleme Şartları
+
+KVKK Madde 5 kapsamında, aşağıdaki şartlardan biri sağlandığında kişisel veriler açık rıza olmaksızın işlenebilir:
+
+| Şart | Uygulanabilir StaffInOut Kullanım Senaryoları |
+|------|---------------------------------------------|
+| Kanunlarda açıkça öngörülmesi | Türk İş Kanunu'nun gerektirdiği izin kaydı tutma |
+| Hayatın veya beden bütünlüğünün korunması için zorunlu olması | Acil erişim kontrolü senaryoları |
+| Bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması | İş sözleşmesinin bir parçası olarak çalışan katılım takibi |
+| Hukuki yükümlülüğün yerine getirilebilmesi için zorunlu olması | İş müfettişliği kayıt tutma gereklilikleri |
+| Bir hakkın tesisi, kullanılması veya korunması için zorunlu olması | İK anlaşmazlıklarının belgelenmesi |
+| Veri sorumlusunun meşru menfaatleri için zorunlu olması (veri sahibinin temel hak ve özgürlüklerine zarar vermemek kaydıyla) | Operasyonel katılım izleme (denge testi gerektirir) |
+
+Yukarıdaki şartlardan hiçbiri uygulanamıyorsa, işleme başlamadan önce veri sahibinden **açık rıza** alınmalıdır.
+
+---
+
+## 4. Açık Rıza Gereksinimleri
+
+KVKK kapsamında açık rıza gerektiren işleme faaliyetleri için rıza:
+
+- **Özgür iradeyle verilmiş** olmalıdır — iş koşullarıyla zorlayıcı şekilde birleştirilmemelidir
+- **Belirli bir konuya ilişkin** olmalıdır — açıkça tanımlanmış ve sınırlı bir amacı kapsamalıdır
+- **Bilgilendirilmiş** olmalıdır — veri sahibi yeterli bilgi aldıktan sonra (örn. bir aydınlatma metni aracılığıyla) verilmelidir
+- **Tereddüde yer bırakmayan** olmalıdır — olumlu bir irade beyanıyla ifade edilmelidir
+
+<Note>
+  Türk hukuku ve KVKK rehberliğine göre, **işveren-çalışan bağlamında alınan rıza özel bir dikkat gerektirir**, çünkü işveren ile çalışan arasındaki güç dengesizliği özgür iradeyi zedeleyebilir. Mümkün olduğunda, katılım verilerini rıza yerine alternatif bir hukuki dayanak üzerinden (sözleşmenin ifası veya hukuki yükümlülük) işleyin.
+</Note>
+
+---
+
+## 5. KVKK Kapsamında Özel Nitelikli Veriler
+
+KVKK Madde 6, açık rıza veya ek koşulların sağlanmasını gerektiren **özel nitelikli kişisel verileri** tanımlar:
+
+| Özel Kategori | StaffInOut ile İlgili mi? | Notlar |
+|--------------|:---:|--------|
+| Sağlık verileri | ⚠️ Potansiyel olarak | Hastalık izni gerekçeleri sağlık verisi oluşturabilir |
+| Biyometrik veri | ❌ Hayır | StaffInOut biyometrik veri işlemez |
+| Irk/etnik köken | ❌ Hayır | Toplanmaz |
+| Ceza mahkumiyeti bilgileri | ❌ Hayır | Toplanmaz |
+
+Hastalık izni gerekçelerini kaydeden organizasyonlar, geçerli bir KVKK Madde 6(3) dayanağına (tipik olarak yazılı açık rıza veya mesleki sır saklama yükümlülüğüne tabi sağlık personeli tarafından işleme) sahip olduklarından emin olmalıdır.
+
+---
+
+## 6. KVKK Kapsamında Çalışan (Veri Sahibi) Hakları
+
+KVKK Madde 11, veri sahiplerine aşağıdaki hakları tanır:
+
+| Hak | Açıklama |
+|-----|----------|
+| Kişisel verilerin işlenip işlenmediğini öğrenme hakkı | Çalışanlar işleme yapıldığına dair teyit isteyebilir |
+| İşleme faaliyeti hakkında bilgi talep etme hakkı | Çalışanlar amaç ve yöntemlerin ayrıntılarını isteyebilir |
+| İşleme amacını öğrenme hakkı | Aydınlatma metninde belirtilmelidir |
+| Verilerin aktarıldığı üçüncü tarafları bilme hakkı | Alıcıların tam listesi |
+| Düzeltme talep etme hakkı | Yanlış verilerin düzeltilmesi |
+| Silinme veya yok edilmesini isteme hakkı | İşleme koşulları artık geçerli olmadığında |
+| Otomatik kararlara itiraz etme hakkı | Hukuki sonuç doğuran profilleme dahil |
+| Tazminat talep etme hakkı | Hukuka aykırı işlemeden kaynaklanan zararlar için |
+
+Veri sahipleri taleplerini **veri sorumlusuna** (çalışan verileri için organizasyonunuz) sunmalıdır. Organizasyonunuzun yanıt vermesi için **30 gün** süresi vardır. Talep StaffInOut'un teknik sistemleriyle ilgiliyse, [Veri İşleme Genel Bakışı](/tr/legal/data-processing) sayfamızda açıklandığı şekilde yardımcı olacağız.
+
+Talep göndermek için: **[GEREKLİ GİRDİ: KVKK Madde 11 kapsamındaki başvuru formu URL'si veya süreç]**
+
+---
+
+## 7. KVKK Kapsamında Yurt Dışına Veri Aktarımı
+
+KVKK Madde 9, kişisel verilerin Türkiye dışına aktarılmasını kısıtlar. Veriler yalnızca aşağıdaki durumlarda yurt dışına aktarılabilir:
+
+1. Hedef ülke, KVKK Kurumu (Kurul) tarafından yayımlanan **yeterli korumaya sahip ülkeler listesinde** yer alıyorsa **veya**
+2. Yabancı veri sorumlusu/veri işleyeninden **yeterli koruma taahhüdü** alınmış ve Kurul'un izni sağlanmışsa **veya**
+3. Veri sahibinden **açık rıza** alınmışsa
+
+**[GEREKLİ GİRDİ: Türkiye dışında faaliyet gösteren alt işleyenleri ve her aktarım için kullanılan hukuki mekanizmayı belirtin. Örneğin: "Resend (e-posta sağlayıcı) verileri [ülke] üzerinde işler. Aktarım [açık rıza / KVKK Kurulu tarafından onaylanmış ülke / bağlayıcı taahhütler] esasına göre yürütülür." Tüm işleme Türkiye içindeyse, bunu açıkça belirtin.]**
+
+---
+
+## 8. Aydınlatma Yükümlülüğü
+
+KVKK Madde 10, veri sorumlularının veri toplama sırasında (veya dolaylı toplandığında öncesinde) veri sahiplerini bilgilendirmesini gerektirir. Gerekli bilgiler şunları içerir:
+
+- Veri sorumlusunun kimliği ve iletişim bilgileri
+- İşleme amaçları
+- Toplanan kişisel veri kategorileri
+- Verilerin aktarıldığı üçüncü taraflar ve amacı
+- Toplama yöntemi ve hukuki dayanağı
+- Veri sahibinin KVKK Madde 11 kapsamındaki hakları
+
+Çalışan verileri için veri sorumlusu olarak organizasyonunuz, StaffInOut'u çalışan verilerini işlemek için kullanmaya başlamadan önce tüm çalışanlara uygun bir **aydınlatma metni** sağlamaktan sorumludur. **[GEREKLİ GİRDİ: Müşterilere şablon bir aydınlatma metni sağlanıp sağlanmadığını veya müşterilerin kendi metinlerini hazırlaması gerekip gerekmediğini onaylayın.]**
+
+---
+
+## 9. Veri Güvenliği Yükümlülükleri
+
+KVKK Madde 12, veri sorumlularının kişisel verilerin hukuka aykırı işlenmesini, hukuka aykırı olarak erişilmesini ve muhafazasını sağlamak için gerekli tüm teknik ve idari tedbirleri almasını gerektirir.
+
+StaffInOut'un uyguladığı güvenlik kontrolleri için [Güvenlik Önlemleri](/tr/legal/security-measures) sayfasına bakın. Veri sorumlusu olarak organizasyonunuz da kendi sistemleri ve süreçleri içinde uygun önlemler uygulamaktan sorumludur.
+
+---
+
+## 10. Veri İhlali Bildirimi
+
+KVKK Madde 12(5), kişisel veri ihlallerinin keşfedildikten sonra **en kısa sürede** **KVKK Kurumu'na** ve gerekli hallerde etkilenen veri sahiplerine bildirilmesini gerektirir. GDPR'nin 72 saat kuralına benzer belirli bir yasal süre yoktur; ancak hızlı bildirim gereklidir.
+
+StaffInOut, verilerini etkileyen bir ihlali keşfettiğinde etkilenen organizasyonları gereksiz gecikme olmadan bilgilendirecektir. Prosedürümüz için [Olay Müdahalesi](/tr/legal/incident-response) sayfasına bakın.
+
+---
+
+## 11. İletişim
+
+KVKK ile ilgili sorularınız için:
+
+**[GEREKLİ GİRDİ: Şirket Yasal Adı]**
+**[GEREKLİ GİRDİ: Varsa Türkiye adresi]**
+**E-posta:** [GEREKLİ GİRDİ: privacy@yourdomain.com veya kvkk@yourdomain.com]
+**VERBİS Kayıt Numarası:** [GEREKLİ GİRDİ]

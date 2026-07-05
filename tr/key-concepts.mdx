@@ -1,0 +1,177 @@
+---
+title: "StaffInOut Temel Kavramlar: Lokasyonlar, Vardiyalar ve Erişim"
+sidebarTitle: "Temel Kavramlar"
+description: "StaffInOut genelinde kullanılan temel terminolojiyi anlayın: organizasyonlar, lokasyonlar, çalışanlar, vardiyalar, rotalar, izinler ve erişim olayları."
+---
+
+StaffInOut, arayüzü, API'si ve dokümantasyonu genelinde tutarlı bir terim seti kullanır. Bu kavramları anlamak, organizasyonunuzu doğru yapılandırmanıza, raporları doğru şekilde yorumlamanıza ve ekibinizle veya entegrasyon ortaklarınızla net iletişim kurmanıza yardımcı olur. Aşağıdaki her terim, StaffInOut veri modelindeki birinci sınıf bir varlığa karşılık gelir.
+
+<AccordionGroup>
+
+  <Accordion title="Organizasyon">
+    Bir **Organizasyon**, StaffInOut'taki en üst düzey kiracıdır. Yapılandırdığınız her şey — lokasyonlar, çalışanlar, vardiyalar, rotalar ve raporlar — tek bir organizasyona aittir. Her organizasyonun şunları vardır:
+
+    - URL'lerde ve API çağrılarında kullanılan benzersiz bir **slug** (örneğin, `acme-corp`)
+    - Arayüzde gösterilen bir **görünen ad**
+    - Tüm zaman damgası hesaplamalarını ve vardiya planlamasını yöneten bir **saat dilimi**
+    - Kullanıcı, çalışan ve lokasyon sayısına sınır koyan bir **abonelik**
+
+    Tek bir kullanıcı hesabı birden fazla organizasyona ait olabilir ve bunlar arasında istediği zaman geçiş yapabilir. Organizasyonlar tamamen izole edilmiştir — bir organizasyondaki veriler başka bir organizasyona hiçbir zaman görünmez.
+  </Accordion>
+
+  <Accordion title="Lokasyon">
+    Bir **Lokasyon**, çalışan devamının kaydedildiği fiziksel bir yerdir — örneğin bir depo girişi, ofis lobisi veya şantiye kapısı. Her lokasyonun şunları vardır:
+
+    - Bir **ad** ve isteğe bağlı bir **açıklama**
+    - İsteğe bağlı **GPS koordinatları** (enlem ve boylam) ve coğrafi sınırı tanımlayan **metre cinsinden bir yarıçap**
+    - Hangi giriş stratejilerinin o lokasyonda kullanılabileceğini belirleyen bir veya daha fazla **Lokasyon Grubu** üyeliği
+
+    GPS koordinatları ve bir yarıçap yapılandırıldığında, coğrafi sınırın dışından gelen herhangi bir giriş denemesi otomatik olarak `OUT_OF_GEOFENCE` hatasıyla reddedilir.
+  </Accordion>
+
+  <Accordion title="Lokasyon Grubu">
+    Bir **Lokasyon Grubu**, aynı giriş stratejileri kümesini paylaşan lokasyonların adlandırılmış bir koleksiyonudur. Giriş yöntemlerini her bir lokasyon için ayrı ayrı yapılandırmak yerine, bunları grup düzeyinde bir kez tanımlarsınız.
+
+    Örneğin, üç bina girişi içeren "Ana Kampüs" adlı bir grup oluşturabilir ve tümünü Dinamik QR ve PIN girişlerini kabul edecek şekilde yapılandırabilirsiniz. Grubun giriş stratejilerinde yapılan herhangi bir değişiklik, gruptaki her lokasyona anında uygulanır.
+
+    <Tip>
+      Aynı amaca veya çalışan popülasyonuna hizmet eden lokasyonlar arasında giriş davranışını standartlaştırmak için lokasyon gruplarını kullanın.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Giriş Stratejisi">
+    Bir **Giriş Stratejisi**, çalışanların bir lokasyonda kimliklerini doğrulamak ve bir giriş olayı kaydetmek için kullandığı yöntemdir. StaffInOut dört strateji destekler:
+
+    | Strateji | Nasıl çalışır |
+    |---|---|
+    | **Dinamik QR** | Lokasyonda veya eşleştirilmiş bir cihazda süre sınırlı bir QR kodu görüntülenir. Çalışanlar mobil kameralarıyla tarar. Kod, ekran görüntüsünün yeniden kullanılmasını önlemek için yapılandırılabilir bir aralıkta değişir. |
+    | **Statik QR** | Sabit bir QR kodu kalıcı olarak basılır veya görüntülenir. Personelsiz veya düşük güvenlikli lokasyonlar için kullanışlıdır. |
+    | **PIN** | Çalışanlar paylaşılan bir kioskta kişisel bir sayısal PIN girer. Mobil cihaza gerek yoktur. |
+    | **Kimlik Bilgileri (Form)** | Çalışanlar kullanıcı adlarını ve parolalarını bir giriş formuna yazar. Uzaktan veya tarayıcı tabanlı girişler için uygundur. |
+
+    Her Lokasyon Grubu aynı anda bir veya daha fazla stratejiyi etkinleştirebilir ve çalışanlara giriş yaparken esneklik sağlar.
+  </Accordion>
+
+  <Accordion title="Çalışan">
+    Bir **Çalışan**, StaffInOut'un devamını izlediği kişidir. Her çalışan kaydı şunları içerir:
+
+    - Kimlik bilgisi tabanlı girişler için kullanılan benzersiz bir **kullanıcı adı**
+    - PIN tabanlı girişler için isteğe bağlı bir **PIN**
+    - Gruplama ve raporlama için bir **departman** ataması
+    - Bir veya daha fazla **Vardiya** ve **Rota**'ya isteğe bağlı atamalar
+    - Kendi devam geçmişini, vardiya programını ve izin taleplerini görüntüleyebilecekleri kişisel bir portal girişi
+
+    Çalışanlar tek bir organizasyona bağlıdır ve organizasyonlar arasında veri paylaşmaz.
+  </Accordion>
+
+  <Accordion title="Ziyaretçi">
+    Bir **Ziyaretçi**, tam bir çalışan hesabı olmadan bir lokasyona giriş yapan bir konuktur. Ziyaretçi girişleri, azaltılmış öznitelik seti — genellikle bir ad ve ziyaret edilen lokasyon — ile erişim olayları olarak kaydedilir. Ziyaretçiler puantajlarda veya izin raporlarında görünmez ve vardiyalara veya rotalara atanmaz.
+
+    <Info>
+      Kalıcı bir çalışan kaydı oluşturmadan varlık kaydı gerektiren yükleniciler, teslimat personeli veya geçici konuklar için ziyaretçi girişlerini kullanın.
+    </Info>
+  </Accordion>
+
+  <Accordion title="Cihaz">
+    Bir **Cihaz**, belirli bir lokasyonla eşleştirilmiş ve özel bir kiosk olarak çalışan tarayıcı destekli bir tablet, ekran veya bilgisayardır. Eşleştirilmiş cihazlar şunları yapabilir:
+
+    - Çalışan taraması için dönen bir Dinamik QR kodu görüntülemek
+    - Bir PIN giriş tuş takımı göstermek
+    - Bir kimlik bilgileri giriş formu sunmak
+
+    Bir cihaz eşleştirmek, StaffInOut admin panelinde oluşturulan tek kullanımlık bir QR kodunun taranmasıyla yapılır. Eşleştirildiğinde, cihaz kilitli kiosk modunda çalışır ve bir yöneticinin oturum açmış olmasını gerektirmez. Ucuz Android tabletler dahil, tarayıcı destekli herhangi bir cihaz kiosk olarak hizmet verebilir.
+  </Accordion>
+
+  <Accordion title="Vardiya">
+    Bir **Vardiya**, bir çalışan için planlanmış bir çalışma dönemini tanımlar. Her vardiya şunları belirtir:
+
+    - Bir **başlangıç saati** ve **bitiş saati**
+    - Uygulandığı **haftanın günleri** (örneğin, Pazartesi'den Cuma'ya)
+    - Sistem çalışanı geç veya devamsız olarak işaretlemeden önce erken veya geç girişler için isteğe bağlı **tolerans pencereleri**
+
+    Çalışanlar vardiyalara tek tek veya toplu olarak atanır. Vardiya verileri doğrudan puantajlara aktarılır; sistem burada gerçek giriş ve çıkış saatlerini planlanmış vardiyayla karşılaştırarak normal saatleri, mesai ve eksik saatleri hesaplar.
+  </Accordion>
+
+  <Accordion title="Rota">
+    Bir **Rota**, bir çalışanın çalışma günü boyunca ziyaret etmesi beklenen sıralı lokasyon dizisidir. Bir rotadaki her adım şunları içerir:
+
+    - Ziyaret edilecek **lokasyon**
+    - **Beklenen varış saati**
+
+    Bir çalışan bir rotaya başladığında, StaffInOut her adımdaki gerçek girişlerini izler ve her lokasyonu doğru sırayla ve beklenen zaman aralıklarında ziyaret edip etmediğine bağlı olarak turu puanlar. Bu, en yaygın olarak güvenlik devriyeleri, tesis müfettişleri veya saha servis çalışanları için kullanılır.
+
+    <Note>
+      Bir Rota, bir çalışanın *nereye* ve *hangi sırayla* gittiğiyle ilgilidir. Bir Vardiya ise *ne zaman* çalıştığıyla ilgilidir. Bu iki kavram birbirinden bağımsızdır — bir çalışan aynı anda hem bir vardiya hem de bir rota atamasına sahip olabilir.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Erişim Olayı">
+    Bir **Erişim Olayı**, StaffInOut'taki temel veri birimidir. Birisi her giriş yaptığında, çıktığında veya bir lokasyondan geçtiğinde bir erişim olayı oluşturulur. Her olay şunları kaydeder:
+
+    - **Aktör** (çalışan veya ziyaretçi) ve **aktör türü**
+    - Olayın gerçekleştiği **lokasyon**
+    - Kullanılan **giriş stratejisi** (Dinamik QR, Statik QR, PIN veya Kimlik Bilgileri)
+    - Olayı yakalayan **cihaz**, varsa
+    - Organizasyonun saat dilimindeki hassas bir **zaman damgası**
+    - **Olay türü**: giriş, çıkış veya geçiş
+
+    Erişim olayları oluşturulduktan sonra değiştirilemez. Tüm raporlar, puantajlar ve uyum hesaplamaları için doğruluk kaynağını oluştururlar.
+  </Accordion>
+
+  <Accordion title="İzin Talebi">
+    Bir **İzin Talebi**, bir çalışanın onaylanmış izin için resmi talebidir. İzin taleplerinin bir **türü** ve bir **durumu** vardır:
+
+    | Tür | Açıklama |
+    |---|---|
+    | **Yıllık** | Çalışanın yıllık hakkından çekilen ücretli tatil izni |
+    | **Hastalık** | Belgelendirme gerektirebilecek tıbbi izin |
+    | **Ücretsiz** | Ücretsiz onaylanmış devamsızlık |
+    | **Diğer** | Yukarıdaki kategorilerin kapsamadığı herhangi bir izin türü |
+
+    | Durum | Açıklama |
+    |---|---|
+    | **Beklemede** | Çalışan tarafından gönderildi, yönetici incelemesi bekleniyor |
+    | **Onaylandı** | Bir yönetici tarafından onaylandı; günler çalışanın puantajında işaretlenir |
+    | **Reddedildi** | Bir yönetici tarafından reddedildi |
+    | **Geri Çekildi** | Karar verilmeden önce çalışan tarafından iptal edildi |
+
+    Onaylanan izin günleri otomatik olarak puantajlarda görünür ve geç/devamsız hesaplamalarından hariç tutulur.
+  </Accordion>
+
+  <Accordion title="Puantaj">
+    Bir **Puantaj**, tek bir çalışanın devamının aylık özetidir. Ayın her iş günü için puantaj şunları gösterir:
+
+    - Erişim olaylarından türetilen **giriş ve çıkış saatleri**
+    - **Toplam çalışılan saatler**
+    - **Mesai** (planlanmış vardiya sonundan sonra çalışılan saatler)
+    - **Eksik saatler** (planlanmış vardiyaya göre eksik olan saatler)
+    - Onaylanan izin taleplerinden alınan **izin günleri**
+
+    Puantajlar, erişim olayları ve vardiya atamalarından otomatik olarak oluşturulur. Herhangi bir çalışanın puantajını XLSX veya PDF dosyası olarak dışa aktarabilirsiniz.
+  </Accordion>
+
+  <Accordion title="Rota Uyum Turu">
+    Bir **Rota Uyum Turu**, belirli bir çalışan tarafından bir rotanın kaydedilmiş yürütülmesidir. Bir çalışan bir rotaya başladığında, StaffInOut bir uyum turu açar ve sonraki erişim olaylarını rotanın sıralı adımlarıyla eşleştirmeye başlar. Tur şunlara göre puanlanır:
+
+    - Her lokasyonun doğru **sırayla** ziyaret edilip edilmediği
+    - Her varışın **beklenen zaman aralığında** olup olmadığı
+    - Herhangi bir adımın **atlanıp atlanmadığı**
+
+    Tamamlanan bir tur, yüzde olarak bir uyum puanı üretir. Yöneticiler, Rota Uyum raporundaki tüm turları çalışana, rotaya, tarih aralığına veya puan eşiğine göre filtreleyerek inceleyebilir.
+  </Accordion>
+
+  <Accordion title="Abonelik">
+    Bir **Abonelik**, bir organizasyonun StaffInOut özelliklerine erişimini yöneten ve şunlarda katı sınırlar belirleyen plandır:
+
+    - **Admin/yönetici kullanıcı hesabı** sayısı
+    - **Çalışan kaydı** sayısı
+    - **Lokasyon** sayısı
+
+    Organizasyonlar admin paneli üzerinden bir abonelik talep eder. Bir StaffInOut ekip üyesi talebi inceler ve uygun planı etkinleştirir. Organizasyonunuz mevcut planın sınırlarını aşarsa, ek çalışan veya lokasyon eklemeden önce yükseltmeniz gerekir.
+
+    <Warning>
+      Abonelik sınırlarınızın ötesinde çalışan veya lokasyon eklemeye çalışmak bir hata döndürür. Bu sınırlara ulaşmadan önce StaffInOut desteğiyle iletişime geçin veya **Ayarlar → Abonelik** menüsünden bir yükseltme talebi gönderin.
+    </Warning>
+  </Accordion>
+
+</AccordionGroup>

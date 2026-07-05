@@ -1,0 +1,85 @@
+---
+title: "StaffInOut Tarafından Kullanılan Alt İşleyenler ve Üçüncü Taraf Hizmetler"
+sidebarTitle: "Alt İşleyenler"
+description: "StaffInOut'un hizmetini sunmak için kullandığı PostgreSQL, Redis, Resend e-posta ve OpenRouter AI dahil üçüncü taraf alt işleyenlerin listesi."
+---
+
+StaffInOut, platformunu sunmaya yardımcı olmak için belirli üçüncü taraf hizmet sağlayıcılarını ("alt işleyenler") kullanır. Bu üçüncü taraflar, organizasyonunuz adına kişisel veri işlediklerinde, GDPR Madde 28(4) ve KVKK'nın eşdeğer hükümleri anlamında alt işleyenler olarak hareket ederler. Bu sayfa, mevcut alt işleyenlerin, onlarla paylaşılan verilerin ve söz konusu verilerin nerede işlendiğinin güncel listesini sunar.
+
+<Warning>
+Bu sayfa yalnızca bilgilendirme ve dokümantasyon amaçlı hazırlanmış bir taslaktır. Hukuki tavsiye niteliği taşımaz ve yayımlanmadan veya kullanılmadan önce nitelikli hukuk müşavirliği tarafından incelenmelidir.
+</Warning>
+
+<Note>
+  Alt işleyenlerle ilgili sözleşmesel yükümlülükleri olan organizasyonların değişikliği değerlendirebilmesi için bu alt işleyen listesinde yapılacak her önemli değişiklik (eklemeler, yerine koymalar veya çıkarmalar) hakkında makul önceden bildirim yapacağız. **[GEREKLİ GİRDİ: Bildirim süresini belirtin — örn. "en az 30 gün önceden" — ve bildirim yöntemini (e-posta, uygulama içi bildirim vb.).]**
+</Note>
+
+---
+
+## Mevcut Alt İşleyenler
+
+| Alt İşleyen | Amaç | Aktarılan Kişisel Veri | İşleme Konumu |
+|-------------|------|------------------------|---------------|
+| **PostgreSQL** (kendi kendine barındırılan veya [GEREKLİ GİRDİ: bulut sağlayıcısı, örn. Supabase, AWS RDS, Neon]) | Birincil ilişkisel veritabanı — çalışan kayıtları, katılım olayları, kullanıcı hesapları ve ziyaretçi günlükleri dahil tüm kalıcı uygulama verilerini saklar | Tüm kişisel veri kategorileri ([Gizlilik Politikası](/tr/legal/privacy-policy) sayfasına bakın) | [GEREKLİ GİRDİ: Ülke/Bölge, örn. "AB (Frankfurt)" veya "Müşteri altyapısında kendi kendine barındırılan"] |
+| **Redis** (kendi kendine barındırılan veya [GEREKLİ GİRDİ: yönetilen sağlayıcı, örn. Upstash, Redis Cloud, AWS ElastiCache]) | Bellek içi veri deposu — sunucu tarafı oturum depolama, hız sınırı sayaçları ve önbellek için kullanılır | Oturum tanımlayıcıları (tam oturum verileri değil); oturum jetonlarının ötesinde doğrudan kişisel veri yok | [GEREKLİ GİRDİ: Ülke/Bölge] |
+| **Resend** | İşlemsel e-posta gönderimi — hesap doğrulama e-postaları, parola sıfırlama bağlantıları, davet e-postaları ve izin talebi bildirimleri gönderir | E-posta adresi, alıcı adı, e-posta konusu ve gövde içeriği | [GEREKLİ GİRDİ: Resend'in veri işleme bölgesi — resend.com/privacy adresindeki Resend DPA'sını kontrol edin] |
+| **OpenRouter** | AI rehber asistan — platform içi AI asistanını çalıştırmak için LLM isteklerini yapılandırılmış birincil ve yedek modellere yönlendirir | AI rehber asistanına gönderilen kullanıcı sorguları. **Sorgulardaki PII platform tarafından zorlanmaz** — kullanıcılara AI sorgularında kişisel veri eklememeleri konusunda tavsiyede bulunulmalıdır | [GEREKLİ GİRDİ: OpenRouter'ın veri işleme konumu — openrouter.ai/privacy adresini kontrol edin. Not: Temel LLM sağlayıcıları seçilen modele göre değişir.] |
+
+---
+
+## Ek Altyapı Notları
+
+### PostgreSQL
+
+PostgreSQL, tüm kalıcı veriler için temel veri deposudur. StaffInOut bir müşteri tarafından kendi altyapısında **kendi kendine barındırıldığında**, müşteri PostgreSQL örneğini ve fiziksel konumunu kontrol eder. **Yönetilen barındırma** senaryolarında, barındırma sağlayıcısı bir alt işleyendir.
+
+**[GEREKLİ GİRDİ: StaffInOut'un yönetilen bir SaaS dağıtımı sunup sunmadığını (PostgreSQL'in StaffInOut ekibi tarafından işletildiği) veya tüm dağıtımların müşteri tarafından kendi kendine barındırılıp barındırılmadığını netleştirin. Yönetilen SaaS ise, bulut altyapı sağlayıcısını (örn. AWS, GCP, Hetzner) ve bölgeyi belirtin.]**
+
+### Redis
+
+Redis, geçici oturum verilerini saklar. Redis'teki oturum jetonları, oturum tanımlayıcısı dışında kişisel veri içermez — oturum tanımlayıcısı, onu çözecek uygulama olmadan anlamsızdır. Ancak Redis'in ele geçirilmesi oturum ele geçirmeye izin vereceğinden hassas bir sistem olarak ele alınmalıdır.
+
+**[GEREKLİ GİRDİ: Yukarıdaki ile aynı SaaS vs. kendi kendine barındırma netleştirmesi.]**
+
+### OpenRouter ve Temel LLM Sağlayıcıları
+
+OpenRouter, birden fazla LLM sağlayıcısına ağ geçidi olarak hareket eder. Yapılandırılan modele (`NUXT_OPEN_ROUTER_MODEL_PRIMARY` ve `NUXT_OPEN_ROUTER_MODEL_FALLBACK`) bağlı olarak, istekler şunlara iletilebilir:
+
+- OpenAI (GPT modelleri seçilirse)
+- Anthropic (Claude modelleri seçilirse)
+- Google (Gemini modelleri seçilirse)
+- OpenRouter pazarında mevcut diğer sağlayıcılar
+
+**[GEREKLİ GİRDİ: Dağıtım yapılandırmanızda kullanılan belirli LLM sağlayıcılarını listeleyin ve bunları ilgili veri işleme konumları ve DPA referansları ile alt işleyenler olarak ekleyin. AI özelliği isteğe bağlıysa ve varsayılan olarak devre dışıysa, bunu belirtin.]**
+
+<Note>
+  Organizasyonlar, kullanıcılarını AI rehber asistanına yapılan sorgulara kişisel veri (çalışan adları, kimlikleri vb.) eklememeleri konusunda uyarmalıdır, çünkü bu tür veriler OpenRouter'a ve temel LLM sağlayıcısına iletilebilir.
+</Note>
+
+---
+
+## Alt İşleyen Durum Tespiti
+
+StaffInOut bir alt işleyeni görevlendirmeden önce:
+
+1. Alt işleyenin güvenlik ve gizlilik uygulamalarını inceler
+2. Uygun bir veri işleme sözleşmesinin (veya eşdeğer sözleşme koşullarının) mevcut olduğundan emin olur
+3. Alt işleyenin geçerli veri koruma yasalarına uyumunu doğrular
+4. Herhangi bir uluslararası veri aktarımı için hukuki mekanizmayı belirler
+
+**[GEREKLİ GİRDİ: Herhangi bir resmi tedarikçi değerlendirme sürecini veya alt işleyenlerden istenen sertifikaları (örn. SOC 2, ISO 27001) ayrıntılı olarak açıklayın.]**
+
+---
+
+## Yeni Bir Alt İşleyene İtiraz Talep Etme
+
+**[GEREKLİ GİRDİ: Müşterilerin yeni bir alt işleyen görevlendirmeye itiraz edebileceği süreci açıklayın. Örneğin: "Yeni bir alt işleyene itiraz ederseniz, lütfen bildirimden itibaren [X gün] içinde privacy@yourdomain.com adresine bize bildirin. İtirazınızı çözmek için sizinle birlikte çalışacağız. İtirazınızı karşılayamazsak, aboneliğinizi ceza ödemeden bildirimle feshedebilirsiniz."]**
+
+---
+
+## İletişim
+
+Alt işleyenlerimiz hakkında sorularınız için veya alt işleyen DPA'larının bir kopyasını talep etmek için:
+
+**[GEREKLİ GİRDİ: Şirket Yasal Adı]**
+**E-posta:** [GEREKLİ GİRDİ: privacy@yourdomain.com]

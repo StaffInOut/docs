@@ -1,0 +1,616 @@
+---
+title: "Çalışanlar API'si: İş Gücü Kayıtlarını ve Erişimini Yönetin"
+sidebarTitle: "Çalışanlar"
+description: "Çalışan kayıtlarını oluşturun, güncelleyin ve yönetin. Çalışanları vardiyalara ve rotalara atayın, hesapları etkinleştirin veya devre dışı bırakın ve devam geçmişini görüntüleyin."
+---
+
+Çalışanlar API'si, kuruluşunuzda giriş veya çıkış yapabilecek her kişiyi yönetmenizi sağlar. Çalışan kayıtları oluşturabilir, onları vardiyalara ve rotalara atayabilir, hesapları etkinleştirebilir veya devre dışı bırakabilir ve tam denetim geçmişlerini alabilirsiniz. Tüm istekler, yönetici oturumunuz aracılığıyla elde edilen geçerli bir `staffio_session` çerezi gerektirir.
+
+## Uç nokta özeti
+
+| Yöntem | Yol | Açıklama |
+|--------|------|-------------|
+| `GET` | `/api/v1/employees` | Tüm çalışanları listele |
+| `POST` | `/api/v1/employees` | Yeni bir çalışan oluştur |
+| `GET` | `/api/v1/employees/:employeeId` | Tek bir çalışanı al |
+| `PATCH` | `/api/v1/employees/:employeeId` | Bir çalışanı güncelle |
+| `DELETE` | `/api/v1/employees/:employeeId` | Bir çalışanı sil |
+| `PATCH` | `/api/v1/employees/:employeeId/status` | Etkinleştir veya devre dışı bırak |
+| `GET` | `/api/v1/employees/:employeeId/history` | Denetim geçmişini görüntüle |
+| `GET` | `/api/v1/employees/:employeeId/time-assignments` | Atanan vardiya ve rotaları al |
+| `POST` | `/api/v1/employees/:employeeId/shifts` | Bir vardiya ata |
+| `DELETE` | `/api/v1/employees/:employeeId/shifts/:shiftId` | Bir vardiyayı kaldır |
+| `POST` | `/api/v1/employees/:employeeId/routes` | Bir rota ata |
+| `DELETE` | `/api/v1/employees/:employeeId/routes/:routeId` | Bir rotayı kaldır |
+| `GET` | `/api/v1/employees/generate-username` | Tam addan bir kullanıcı adı öner |
+| `GET` | `/api/v1/employees/check-username` | Bir kullanıcı adının kullanılabilir olup olmadığını kontrol et |
+| `GET` | `/api/v1/employees/check-pin` | Bir PIN'in kullanılabilir olup olmadığını kontrol et |
+
+---
+
+## Çalışanları listele
+
+<br />
+
+**`GET /api/v1/employees`**
+
+Kuruluşunuzdaki tüm çalışanların sayfalanmış bir listesini döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="page" type="number">
+  Sayfa numarası (1 tabanlı). Varsayılan `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Sayfa başına kayıt sayısı. Varsayılan `20`.
+</ParamField>
+
+<ParamField query="search" type="string">
+  Çalışanları ada, kullanıcı adına veya e-postaya göre filtrele.
+</ParamField>
+
+<ParamField query="sortBy" type="string">
+  Sonuçların sıralanacağı alan (ör. `fullName`, `createdAt`).
+</ParamField>
+
+<ParamField query="sortDir" type="string">
+  Sıralama yönü: `asc` (varsayılan) veya `desc`.
+</ParamField>
+
+<ParamField query="isActive" type="boolean">
+  Aktif (`true`) veya pasif (`false`) duruma göre filtrele.
+</ParamField>
+
+<ParamField query="department[]" type="string[]">
+  Bir veya daha fazla departman adına göre filtrele. Birden çok değer için köşeli parantez gösterimi kullanın: `?department[]=Engineering&department[]=Product`.
+</ParamField>
+
+<ParamField query="createdAtFrom" type="string">
+  Yalnızca bu tarihte veya sonrasında oluşturulan çalışanları döndür (`YYYY-MM-DD`, UTC olarak yorumlanır).
+</ParamField>
+
+<ParamField query="createdAtTo" type="string">
+  Yalnızca bu tarihte veya öncesinde oluşturulan çalışanları döndür (`YYYY-MM-DD`, UTC olarak yorumlanır).
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "emp_01hx9z",
+      "organizationId": "org_abc123",
+      "firstName": "Jane",
+      "lastName": "Smith",
+      "username": "jsmith",
+      "email": "jane@example.com",
+      "phone": "+1-555-0100",
+      "department": "Engineering",
+      "employmentStartDate": "2023-01-15",
+      "employmentEndDate": null,
+      "isActive": true,
+      "createdAt": "2023-01-15T09:00:00Z",
+      "updatedAt": "2024-03-01T12:30:00Z"
+    }
+  ],
+  "meta": {
+    "total": 42,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 3
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees?page=1&pageSize=20" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir çalışan oluştur
+
+<br />
+
+**`POST /api/v1/employees`**
+
+Kuruluşunuzda yeni bir çalışan kaydı oluşturur.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### İstek gövdesi
+
+<ParamField body="firstName" type="string" required>
+  Çalışanın adı.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  Çalışanın soyadı.
+</ParamField>
+
+<ParamField body="username" type="string" required>
+  Kuruluşunuz içinde benzersiz bir kullanıcı adı. Göndermeden önce kullanılabilirliği doğrulamak için `check-username` kullanın.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Çalışanın ilk oturum açma parolası.
+</ParamField>
+
+<ParamField body="pin" type="string">
+  Kiosk girişi için 4–6 haneli sayısal PIN. Göndermeden önce kullanılabilirliği doğrulamak için `check-pin` kullanın.
+</ParamField>
+
+<ParamField body="email" type="string">
+  Çalışanın e-posta adresi.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Çalışanın telefon numarası.
+</ParamField>
+
+<ParamField body="department" type="string">
+  Bu çalışanın ait olduğu departman.
+</ParamField>
+
+### Yanıt
+
+Standart zarfla sarmalanmış olarak yeni oluşturulan çalışan nesnesini döndürür.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "emp_01hx9z",
+    "organizationId": "org_abc123",
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "username": "jsmith",
+    "email": "jane@example.com",
+    "phone": "+1-555-0100",
+    "department": "Engineering",
+    "employmentStartDate": null,
+    "employmentEndDate": null,
+    "isActive": true,
+    "createdAt": "2024-06-01T08:00:00Z",
+    "updatedAt": "2024-06-01T08:00:00Z"
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/employees" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "username": "jsmith",
+    "password": "s3cur3P@ss",
+    "pin": "4829",
+    "email": "jane@example.com",
+    "department": "Engineering"
+  }'
+```
+
+---
+
+## Bir çalışanı al
+
+<br />
+
+**`GET /api/v1/employees/:employeeId`**
+
+Kimliğe göre tek bir çalışan kaydını alır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="employeeId" type="string" required>
+  Çalışanın benzersiz kimliği.
+</ParamField>
+
+### Yanıt
+
+Çalışan nesnesini döndürür. Tam alan listesi için [Bir çalışan oluştur](#bir-calisan-olustur) kısmına bakın.
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/emp_01hx9z" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir çalışanı güncelle
+
+<br />
+
+**`PATCH /api/v1/employees/:employeeId`**
+
+Mevcut bir çalışan kaydındaki bir veya daha fazla alanı günceller. Yalnızca istek gövdesine eklediğiniz alanlar değiştirilir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="employeeId" type="string" required>
+  Güncellenecek çalışanın benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+Tüm alanlar isteğe bağlıdır. Yalnızca değiştirmek istediklerinizi sağlayın.
+
+<ParamField body="firstName" type="string">Ad.</ParamField>
+<ParamField body="lastName" type="string">Soyad.</ParamField>
+<ParamField body="email" type="string">E-posta adresi.</ParamField>
+<ParamField body="phone" type="string">Telefon numarası.</ParamField>
+<ParamField body="department" type="string">Departman adı.</ParamField>
+<ParamField body="employmentStartDate" type="string">ISO 8601 tarih dizesi (ör. `"2024-01-01"`).</ParamField>
+<ParamField body="employmentEndDate" type="string">ISO 8601 tarih dizesi.</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/employees/emp_01hx9z" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"department": "Product", "phone": "+1-555-0199"}'
+```
+
+---
+
+## Bir çalışanı sil
+
+<br />
+
+**`DELETE /api/v1/employees/:employeeId`**
+
+Kuruluşunuzdan bir çalışan kaydını kalıcı olarak kaldırır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+<Warning>
+  Bu eylem geri alınamaz. Yalnızca oturum açma erişimini engellemek istiyorsanız, çalışanı devre dışı bırakmak için [Durum güncelleme](#calisan-durumunu-guncelle) uç noktasını kullanın.
+</Warning>
+
+### Yol parametreleri
+
+<ParamField path="employeeId" type="string" required>
+  Silinecek çalışanın benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/employees/emp_01hx9z" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Çalışan durumunu güncelle
+
+<br />
+
+**`PATCH /api/v1/employees/:employeeId/status`**
+
+Bir çalışan hesabını etkinleştirir veya devre dışı bırakır. Pasif çalışanlar giriş yapamaz.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="employeeId" type="string" required>
+  Çalışanın benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+<ParamField body="isActive" type="boolean" required>
+  Hesabı etkinleştirmek için `true`, devre dışı bırakmak için `false` olarak ayarlayın.
+</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/employees/emp_01hx9z/status" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"isActive": false}'
+```
+
+---
+
+## Çalışan geçmişini al
+
+<br />
+
+**`GET /api/v1/employees/:employeeId/history`**
+
+Bir çalışan kaydında yapılan tüm değişikliklerin kronolojik denetim günlüğünü, her değişikliği kimin ve ne zaman yaptığı bilgisiyle birlikte döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="employeeId" type="string" required>
+  Çalışanın benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/emp_01hx9z/history" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Zaman atamalarını al
+
+<br />
+
+**`GET /api/v1/employees/:employeeId/time-assignments`**
+
+Bir çalışana şu anda atanan tüm vardiya ve rotaları döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="employeeId" type="string" required>
+  Çalışanın benzersiz kimliği.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "shifts": [
+      { "id": "shift_01", "displayName": "Morning Shift", "startTime": "08:00", "endTime": "16:00" }
+    ],
+    "routes": [
+      { "id": "route_01", "displayName": "North Campus Patrol" }
+    ]
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/emp_01hx9z/time-assignments" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir vardiya ata
+
+<br />
+
+**`POST /api/v1/employees/:employeeId/shifts`**
+
+Mevcut bir vardiyayı bir çalışana atar.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="employeeId" type="string" required>
+  Çalışanın benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+<ParamField body="shiftId" type="string" required>
+  Atanacak vardiyanın kimliği.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/employees/emp_01hx9z/shifts" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"shiftId": "shift_01"}'
+```
+
+---
+
+## Bir vardiyayı kaldır
+
+<br />
+
+**`DELETE /api/v1/employees/:employeeId/shifts/:shiftId`**
+
+Bir çalışandan bir vardiya atamasını kaldırır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="employeeId" type="string" required>Çalışanın kimliği.</ParamField>
+<ParamField path="shiftId" type="string" required>Kaldırılacak vardiyanın kimliği.</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/employees/emp_01hx9z/shifts/shift_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir rota ata
+
+<br />
+
+**`POST /api/v1/employees/:employeeId/routes`**
+
+Mevcut bir rotayı bir çalışana atar.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="employeeId" type="string" required>
+  Çalışanın benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+<ParamField body="routeId" type="string" required>
+  Atanacak rotanın kimliği.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/employees/emp_01hx9z/routes" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"routeId": "route_01"}'
+```
+
+---
+
+## Bir rotayı kaldır
+
+<br />
+
+**`DELETE /api/v1/employees/:employeeId/routes/:routeId`**
+
+Bir çalışandan bir rota atamasını kaldırır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="employeeId" type="string" required>Çalışanın kimliği.</ParamField>
+<ParamField path="routeId" type="string" required>Kaldırılacak rotanın kimliği.</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/employees/emp_01hx9z/routes/route_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Yardımcı uç noktalar
+
+### Kullanıcı adı oluştur
+
+**`GET /api/v1/employees/generate-username`**
+
+Tam addan türetilen kullanılabilir bir kullanıcı adı önerir.
+
+<ParamField query="fullname" type="string" required>
+  Çalışanın tam adı (ör. `"Jane Smith"`).
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/generate-username?fullname=Jane%20Smith" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+**Yanıt:**
+
+```json
+{ "ok": true, "data": { "username": "jsmith2" } }
+```
+
+---
+
+### Kullanıcı adı kullanılabilirliğini kontrol et
+
+**`GET /api/v1/employees/check-username`**
+
+Belirli bir kullanıcı adının kuruluşunuzda zaten kullanılıp kullanılmadığını döndürür.
+
+<ParamField query="username" type="string" required>
+  Kontrol edilecek kullanıcı adı.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/check-username?username=jsmith" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+**Yanıt:**
+
+```json
+{ "ok": true, "data": { "isAvailable": false } }
+```
+
+---
+
+### PIN kullanılabilirliğini kontrol et
+
+**`GET /api/v1/employees/check-pin`**
+
+Belirli bir PIN'in kuruluşunuzdaki başka bir çalışana zaten atanıp atanmadığını döndürür.
+
+<ParamField query="pin" type="string" required>
+  Kontrol edilecek 4–6 haneli sayısal PIN.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/check-pin?pin=4829" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+**Yanıt:**
+
+```json
+{ "ok": true, "data": { "isAvailable": true } }
+```
+
+---
+
+## Çalışan nesne referansı
+
+<ResponseField name="id" type="string">
+  Çalışan için benzersiz tanımlayıcı.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  Bu çalışanın ait olduğu kuruluş.
+</ResponseField>
+
+<ResponseField name="firstName" type="string">
+  Çalışanın adı.
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  Çalışanın soyadı.
+</ResponseField>
+
+<ResponseField name="username" type="string">
+  Kuruluş içinde benzersiz oturum açma kullanıcı adı.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Sağlandıysa e-posta adresi.
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Sağlandıysa telefon numarası.
+</ResponseField>
+
+<ResponseField name="department" type="string">
+  Sağlandıysa departman adı.
+</ResponseField>
+
+<ResponseField name="employmentStartDate" type="string">
+  Ayarlanmışsa istihdam başlangıcının ISO 8601 tarihi.
+</ResponseField>
+
+<ResponseField name="employmentEndDate" type="string">
+  Ayarlanmışsa istihdam bitişinin ISO 8601 tarihi.
+</ResponseField>
+
+<ResponseField name="isActive" type="boolean">
+  Çalışan hesabının aktif olup olmadığı ve giriş yapabilip yapamayacağı.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Kaydın oluşturulduğu ISO 8601 zaman damgası.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  En son güncellemenin ISO 8601 zaman damgası.
+</ResponseField>

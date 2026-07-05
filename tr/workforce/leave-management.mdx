@@ -1,0 +1,227 @@
+---
+title: "Çalışan İzin Taleplerini ve Yıllık İzin Haklarını Yönetin"
+sidebarTitle: "İzin Yönetimi"
+description: "Çalışan izin taleplerini inceleyin, onaylayın ve reddedin. Yıllık izin haklarını yapılandırın ve ekibinizin izin bakiyelerini takip edin."
+---
+
+StaffInOut'ta izin yönetimi, hem yöneticilere hem de çalışanlara izin talep etme, inceleme ve onaylama için yapılandırılmış bir iş akışı sunar. Yöneticiler çalışanlar adına izin talebi oluşturabilir veya çalışanların kendi başvurdukları taleplere yanıt verebilir. Tüm izin geçmişi saklanır; böylece bakiyeler ve kullanım hakkında herhangi bir anda doğru raporlar üretebilirsiniz.
+
+## İzin türleri
+
+Her izin talebi dört türden biriyle sınıflandırılır:
+
+| Tür | Açıklama |
+|---|---|
+| `annual` | Çalışanın yıllık izin hakkından düşülen planlı tatil veya kişisel izin. |
+| `sick` | Medikal (sağlık) izin hakkından düşülen sağlıkla ilgili devamsızlık. |
+| `unpaid` | Hiçbir izin hakkından düşülmeyen ve ücreti ödenmeyen devamsızlık. |
+| `other` | Yapılandırılabilir "diğer" izin hakkından düşülen diğer tüm devamsızlık türleri. |
+
+Her türe ait izin hakları, kuruluş bazında **Ayarlar → İzin Hakları** menüsünde `yearlyLeaveDays`, `medicalLeaveDays` ve `otherLeaveDays` alanları kullanılarak belirlenir.
+
+## İzin talebi yaşam döngüsü
+
+Bir izin talebi, gönderildiği andan son durumuna kadar basit bir onay akışından geçer.
+
+<Note>
+  Bir izin talebi onaylandıktan sonra değiştirilemez. Onaylanmış bir devamsızlığın geri alınması gerekiyorsa, düzeltmeyi manuel olarak yapabilmesi için StaffInOut yöneticinizle iletişime geçmelisiniz.
+</Note>
+
+| Kimden | Kime | Kim |
+|---|---|---|
+| `pending` | `approved` | Yönetici |
+| `pending` | `rejected` | Yönetici |
+| `pending` | `withdrawn` | Çalışan |
+| `approved` | — | Onaydan sonra değiştirilemez |
+
+## İzin taleplerini listeleme
+
+### Yönetici görünümü
+
+Kuruluşunuzdaki tüm izin taleplerini getirin:
+
+```bash
+GET /api/v1/leave-requests
+```
+
+Sorgu parametrelerini kullanarak `status`, `type`, tarih aralıkları ve çalışan kimliğine göre filtreleme yapabilirsiniz. Yanıt sayfalanmıştır.
+
+Tek bir izin talebini getirmek için:
+
+```bash
+GET /api/v1/leave-requests/:leaveRequestId
+```
+
+### Çalışan görünümü
+
+Bir çalışan, kendi izin taleplerini çalışan portalından listeleyebilir:
+
+```bash
+GET /api/v1/employee/leave-requests
+```
+
+Kendi taleplerinden birini getirmek için:
+
+```bash
+GET /api/v1/employee/leave-requests/:leaveRequestId
+```
+
+## İzin talebi oluşturma
+
+### Yöneticinin bir çalışan adına talep oluşturması
+
+Yöneticinin doğrudan bir izin kaydı oluşturması gerektiğinde bu uç noktayı kullanın — örneğin, geçmişte yaşanmış bir devamsızlığı kayıt altına alırken.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/leave-requests \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "employeeId": "emp_01hx3k2b9n",
+    "type": "sick",
+    "reason": "Grip – doktor raporuyla belgelendi",
+    "dates": ["2024-07-15", "2024-07-16"]
+  }'
+```
+
+### Çalışanın kendi talebini oluşturması
+
+Çalışanlar, izin taleplerini doğrudan çalışan portalından oluşturabilir. Bu talepler yönetici kuyruğuna `pending` durumunda düşer.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/employee/leave-requests \
+  -H "Authorization: Bearer <employee-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "annual",
+    "reason": "Aile tatili",
+    "dates": ["2024-08-05", "2024-08-06", "2024-08-07", "2024-08-08", "2024-08-09"]
+  }'
+```
+
+<Info>
+  `dates` alanı, ISO 8601 formatındaki tarih dizilerinden (`YYYY-MM-DD`) oluşur. Tek bir talepte istediğiniz kadar ardışık olmayan tarih ekleyebilirsiniz — örneğin, hafta sonlarını veya resmi tatilleri içeren bir dönem içindeki münferit günleri kapsamak için.
+</Info>
+
+## Çok günlü izin talepleri
+
+Birden fazla gün izin talep etmek için tüm ilgili tarihleri `dates` dizisine ekleyin. Tarihlerin ardışık olması gerekmez:
+
+```json
+{
+  "employeeId": "emp_01hx3k2b9n",
+  "type": "annual",
+  "dates": ["2024-12-24", "2024-12-27", "2024-12-31"]
+}
+```
+
+Bu, üç ayrı günü kapsayan tek bir izin talebi oluşturur; yönetici bu talebi tek bir karar olarak onaylar veya reddeder.
+
+## Talepleri inceleme ve onaylama
+
+### Panelden
+
+<Steps>
+  <Step title="İzin Yönetimini açın">
+    Kenar çubuğundan **İş Gücü → İzin Yönetimi** menüsüne gidin. Bekleyen talepler listenin en üstünde görüntülenir.
+  </Step>
+  <Step title="Talebi inceleyin">
+    Çalışanın adını, izin türünü, talep edilen tarihleri ve varsa açıklamayı görüntülemek için bir talebe tıklayın.
+  </Step>
+  <Step title="Onaylayın veya reddedin">
+    İzni onaylamak için **Onayla**'ya, reddetmek için **Reddet**'e tıklayın. İsterseniz onaylamadan önce bir not ekleyebilirsiniz.
+  </Step>
+</Steps>
+
+### API üzerinden
+
+**Bir talebi onaylayın:**
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/leave-requests/:leaveRequestId/approve \
+  -H "Authorization: Bearer <token>"
+```
+
+**Bir talebi reddedin:**
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/leave-requests/:leaveRequestId/reject \
+  -H "Authorization: Bearer <token>"
+```
+
+## İzin talebini güncelleme
+
+### Yöneticinin talebi güncellemesi
+
+Bir yönetici, bekleyen bir izin talebinin ayrıntılarını güncelleyebilir — örneğin, onaylamadan önce türü veya tarihleri düzeltmek için:
+
+```bash
+PATCH /api/v1/leave-requests/:leaveRequestId
+```
+
+```json
+{
+  "type": "annual",
+  "dates": ["2024-08-05", "2024-08-06"]
+}
+```
+
+### Çalışanın kendi talebini güncellemesi
+
+Bir çalışan, çalışan portalından kendi bekleyen talebini güncelleyebilir:
+
+```bash
+PATCH /api/v1/employee/leave-requests/:leaveRequestId
+```
+
+```json
+{
+  "reason": "Güncellendi: aile tatili yeniden planlandı"
+}
+```
+
+## Çalışan tarafından geri çekme
+
+Bir çalışan, henüz onaylanmadığı sürece kendi izin talebini geri çekebilir. Bu, planlar bir yönetici işlem yapmadan önce değiştiğinde kullanışlıdır.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/employee/leave-requests/:leaveRequestId/withdraw \
+  -H "Authorization: Bearer <employee-token>"
+```
+
+<Warning>
+  Geri çekme yalnızca talep `pending` durumundayken mümkündür. Yönetici talebi onayladıktan sonra çalışan artık geri çekemez. Onaylanmış bir izni geri almak için bir yöneticiyle iletişime geçin.
+</Warning>
+
+## İzin taleplerini filtreleme
+
+İzin Yönetimi sayfasındaki filtre çubuğunu kullanarak listeyi daraltın:
+
+| Filtre | Açıklama |
+|---|---|
+| **Durum** | Yalnızca `pending`, `approved`, `rejected` veya `withdrawn` talepleri gösterir. |
+| **Tür** | `annual`, `sick`, `unpaid` veya `other` olarak filtreler. |
+| **Tarih aralığı** | Belirli bir dönem içindeki tarihleri kapsayan talepleri gösterir. |
+| **Çalışan** | Belirli bir çalışanın adı veya kimliğine göre filtreler. |
+
+Filtrelenmiş sonuçları **Dışa Aktar** düğmesiyle XLSX olarak dışa aktarabilirsiniz.
+
+## İzin haklarını yapılandırma
+
+İzin hakları, her çalışanın takvim yılı başına her türden kaç gün izne sahip olduğunu belirler. Bunları **Ayarlar → İzin Hakları** menüsünden yapılandırın:
+
+| Ayar | Açıklama |
+|---|---|
+| `yearlyLeaveDays` | Çalışan başına yıllık maksimum izin günü sayısı. |
+| `medicalLeaveDays` | Çalışan başına yıllık maksimum sağlık izni günü sayısı. |
+| `otherLeaveDays` | Çalışan başına yıllık maksimum "diğer" izin günü sayısı. |
+
+<Note>
+  Ücretsiz izin, herhangi bir izin hakkından düşülmez ve bu ayarlarla sınırlandırılmaz.
+</Note>
+
+İzin bakiyeleri çalışan bazında takip edilir ve bir izin talebi onaylandığında otomatik olarak güncellenir.
+
+## İzin bakiyelerini görüntüleme
+
+Her çalışanın kullanılan, kalan ve bekleyen izinlerinin tam bir dökümü — türlere göre ayrılmış olarak — **Raporlar → İzin Bakiyeleri** bölümünde mevcuttur. Bu raporu, personel planlaması yapmak, sınırlarına yaklaşan çalışanları belirlemek ve her dönem sonunda bordroya hazır özetler üretmek için kullanın.

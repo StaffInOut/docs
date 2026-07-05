@@ -1,0 +1,160 @@
+---
+title: "Güvenlik Genel Bakışı: StaffInOut Verilerinizi Nasıl Korur"
+sidebarTitle: "Güvenlik Genel Bakışı"
+description: "StaffInOut, verileri şifrelenmiş parolalar, sunucu tarafı oturumlar, hız sınırlama ve coğrafi sınır yoluyla korur. Güvenlik kontrollerine genel bakış."
+---
+
+Güvenlik, StaffInOut'a her katmanda entegre edilmiştir — kimlik bilgilerinin nasıl saklandığından, oturumların nasıl yönetildiğine ve fiziksel erişim olaylarının nasıl doğrulandığına kadar. Bu sayfa, platformda uygulanan güvenlik kontrollerine yüksek seviyeli bir genel bakış sağlar. Kimlik doğrulama ve yetkilendirmenin ayrıntılı dökümü ilgili bölümlerinde yer almaktadır.
+
+<Info>
+  StaffInOut platformunun hiçbir yerinde biyometrik veri (parmak izi, yüz tanıma, retina taraması vb.) toplanmaz, işlenmez veya saklanmaz.
+</Info>
+
+---
+
+## Parola Güvenliği
+
+Hem **kullanıcı hesapları** (yöneticiler/menajerler) hem de **çalışan PIN'leri** için tüm parolalar, hesaplama açısından maliyetli olacak ve brute-force ile rainbow table saldırılarına dayanıklı olacak şekilde tasarlanmış uyarlanabilir bir hashing algoritması olan **bcryptjs** kullanılarak saklanır.
+
+- Sistemin hiçbir yerinde **düz metin parola** saklanmaz veya günlüklenmez.
+- bcrypt **iş faktörü** yapılandırılabilir ve donanım geliştikçe zaman içinde artırılabilir.
+- Parolalar API yanıtlarında **asla döndürülmez** — `passwordHash` alanı tüm serileştiricilerden açıkça hariç tutulur.
+
+---
+
+## Oturum Güvenliği
+
+StaffInOut, localStorage'da saklanan JWT'leri kullanmaz. Bunun yerine oturumlar sunucu tarafında yönetilir:
+
+| Kontrol | Uygulama |
+|---------|----------|
+| Oturum deposu | Redis (sunucu tarafı, çerezde değil) |
+| Oturum tanımlayıcı taşıma | HTTP-only, Secure çerez |
+| Çerez adları | `staffio_session`, `staffio_employee_session`, `staffio_device_token` |
+| İstemci tarafı erişim | ❌ Çerezler JavaScript'e erişilemez (`HttpOnly` bayrağı) |
+| Oturum geçersiz kılma | Redis anahtarını silmek oturumu anında geçersiz kılar |
+
+Oturum verileri kendi kendine yeten bir jeton yerine Redis'te tutulduğundan, oturumlar sunucu tarafından **anında iptal edilebilir** — örneğin bir hesap devre dışı bırakıldığında veya bir cihazın eşleştirilmesi kaldırıldığında — jeton sona erme süresini beklemeksizin.
+
+---
+
+## Hız Sınırlama
+
+Hassas uç noktalar — özellikle giriş, parola sıfırlama ve PIN girişi — Redis kayan pencere sayaçları kullanılarak uygulanan **hız sınırlama** ile korunur. Bu, şunları önler:
+
+- Parolalara veya PIN'lere karşı brute-force saldırıları
+- Kimlik bilgisi doldurma (credential stuffing) saldırıları
+- Otomatik hesap sayımı
+
+Hız sınırı eşikleri IP adresi başına ve hesap tanımlayıcı başına uygulanır.
+
+---
+
+## E-posta Doğrulama
+
+Kullanıcı hesaplarının giriş yapabilmesi için **e-posta doğrulaması** gereklidir. Doğrulama akışı:
+
+1. Kullanıcının e-posta adresine süre sınırlı, tek kullanımlık bir doğrulama bağlantısı gönderilir.
+2. Bağlantı kriptografik bir jeton içerir.
+3. Bağlantıya tıklamak, veritabanındaki e-postayı doğrulanmış olarak işaretler.
+4. Doğrulanmamış hesaplar kimlik doğrulaması yapamaz.
+
+Bu, kayıt sahibinin kontrol etmediği e-posta adresleriyle hesap kaydı yapılmasını önler.
+
+---
+
+## Parola Sıfırlama Güvenliği
+
+Parola sıfırlama jetonları, bir saldırganın bir kullanıcının e-posta gelen kutusuna geçici erişim sağlaması durumunda bile güvenli olacak şekilde tasarlanmıştır:
+
+- Jetonlar **tek kullanımlıktır** — kullanıldıktan hemen sonra geçersiz kılınır.
+- Jetonlar **süre sınırlıdır** — kısa bir süre içinde sona erer.
+- Jetonlar **kriptografik olarak rastgeledir** — tahmin edilemez veya öngörülemez.
+- Başarılı bir sıfırlamadan sonra, o hesabın Redis'teki tüm mevcut oturumları **geçersiz kılınır**.
+
+---
+
+## Coğrafi Sınır Uygulaması
+
+Bir `Location`'ın GPS koordinatları ve yarıçapı yapılandırıldığında, sunucu her erişim olayında coğrafi sınırlama uygular:
+
+```
+Employee submits check-in with GPS coordinates
+        │
+        ▼
+Server computes distance between reported coordinates and location center
+        │
+        ├─ Within radius → event is recorded ✅
+        └─ Outside radius → OUT_OF_GEOFENCE error ❌
+```
+
+Coğrafi sınır doğrulaması **sunucu tarafında** gerçekleşir — istemci tarafından bildirilen GPS koordinatları girdi olarak kullanılır ancak uygulama kararı sunucuda verilir. Bu, ele geçirilmiş veya değiştirilmiş bir istemcinin sahte koordinatlar bildirerek coğrafi sınırı atlatamayacağı ve sunucunun uyumsuzluğu tespit edeceği anlamına gelir.
+
+---
+
+## Girdi Doğrulama
+
+Tüm API uç noktaları, herhangi bir veritabanı erişimi gerçekleşmeden önce **Zod şemaları** kullanarak gelen istek verilerini doğrular. Bu şunları sağlar:
+
+- **Tip güvenliği** — beklenmedik tipler sınırda reddedilir
+- **Enjeksiyon önleme** — tüm değerler Drizzle ORM'nin parametreli sorgularına geçirilmeden önce açık bir şemaya göre doğrulanır
+- **Yapılandırılmış hata yanıtları** — geçersiz girdiler ham sunucu hatası değil, ayrıntılarla birlikte 400 yanıtı alır
+
+---
+
+## Rol Tabanlı Erişim Denetimi
+
+StaffInOut iki düzeyli bir rol sistemi uygular:
+
+- **Platform rolleri** (`saasRole`): StaffInOut platform personelini (`admin`) organizasyon kullanıcılarından (`user`) ayırır
+- **Organizasyon rolleri** (`orgRole`): organizasyon sahiplerini üyelerden ayırır
+- **Çalışan oturumları**: tek bir organizasyona kapsamlanmıştır ve yönetim rotalarına erişemez
+
+Bir ara katman zinciri, herhangi bir iş mantığı çalışmadan önce her isteğin uygun role göre değerlendirilmesini sağlar. Tam ayrıntılar için [Yetkilendirme Modeli](/tr/technical/authorization-model) sayfasına bakın.
+
+---
+
+## Abonelik Hak Uygulaması
+
+Bir organizasyon plan sınırlarını (çalışan, konum veya kullanıcı sayısı) aştığında, sunucu bir `ENTITLEMENT_DENIED` hatası döndürür. Uygulama, herhangi bir yazma işlemi veritabanına aktarılmadan önce yetkilendirme ara katmanı katmanında gerçekleşir. Bu, plan sınırlarının eşzamanlı istekler veya API manipülasyonu yoluyla atlatılmasını önler.
+
+---
+
+## Cihaz Kimlik Doğrulaması
+
+Kiosk cihazları, `Device` kaydında saklanan **hashlenmiş bir gizli anahtar** kullanılarak kimliği doğrulanır. Cihaz kimlik doğrulama akışı:
+
+- Cihazlar, eşleştirme işlemi sırasında (WebSocket üzerinden) kimlik doğrulama gizli anahtarlarını alır.
+- Gizli anahtar bir hash olarak saklanır — düz metin asla kalıcı hale getirilmez.
+- Her cihaz için bir `authVersion` sayacı tutulur. Yeniden eşleştirme sürümü artırır ve bu cihaz için önceden verilen tüm jetonları geçersiz kılar.
+- Cihaz jetonları `staffio_device_token` HTTP-only çerezi aracılığıyla taşınır.
+
+---
+
+## Operatörler için Güvenlik Kontrol Listesi
+
+StaffInOut'u dağıtırken şunları sağlayın:
+
+<AccordionGroup>
+  <Accordion title="Ağ güvenliği">
+    - Uygulamayı TLS sonlandıran bir ters proxy'nin (Caddy, nginx vb.) arkasında çalıştırın
+    - PostgreSQL ve Redis'in genel internete erişilebilir olmadığından emin olun
+    - Veritabanı erişimini yalnızca uygulama konteynerine kısıtlamak için güvenlik duvarı kuralları veya özel ağ oluşturma kullanın
+  </Accordion>
+
+  <Accordion title="Kimlik bilgisi yönetimi">
+    - PostgreSQL ve Redis için güçlü, rastgele oluşturulmuş parolalar kullanın
+    - Tüm gizli anahtarları dağıtım platformunuzun gizli anahtar yönetim sisteminde saklayın
+    - Redis parolasını ve veritabanı kimlik bilgilerini düzenli olarak döndürün
+    - Yalnızca StaffInOut için ayrılmış bir Resend API anahtarı kullanın
+  </Accordion>
+
+  <Accordion title="Operasyonel hijyen">
+    - Redis bellek kullanımını izleyin — tükenmiş Redis oturum kullanılabilirliğini etkileyecektir
+    - PostgreSQL yedeklemelerini yapılandırın ve geri yüklemeyi test edin
+    - Anormal desenler için erişim günlüklerini düzenli olarak inceleyin
+    - Bağımlılık güvenlik yamalarını almak için uygulama konteyneri imajını güncel tutun
+  </Accordion>
+</AccordionGroup>
+
+Veri koruma uyumluluğuna ilişkin teknik ve organizasyonel güvenlik önlemlerinin ayrıntılı dökümü için [Güvenlik Önlemleri](/tr/legal/security-measures) sayfasına bakın.

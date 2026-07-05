@@ -1,0 +1,134 @@
+---
+title: "StaffInOut Abonelik Planınızı ve Yenilemelerinizi Yönetin"
+sidebarTitle: "Abonelikler"
+description: "Aktif abonelik planınızı görüntüleyin, kalan sınırları kontrol edin ve StaffInOut destek ekibi aracılığıyla abonelik değişikliği veya yenileme talep edin."
+---
+
+StaffInOut aboneliğiniz kuruluşunuzun hangi planda olduğunu, kaç kullanıcı, konum ve çalışan ekleyebileceğinizi ve erişim sürenizin ne zaman biteceğini belirler. Yeni abonelikler, yenilemeler ve iptaller dahil abonelik değişiklikleri, platformdan bir talep gönderdikten sonra StaffInOut ekibi tarafından işleme alınır.
+
+## Başlangıç: 14 günlük deneme
+
+StaffInOut'a doğrudan kaydolan her kuruluş otomatik olarak **14 günlük ücretsiz deneme** alır. Deneme, ücretli bir plana bağlanmadan önce tüm özellikleri değerlendirebilmeniz için platforma tam erişim sağlar. Deneme süreniz sona erdiğinde, platformu kullanmaya devam etmek için etkin bir aboneliğe ihtiyacınız olur.
+
+## Abonelik durumları
+
+| Durum | Açıklama |
+|---|---|
+| `active` | Aboneliğiniz güncel ve tüm plan özellikleri ile sınırları geçerlidir. |
+| `paused` | Aboneliğiniz geçici olarak askıya alınmıştır. Abonelik sürdürülene kadar erişim kısıtlanabilir. |
+| `canceled` | Aboneliğiniz iptal edilmiştir. Erişim mevcut `endsAt` tarihine kadar devam eder; ardından kuruluş bir alt seviyeye düşürülür. |
+| `expired` | Abonelik süresi sona ermiş ve yenilenmemiştir. Yeni bir abonelik etkinleştirilene kadar platform erişimi kısıtlıdır. |
+
+## Plan sınırları
+
+Her abonelik planı, kuruluşunuzun her kaynak türünden kaç tane oluşturabileceğini sınırlayan üç kaynak limiti tanımlar.
+
+| Sınır | Açıklama |
+|---|---|
+| `user` | Kuruluşunuzdaki maksimum yönetici/müdür kullanıcı hesabı sayısı. |
+| `location` | Oluşturabileceğiniz maksimum devam konumu sayısı. |
+| `employee` | Sürdürebileceğiniz maksimum çalışan kaydı sayısı. |
+
+## Aboneliklerinizi görüntüleme
+
+Kuruluşunuzun geçmiş dahil tüm aboneliklerinin listesini abonelikler uç noktasını kullanarak alın. Mevcut aktif aboneliğiniz `"status": "active"` olan kayıttır.
+
+```http
+GET /api/v1/org/subscriptions
+Authorization: Bearer <your_api_token>
+```
+
+**Örnek yanıt öğesi:**
+
+```json
+{
+  "id": "sub_Xk9pL2",
+  "planId": "plan_business_annual",
+  "planName": "Business",
+  "status": "active",
+  "startsAt": "2025-01-01T00:00:00Z",
+  "endsAt": "2025-12-31T23:59:59Z",
+  "limits": {
+    "user": 10,
+    "location": 5,
+    "employee": 100
+  }
+}
+```
+
+<Tip>
+  Planınızın izin verdiği maksimum kullanıcı, konum ve çalışan sayısını görmek için aktif aboneliğinizdeki `limits` alanını kontrol edin. Bir sınıra yaklaştığınızı öğrenmek için gerçek kullanımınızı Üyeler ve Çalışanlar bölümlerinde izleyin.
+</Tip>
+
+## Yeni abonelik talep etme
+
+Denemedeyseniz veya mevcut aboneliğinizin süresi dolduysa, yeni bir abonelik talebi gönderin. StaffInOut personeli talebinizi inceleyecek ve uygun planı etkinleştirecektir.
+
+```http
+POST /api/v1/org/subscriptions
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+```
+
+**İstek gövdesi:**
+
+```json
+{
+  "additionalText": "1 Temmuz 2025'ten başlayarak 12 ay boyunca Business planına abone olmak istiyoruz."
+}
+```
+
+`additionalText` alanı isteğe bağlıdır. Plan, başlangıç tarihi veya faturalama tercihleriyle ilgili StaffInOut ekibinin talebinizi işlemesine yardımcı olacak notları eklemek için kullanın.
+
+<Note>
+  Abonelik talepleri StaffInOut ekibi tarafından incelenir ve otomatik olarak etkinleştirilmez. Talep işlendiğinde fatura e-postanız aracılığıyla bir onay alırsınız.
+</Note>
+
+## Abonelik yenileme talep etme
+
+Mevcut aboneliğinizi süresi dolmadan uzatmak için, mevcut abonelik kimliğinize karşı bir yenileme talebi gönderin.
+
+```http
+POST /api/v1/org/subscriptions/:id/renew-request
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+```
+
+**İstek gövdesi:**
+
+```json
+{
+  "additionalText": "Business planı aboneliğimizi 12 ay daha yenilemenizi rica ediyoruz."
+}
+```
+
+`additionalText` alanı isteğe bağlıdır. `:id` yerine abonelik listesi uç noktasından alabileceğiniz mevcut aboneliğinizin kimliğini koyun.
+
+## İptal talep etme
+
+Aboneliğinizi iptal etmek için bir iptal talebi gönderin. Erişiminiz mevcut aboneliğinizdeki `endsAt` tarihine kadar devam eder — hemen kesilmez.
+
+```http
+POST /api/v1/org/subscriptions/:id/cancel-request
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+```
+
+**İstek gövdesi:**
+
+```json
+{
+  "additionalText": "Aboneliğimizi mevcut faturalama döneminin sonunda iptal etmek istiyoruz."
+}
+```
+
+`additionalText` alanı isteğe bağlıdır.
+
+<Warning>
+  Bir iptal işlendiğinde, abonelik durumunuz `canceled` olarak değişir. Erişim `endsAt`'e kadar devam eder, ancak otomatik yenileme gerçekleşmez. Erişim süreniz sona ermeden önce kritik raporları dışa aktarın.
+</Warning>
+
+## İlgili sayfalar
+
+- [Faturalandırma](/tr/organization/billing) — fatura oluşturma için şirket ayrıntılarınızı, vergi kimliğinizi ve fatura e-postanızı güncelleyin
+- [Üyeler](/tr/organization/members) — `user` sınırınıza karşı sayılan kullanıcıları yönetin

@@ -1,0 +1,216 @@
+---
+title: "Sıralı Adımlarla Konum Tabanlı Devriye Rotaları Oluşturun"
+sidebarTitle: "Rotalar"
+description: "Güvenlik turları veya saha servis ziyaretleri için sıralı konum dizileri tanımlayın. Adım adım puanlama ile çalışan rota uyumluluğunu takip edin."
+---
+
+Bir rota, bir çalışanın tek bir devriye veya servis oturumu içinde ziyaret etmesi gereken sıralı bir konum dizisidir. Rotadaki her adımın beklenen bir varış zamanı vardır, böylece StaffInOut yalnızca çalışanın her lokasyonu ziyaret edip etmediğini değil, aynı zamanda zamanında varıp varmadığını da ölçebilir. Rota uyumluluk takibi, denetçilere devriye turlarının ve saha ziyaretlerinin ne kadar iyi tamamlandığına dair net, sayısallaştırılmış bir görünüm sağlar.
+
+## Kullanım senaryoları
+
+<CardGroup cols={2}>
+  <Card title="Güvenlik Devriyeleri" icon="shield-halved">
+    Bir tesisin her turunda gardiyanların her kontrol noktasını doğru sırada kontrol etmesini sağlayın.
+  </Card>
+  <Card title="Saha Servis Ziyaretleri" icon="wrench">
+    Teknisyenlerin bir servis turu sırasında gerekli tüm sahaları ziyaret ettiğini doğrulayın.
+  </Card>
+  <Card title="Teslimat Durakları" icon="truck">
+    Sürücülerin planlanan tüm teslimatları planlanan sırayla tamamladığını onaylayın.
+  </Card>
+  <Card title="Tesis Denetimleri" icon="clipboard-check">
+    Denetçilerin oda veya ekipman istasyonları kontrol listesinden geçerken takip edin.
+  </Card>
+</CardGroup>
+
+## Rota kaydı yapısı
+
+Bir rotanın iki katmanı vardır: üst düzey kayıt ve sıralı adımları.
+
+### Rota kaydı
+
+<ParamField body="displayName" type="string" required>
+  Raporlarda ve uyumluluk panosunda gösterilen açıklayıcı bir ad, örneğin `"Night Patrol – Building A"`.
+</ParamField>
+
+### Rota adımları
+
+Bir rotadaki her adım, bir konum kontrol noktasını temsil eder.
+
+<ParamField body="locationId" type="string" required>
+  Çalışanın taraması gereken lokasyon QR kodunun kimliği. Lokasyonlar **Ayarlar → Lokasyonlar** altında yönetilir.
+</ParamField>
+
+<ParamField body="stepOrder" type="number" required>
+  Gerekli ziyaret sırasını belirleyen 1 tabanlı bir tam sayı. Adım `1` önce, adım `2` ikinci olarak ziyaret edilmelidir ve bu şekilde devam eder.
+</ParamField>
+
+<ParamField body="expectedAt" type="string" required>
+  Bu adımdaki beklenen varış zamanı, `HH:mm` 24 saat formatında, örneğin `"22:15"`. Programa uyumu hesaplamak için kullanılır.
+</ParamField>
+
+## Rota oluşturma
+
+### Panodan
+
+<Steps>
+  <Step title="Rotalar sayfasını açın">
+    Kenar çubuğunda **İşgücü → Rotalar** bölümüne gidin, ardından **Rota Ekle**'ye tıklayın.
+  </Step>
+  <Step title="Rotaya ad verin">
+    Devriye veya servis turunu açıkça tanımlayan bir görünen ad girin.
+  </Step>
+  <Step title="Adımları ekleyin">
+    Her lokasyon kontrol noktası için **Adım Ekle**'ye tıklayın. Her adım için lokasyonu seçin, adım sırasını belirleyin ve beklenen varış zamanını girin. Gerekirse yeniden sıralamak için adımları sürükleyin.
+  </Step>
+  <Step title="Rotayı kaydedin">
+    **Rota Oluştur**'a tıklayın. Rota aktiftir ve çalışanlara atanmaya hazırdır.
+  </Step>
+</Steps>
+
+### API üzerinden
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/routes \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "Night Patrol – Building A",
+    "steps": [
+      {
+        "locationId": "loc_01hx4m3a00",
+        "stepOrder": 1,
+        "expectedAt": "22:00"
+      },
+      {
+        "locationId": "loc_01hx4m3a01",
+        "stepOrder": 2,
+        "expectedAt": "22:15"
+      },
+      {
+        "locationId": "loc_01hx4m3a02",
+        "stepOrder": 3,
+        "expectedAt": "22:30"
+      },
+      {
+        "locationId": "loc_01hx4m3a03",
+        "stepOrder": 4,
+        "expectedAt": "22:45"
+      }
+    ]
+  }'
+```
+
+Yanıt, sistem tarafından atanan `id` içeren `RouteRecord`'u ve oluşturulan `RouteStepRecord` nesnelerinin dizisini döndürür.
+
+## Bir rotayı getirme
+
+Tüm adımları da dahil olmak üzere belirli bir rotanın tam ayrıntılarını getirin:
+
+```bash
+GET /api/v1/routes/:routeId
+```
+
+Bir rotaya şu anda atanmış çalışanların listesini getirmek için:
+
+```bash
+GET /api/v1/routes/:routeId/employees
+```
+
+Bugün için planlanmış veya şu anda aktif olan rotaları görmek için:
+
+```bash
+GET /api/v1/routes/today
+GET /api/v1/routes/active
+```
+
+## Bir rotaya çalışan atama
+
+Bir rota oluşturduktan sonra, onu gerçekleştirecek çalışanları atayın. Rotanın detay sayfasını açın, **Çalışan Ataması** sekmesine gidin ve bu devriye veya servis turunu gerçekleştiren çalışanları seçin.
+
+Çalışanları API üzerinden de atayabilirsiniz:
+
+```bash
+POST /api/v1/routes/:routeId/employees
+```
+
+```json
+{
+  "employeeIds": [
+    "emp_01hx3k2b9n",
+    "emp_01hx3k2baa"
+  ]
+}
+```
+
+Bir rotaya atanmış çalışanların lokasyon taramaları, rotaya ait bir lokasyonda tarama yaptıklarında rota uyumluluğu için değerlendirilir.
+
+## Rota uyumluluğu nasıl çalışır
+
+Atanmış bir çalışan herhangi bir lokasyonda bir QR kodu taradığında, StaffInOut o taramanın aktif bir rota oturumunun parçası olup olmadığını kontrol eder.
+
+### Tarama eşleşme türleri
+
+Her bireysel tarama üç eşleşme türünden biriyle sınıflandırılır:
+
+| Eşleşme türü | Anlamı |
+|---|---|
+| `step_match` | Çalışan, doğru lokasyonu doğru sırada taradı. Bu ideal sonuçtur. |
+| `route_match_no_step` | Taranan lokasyon bu rotaya aittir, ancak çalışan onu sıra dışı taradı. |
+| `outside_route` | Taranan lokasyon, o çalışan için herhangi bir aktif rotanın parçası değildir. |
+
+### Rota uyumluluk çalıştırması
+
+Bir **Rota Uyumluluk Çalıştırması**, tek bir uçtan uca devriye oturumunun kaydıdır — bir çalışanın bir rotanın tüm adımlarını tamamlaması (veya tamamlamaya çalışması). Her çalıştırma aşağıdaki durumlardan geçer:
+
+| Durum | Anlamı |
+|---|---|
+| `in_progress` | Çalışan adımları taramaya başladı ancak rotayı henüz tamamlamadı. |
+| `completed` | Gerekli tüm adımlar doğru sırada tarandı. |
+| `abandoned` | Çalıştırma, tamamlanmadan önce manuel olarak terk edilmiş olarak işaretlendi. |
+| `abandoned_timeout` | Çalıştırma, tamamlanmadan izin verilen maksimum süreyi aştı ve sistem tarafından otomatik olarak kapatıldı. |
+| `canceled` | Çalıştırma, anlamlı bir ilerleme kaydedilmeden önce bir müdür tarafından iptal edildi. |
+
+Bir çalıştırma, bir çalışan atandığı bir rota için ilk `step_match` taramasını yaptığında otomatik olarak başlar. Tüm adımlar eşleştiğinde (`completed`) veya yukarıdaki son durumlardan birine ulaşıldığında sona erer.
+
+### Uyumluluk puanı
+
+StaffInOut, her çalıştırma için bir uyumluluk puanı şu şekilde hesaplar:
+
+```
+uyumluluk puanı = eşleşen adımlar / beklenen toplam adımlar × 100%
+```
+
+4 üzerinden 4 adımı doğru tarayan bir çalıştırma %100 alır. 4 üzerinden 3 doğru adımı olan bir çalıştırma %75 alır. Puanlar, her adım için zamanlama verileriyle birlikte Rota Uyumluluk raporunda görüntülenir.
+
+<Info>
+  Taranan ancak `route_match_no_step` (yanlış sıra) olarak sınıflandırılan adımlar uyumluluk puanına dahil edilmez. Yalnızca `step_match` taramaları doğru tamamlanmış adımlar olarak sayılır.
+</Info>
+
+## Rotaları aktif ve pasif hale getirme
+
+Bir rotayı pasif hale getirmek, geçmiş çalıştırma verilerini veya çalışan atamalarını silmeden yeni oturumlar için uyumluluk takibini durdurur. Rota detay sayfasında durumu değiştirin. Pasif rotalar varsayılan listeden gizlenir, ancak **Tüm durumlar** ile filtrelediğinizde görünür.
+
+## Rota düzenleme
+
+Bir rotanın görünen adını istediğiniz zaman güncelleyebilir veya adımlarını değiştirebilirsiniz. Adım tanımlarında yapılan değişiklikler yalnızca yeni uyumluluk çalıştırmaları için geçerli olur — halihazırda devam eden çalıştırmalar, başladıklarında aktif olan adım yapılandırmasına göre değerlendirilmeye devam eder.
+
+```bash
+PATCH /api/v1/routes/:routeId
+```
+
+## Rota silme
+
+Bir rota kaydını kalıcı olarak kaldırın:
+
+```bash
+DELETE /api/v1/routes/:routeId
+```
+
+<Warning>
+  Bir rotayı silmek, tüm çalışan atamalarını kaldırır ve yeni oturumlar için uyumluluk takibini durdurur. Geçmiş uyumluluk çalıştırma verileri raporlama amacıyla saklanır. Daha sonra geri yüklemeniz gerekebilecekse, bunun yerine rotayı pasif hale getirmeyi düşünün.
+</Warning>
+
+## Rota uyumluluk raporlarını görüntüleme
+
+Tam uyumluluk çalıştırma geçmişi, çalışan başına puanlar ve adım adım zamanlama dökümleri **Raporlar → Rota Uyumluluğu** bölümünde mevcuttur. Sürekli olarak atlanan kontrol noktaları veya belirli adımlarda tekrarlayan geç varışlar gibi kalıpları belirlemek için rotaya, çalışana, tarih aralığına ve çalıştırma durumuna göre filtreleyebilirsiniz.

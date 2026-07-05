@@ -1,0 +1,180 @@
+---
+title: "İK ve Bordro İşlemleri için Aylık Zaman Çizelgesi Raporu"
+sidebarTitle: "Zaman Çizelgesi"
+description: "Bordro süreçleri için her çalışanın çalışma saatlerinin, fazla mesai, eksik mesai, devamsızlık ve onaylanmış izin günlerinin aylık dökümünü görüntüleyin."
+---
+
+Zaman Çizelgesi raporu, İK ve bordro ekibinize her çalışanın devam durumuna ilişkin eksiksiz bir aylık görünüm sağlar. Kapsamdaki her çalışan için, her takvim gününde ne olduğunu — çalışılan, devamsız, izinli veya izin günü olarak — gösteren gün gün bir tablo görürsünüz. Bu tabloya, bordro hesaplamalarınıza doğrudan yansıyan toplulaştırılmış saat ve gün toplamları da eşlik eder.
+
+## Zaman Çizelgesi neleri gösterir
+
+Zaman Çizelgesindeki her satır, seçilen ay için bir çalışanı temsil eder. Satırda şunlar bulunur:
+
+- Her takvim günü için bir hücre içeren, gün tipine göre renk kodlu **gün tablosu**
+- **Saat özetleri**: beklenen, hesaplanan, fazla mesai, eksik mesai, devamsız ve izin saatleri
+- **Gün özetleri**: aynı dökümün çalışma günü sayısı olarak ifade edilmiş hali
+
+Tüm saat ve gün sayıları, çalışanın o ay için atanmış çalışma programına göre hesaplanır ve kuruluşunuzun yapılandırılmış saat diliminde gösterilir.
+
+<Note>
+  Tüm zaman çizelgesi hesaplamaları, [Kuruluş Ayarları](/tr/organization/settings)'nda belirlenen saat dilimine uyar. Ay ortasında saat dilimini değiştirirseniz, önceden kaydedilmiş olayların görüntülenmesi buna göre kayar.
+</Note>
+
+## Gün hücresi türleri
+
+Tablodaki her gün, aşağıdaki türlerden biriyle sınıflandırılır. Tür, o günün saat ve gün toplamlarına nasıl sayılacağını belirler.
+
+| Hücre Türü | Anlamı |
+|---|---|
+| `default` | Devam değeri kaydedilmiş normal bir çalışma günü. `value` alanı çalışılan saat sayısını tutar. |
+| `holiday` | Resmi ya da kuruluş tarafından tanımlanmış bir tatil günü. |
+| `yearlyLeave` | Onaylanmış yıllık (izin) tatil günü. |
+| `medicalLeave` | Onaylanmış sağlık izni günü. |
+| `otherLeave` | Yıllık veya sağlık izni kategorilerinin dışında kalan onaylanmış izin günü. |
+| `offDay` | Devam beklentisi olmayan planlanmış dinlenme günü (ör. hafta sonu veya vardiya listesindeki izin günü). |
+| `unpaidLeave` | Onaylanmış ücretsiz izin günü. Ücretli izin hakkını tüketmez. |
+| `absent` | Devam kaydedilmemiş ve onaylanmış izin bulunmayan çalışma günü. |
+| `uncalculated` | Ay aralığında bulunan ancak devam verisi henüz işlenmemiş gün (ör. bugün veya gelecekteki günler). |
+
+<Info>
+  `uncalculated` olarak işaretlenmiş günler, seçilen ay içindeki mevcut ve gelecekteki tarihler için tabloda görünür. Herhangi bir toplamı etkilemezler.
+</Info>
+
+## Çalışan başına özet metrikler
+
+### Saatler
+
+| Alan | Açıklama |
+|---|---|
+| `expectedTotalWorkHours` | Çalışanın bu ay için planlanmış toplam çalışma saati. |
+| `calculatedTotalWorkHours` | Çalışan için gerçekten kaydedilen toplam saat. |
+| `overtimeWorkHours` | Normal çalışma günlerinde planlanan beklentinin ötesinde çalışılan saatler. |
+| `overtimeWorkHoursInHoliday` | Tatil günlerinde çalışılan fazla mesai saatleri. |
+| `undertimeWorkHours` | Çalışanın devam ettiği günlerde planlanan beklentinin altında kalan saatler. |
+| `absentWorkHours` | Mazeretsiz devamsızlık (devamsız günler) nedeniyle kaybedilen saatler. |
+| `offDayWorkHours` | Planlanmış dinlenme (izin) günlerinde çalışılan saatler. |
+| `holidayWorkHours` | Tatil günlerine atfedilen saatler. |
+| `yearlyLeaveWorkHours` | Onaylanmış yıllık izne atfedilen saatler. |
+| `medicalLeaveWorkHours` | Onaylanmış sağlık iznine atfedilen saatler. |
+| `otherLeaveWorkHours` | Onaylanmış diğer izin türlerine atfedilen saatler. |
+
+### Günler
+
+| Alan | Açıklama |
+|---|---|
+| `expectedTotalDays` | Çalışanın bu ay için planlanmış çalışma günü sayısı. |
+| `calculatedTotalDays` | Devam kaydı bulunan gün sayısı. |
+| `overtimeDays` | Çalışanın planlanandan fazla çalıştığı günler (normal günler). |
+| `overtimeDaysInHoliday` | Çalışanın fazla mesai yaptığı tatil günleri. |
+| `undertimeDays` | Çalışanın planlanandan daha az çalıştığı günler. |
+| `absentDays` | Devamsız olarak işaretlenmiş günler. |
+| `offDayDays` | Ay içindeki planlanmış dinlenme günleri. |
+| `holidayDays` | Ay içindeki resmi veya kuruluş tatil günleri. |
+| `yearlyLeaveDays` | Kullanılan onaylanmış yıllık izin günleri. |
+| `medicalLeaveDays` | Kullanılan onaylanmış sağlık izni günleri. |
+| `otherLeaveDays` | Kullanılan diğer onaylanmış izin günleri. |
+| `unpaidLeaveDays` | Kullanılan ücretsiz izin günleri. |
+
+## Rapor ayı seçimi
+
+Zaman Çizelgesi aylık bir rapordur. Hangi ayı görüntülemek istediğinizi belirtmek için `reportDate` parametresini kullanın. Hedef ay içindeki herhangi bir tarihi `YYYY-MM-DD` formatında iletin — sistem tam ayı otomatik olarak türetir.
+
+| Örnek `reportDate` | Gösterilen ay |
+|---|---|
+| `2025-06-01` | Haziran 2025 |
+| `2025-06-15` | Haziran 2025 |
+| `2025-06-30` | Haziran 2025 |
+
+`reportDate`'i atlarsanız, rapor varsayılan olarak geçerli takvim ayına ayarlanır.
+
+## Raporu filtreleme
+
+<ParamField query="reportDate" type="string">
+  İstenen ay içinde `YYYY-MM-DD` formatında herhangi bir tarih. Hangi ayın verilerinin döndürüleceğini belirler.
+</ParamField>
+
+<ParamField query="employeeId" type="array">
+  Sonuçları kimliklerine göre bir veya daha fazla belirli çalışanla sınırlar.
+</ParamField>
+
+<ParamField query="isActive" type="array of boolean">
+  Çalışan aktif durumuna göre filtreler. Yalnızca şu anda aktif olan çalışanları göstermek için `[true]`, devre dışı bırakılmış çalışanlar için `[false]` iletin ya da her ikisini de dahil etmek için atlayın.
+</ParamField>
+
+## Zaman Çizelgesini dışa aktarma
+
+Aylık zaman çizelgesinin tamamını Excel dosyası (`.xlsx`) olarak dışa aktarın. Dışa aktarma, geçerli filtrelerinize uyan her çalışan için gün tablosunu ve tüm özet sütunlarını içerir.
+
+```http
+GET /api/v1/reports/timesheet/export?format=xlsx
+```
+
+Gerektiğinde filtre parametrelerini ekleyin:
+
+```http
+GET /api/v1/reports/timesheet/export?format=xlsx&reportDate=2025-06-01&isActive=true
+```
+
+Dışa aktarma uç noktası, dosyanın kendisini değil, bir indirme URL'si döndürür:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://..."
+  }
+}
+```
+
+Oluşturulan `.xlsx` dosyasını indirmek için `url` değerini kullanın. Bağlantının süresi sınırlıdır; bu nedenle yanıtı aldıktan sonra hemen indirin.
+
+### Örnek: belirli bir ayın zaman çizelgesini getirme
+
+```http
+GET /api/v1/reports/timesheet?reportDate=2025-06-01&isActive=true
+Authorization: Bearer <your_api_token>
+```
+
+**Örnek yanıt öğesi:**
+
+```json
+{
+  "employeeId": "emp_4rTz9",
+  "employeeFullName": "Carlos Mendez",
+  "days": [
+    { "day": 1, "type": "default", "value": 8.0 },
+    { "day": 2, "type": "default", "value": 8.5 },
+    { "day": 3, "type": "offDay" },
+    { "day": 4, "type": "offDay" },
+    { "day": 5, "type": "absent" },
+    { "day": 6, "type": "yearlyLeave" }
+  ],
+  "expectedTotalWorkHours": 176,
+  "calculatedTotalWorkHours": 162,
+  "overtimeWorkHours": 4,
+  "overtimeWorkHoursInHoliday": 0,
+  "undertimeWorkHours": 2,
+  "absentWorkHours": 8,
+  "offDayWorkHours": 0,
+  "holidayWorkHours": 0,
+  "yearlyLeaveWorkHours": 8,
+  "medicalLeaveWorkHours": 0,
+  "otherLeaveWorkHours": 0,
+  "expectedTotalDays": 22,
+  "calculatedTotalDays": 19,
+  "overtimeDays": 1,
+  "overtimeDaysInHoliday": 0,
+  "undertimeDays": 1,
+  "absentDays": 1,
+  "offDayDays": 8,
+  "holidayDays": 0,
+  "yearlyLeaveDays": 1,
+  "medicalLeaveDays": 0,
+  "otherLeaveDays": 0,
+  "unpaidLeaveDays": 0
+}
+```
+
+<Tip>
+  Bordro hazırlarken, düzenlemeleri hesaplamak için bordro politikanızın yanı sıra `overtimeWorkHours` ve `undertimeWorkHours` alanlarını kullanın. Çoğu bordro platformuna doğrudan içe aktarmak için XLSX olarak dışa aktarın.
+</Tip>

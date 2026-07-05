@@ -1,0 +1,155 @@
+---
+title: "Kuruluş Üyelerini, Rolleri ve Davetleri Yönetin"
+sidebarTitle: "Üyeler"
+description: "İK yöneticilerini ve yöneticileri kuruluşunuza davet edin. Rolleri yönetin, bekleyen davetleri iptal edin, üyeleri kaldırın ve sahipliği devredin."
+---
+
+Kuruluş üyeleri, kuruluşunuz adına StaffInOut'u işleten yönetici ve müdür hesaplarıdır. Üyeler çalışanlardan farklıdır — üyeler konumları, programları, raporları ve ayarları yönetmek için StaffInOut paneline giriş yaparken, çalışanlar devam durumu izlenen işçilerdir. Bu sayfada üyeleri nasıl davet edeceğiniz, yöneteceğiniz ve kaldıracağınız ile kuruluş sahipliğini nasıl devredeceğiniz açıklanmaktadır.
+
+## Üyeler ve çalışanlar
+
+| | Üyeler (Kullanıcılar) | Çalışanlar |
+|---|---|---|
+| **Kim oldukları** | İK yöneticileri, adminler, amirler | Devam durumu kaydedilen işçiler |
+| **Ne yaptıkları** | StaffInOut panelini yönetirler | Konumlarda giriş/çıkış yaparlar |
+| **Nasıl eklenirler** | E-posta daveti | Çalışan kaydı oluşturma |
+| **Neye sayılırlar** | Kullanıcı abonelik sınırına | Çalışan abonelik sınırına |
+
+## Kuruluş rolleri
+
+StaffInOut'un kuruluş üyeleri için iki rolü vardır.
+
+| Rol | Erişim seviyesi |
+|---|---|
+| `owner` | Tüm kuruluş ayarları, faturalandırma, abonelikler, üyeler ve veriler üzerinde tam kontrol. Herhangi bir zamanda tam olarak bir sahip vardır. |
+| `member` | Operasyonel erişim — çalışanları, konumları, vardiyaları, rotaları ve raporları yönetebilir, ancak faturalandırma, abonelikler veya kuruluş düzeyindeki ayarlara erişemez. |
+
+<Note>
+  Her kuruluşun tam olarak bir sahibi vardır. Sahip rolü doğrudan kaldırılamaz — mevcut sahip normal bir üye olmadan (veya kaldırılmadan) önce sahipliği başka bir üyeye devretmeniz gerekir.
+</Note>
+
+## Yeni bir üye davet etme
+
+Birini e-posta daveti göndererek kuruluşunuza davet edin. E-posta adresi olan herkesi davet edebilirsiniz — mevcut bir StaffInOut hesabına sahip olmaları gerekmez. Zaten bir StaffInOut kullanıcısıysalar, davet doğrudan mevcut hesaplarına bağlanır.
+
+<Steps>
+  <Step title="Üyeler sayfasını açın">
+    Kenar çubuğundan **Kuruluş → Üyeler** menüsüne gidin.
+  </Step>
+  <Step title="Üye Davet Et'i tıklayın">
+    **Üye Davet Et**'i seçin ve kişinin e-posta adresini girin.
+  </Step>
+  <Step title="Daveti gönderin">
+    **Davet Gönder**'i tıklayın. Davetli, daveti kabul etmek için bir bağlantı içeren bir e-posta alır.
+  </Step>
+  <Step title="Daveti takip edin">
+    Davet, alıcı kabul edene, reddedene veya daveti süresi dolana kadar bekleyen davetler listenizde görünür.
+  </Step>
+</Steps>
+
+```http
+POST /api/v1/org/members/invites
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+
+{
+  "email": "sara.hassan@example.com"
+}
+```
+
+<Info>
+  Davet gönderme özelliği, [Kuruluş Ayarları](/tr/organization/settings)'nızdaki (`allowUserInvites`) yapılandırmaya bağlı olarak yalnızca sahiple sınırlı olabilir. Üye Davet Et düğmesini göremiyorsanız, kuruluş sahibinizden daveti göndermesini veya ayarlardan üye davetlerini etkinleştirmesini isteyin.
+</Info>
+
+## Davet yaşam döngüsü
+
+Bir davet gönderildikten sonra aşağıdaki durumlardan geçer.
+
+| Durum | Anlamı |
+|---|---|
+| **Bekliyor** | Davet gönderildi ve alıcının yanıtı bekleniyor. |
+| **Kabul edildi** | Alıcı davet bağlantısına tıkladı ve kuruluşa katıldı. |
+| **Reddedildi** | Alıcı daveti reddetti. |
+| **İptal edildi** | Bir yönetici veya sahip, alıcı yanıt vermeden önce daveti iptal etti. |
+| **Süresi doldu** | Alıcı işlem yapmadan önce davet bağlantısının süresi doldu. |
+
+## Bekleyen bir daveti iptal etme
+
+Alıcı kabul etmeden önce bir daveti iptal etmeniz gerekirse — örneğin, e-posta adresi yanlış girildiyse — davet kimliğini kullanarak iptal edin.
+
+```http
+POST /api/v1/org/members/invites/:inviteId/revoke
+Authorization: Bearer <your_api_token>
+```
+
+`:inviteId` yerine bekleyen davetin kimliğini koyun. İptal edilen davetler anında geçersiz hale gelir ve alıcının e-postasındaki davet bağlantısı artık çalışmaz.
+
+## Mevcut üyeleri listeleme
+
+Şu anda kuruluşunuzda bulunan üyelerin tam listesini alın:
+
+```http
+GET /api/v1/org/members
+Authorization: Bearer <your_api_token>
+```
+
+**Örnek yanıt öğesi:**
+
+```json
+{
+  "userId": "usr_5mKq3",
+  "fullName": "Sara Hassan",
+  "email": "sara.hassan@example.com",
+  "role": "member",
+  "joinedAt": "2025-03-10T09:15:00Z"
+}
+```
+
+## Bir üyeyi kaldırma
+
+Bir üyeyi kuruluşunuzdan kaldırmak için, kullanıcı kimliğiyle bir `DELETE` isteği gönderin. Üye kuruluşa erişimini anında kaybeder.
+
+```http
+DELETE /api/v1/org/members/:userId
+Authorization: Bearer <your_api_token>
+```
+
+<Warning>
+  Kuruluş sahibini kaldıramazsınız. Mevcut sahibi kaldırmak için önce [sahipliği devredin](#sahipligin-devri) başka bir üyeye. Devir tamamlandığında, eski sahip normal bir `member` haline gelir ve gerekirse kaldırılabilir.
+</Warning>
+
+## Sahipliğin devri
+
+Kuruluş sahibi rolü, mevcut herhangi bir `member`'a devredilebilir. Yalnızca mevcut sahip bir devir başlatabilir.
+
+<Steps>
+  <Step title="Alıcının zaten bir üye olduğundan emin olun">
+    Sahip yapmak istediğiniz kişinin kuruluşunuzda zaten bir `member` rolüne sahip olması gerekir. Henüz üye değilse, önce onları davet edin ve ekleyin.
+  </Step>
+  <Step title="Devri başlatın">
+    Hedef kullanıcının kimliğiyle bir devir talebi gönderin.
+
+    ```http
+    POST /api/v1/org/members/transfer-ownership
+    Authorization: Bearer <your_api_token>
+    Content-Type: application/json
+
+    {
+      "targetUserId": "usr_7nPr8"
+    }
+    ```
+  </Step>
+  <Step title="Değişikliği onaylayın">
+    Devirden sonra hedef kullanıcı `owner` olur. Sizin rolünüz `member` olarak değişir. Kuruluşa erişiminizi korursunuz, ancak artık faturalandırma, abonelikler veya kuruluş ayarlarına erişiminiz olmayacaktır.
+  </Step>
+</Steps>
+
+<Warning>
+  Sahiplik devri anında gerçekleşir ve eski sahip tarafından geri alınamaz. Yeni sahibin, işlemi geri almanız gerekirse ikinci bir devri başlatması gerekir. Onaylamadan önce doğru kullanıcıya devrettiğinizden emin olun.
+</Warning>
+
+## İlgili sayfalar
+
+- [Kuruluş Ayarları](/tr/organization/settings) — üyelerin (yalnızca sahiplerin değil) davet gönderip gönderemeyeceğini kontrol edin
+- [Faturalandırma](/tr/organization/billing) — fatura profili yönetimine yalnızca sahibin erişimi
+- [Abonelikler](/tr/organization/subscriptions) — mevcut planınızın kaç kullanıcı yuvasına izin verdiğini kontrol edin

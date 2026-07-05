@@ -1,0 +1,279 @@
+---
+title: "Ziyaretçiler API'si: Misafir ve Yüklenici Girişlerini İzleyin"
+sidebarTitle: "Ziyaretçiler"
+description: "Konumlarınızda giriş yapan misafirler ve yükleniciler için ziyaretçi kayıtları oluşturun ve yönetin. Ziyaretçi kayıtları, kiosk giriş olayları sırasında eşleştirmeyi etkinleştirir."
+---
+
+Ziyaretçiler API'si, konumlarınızda giriş yapan misafirlerin, yüklenicilerin ve diğer çalışan olmayan bireylerin kayıtlarını tutmanıza olanak tanır. Ziyaretçi kayıtları hafiftir — kullanıcı adı veya parola gerektirmez — ve bir ziyaretçi, ziyaretçi kimlik bilgileri yöntemini kullanarak [Erişim API'si](/tr/api/access) aracılığıyla giriş yaptığında referans alınabilir. Tüm istekler geçerli bir `staffio_session` çerezi gerektirir.
+
+## Uç nokta özeti
+
+| Yöntem | Yol | Açıklama |
+|--------|------|-------------|
+| `GET` | `/api/v1/visitors` | Tüm ziyaretçileri listele |
+| `POST` | `/api/v1/visitors` | Bir ziyaretçi kaydı oluştur |
+| `GET` | `/api/v1/visitors/:visitorId` | Tek bir ziyaretçiyi al |
+| `PATCH` | `/api/v1/visitors/:visitorId` | Bir ziyaretçi kaydını güncelle |
+
+---
+
+## Ziyaretçileri listele
+
+<br />
+
+**`GET /api/v1/visitors`**
+
+Kuruluşunuzdaki tüm ziyaretçi kayıtlarının sayfalanmış bir listesini döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="page" type="number">
+  Sayfa numarası (1 tabanlı). Varsayılan `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Sayfa başına kayıt. Varsayılan `20`.
+</ParamField>
+
+<ParamField query="search" type="string">
+  Ziyaretçileri ada, e-postaya, telefona veya şirkete göre filtrele.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "vis_01xyz",
+      "organizationId": "org_abc123",
+      "firstName": "Alex",
+      "lastName": "Taylor",
+      "email": "alex.taylor@contractor.com",
+      "phone": "+1-555-0200",
+      "company": "Acme Contractors Ltd.",
+      "notes": "On-site every Tuesday for equipment maintenance.",
+      "createdAt": "2024-03-10T10:00:00Z",
+      "updatedAt": "2024-05-15T09:30:00Z"
+    }
+  ],
+  "meta": {
+    "total": 12,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/visitors" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir ziyaretçi oluştur
+
+<br />
+
+**`POST /api/v1/visitors`**
+
+Yeni bir ziyaretçi kaydı oluşturur. Tüm alanlar isteğe bağlıdır, ancak günlüklerinizde ziyaretçiyi ayırt etmek için yeterli tanımlayıcı bilgi sağlamalısınız. En azından bir ad veya telefon numarası önerilir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### İstek gövdesi
+
+<ParamField body="firstName" type="string">
+  Ziyaretçinin adı.
+</ParamField>
+
+<ParamField body="lastName" type="string">
+  Ziyaretçinin soyadı.
+</ParamField>
+
+<ParamField body="email" type="string">
+  Ziyaretçinin e-posta adresi.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Ziyaretçinin telefon numarası. Bu alan, ziyaretçi kimlik bilgileri girişi sırasında ziyaretçiyi kioskta tanımlamak için kullanılır.
+</ParamField>
+
+<ParamField body="company" type="string">
+  Ziyaretçinin temsil ettiği şirket veya kuruluş.
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Ziyaretçi hakkında ek serbest metin notlar (ör. erişim kısıtlamaları, ziyaret amacı, yinelenen program).
+</ParamField>
+
+<Note>
+  Tüm alanlar isteğe bağlıdır, ancak bir `phone` numarası sağlamak, ziyaretçinin kioskta bir [ziyaretçi kimlik bilgileri girişi](/tr/api/access#ziyaretci-girisi) sırasında eşleştirilmesini sağlar.
+</Note>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "vis_01xyz",
+    "organizationId": "org_abc123",
+    "firstName": "Alex",
+    "lastName": "Taylor",
+    "email": "alex.taylor@contractor.com",
+    "phone": "+1-555-0200",
+    "company": "Acme Contractors Ltd.",
+    "notes": "On-site every Tuesday for equipment maintenance.",
+    "createdAt": "2024-06-01T09:00:00Z",
+    "updatedAt": "2024-06-01T09:00:00Z"
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/visitors" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstName": "Alex",
+    "lastName": "Taylor",
+    "email": "alex.taylor@contractor.com",
+    "phone": "+1-555-0200",
+    "company": "Acme Contractors Ltd.",
+    "notes": "On-site every Tuesday for equipment maintenance."
+  }'
+```
+
+---
+
+## Bir ziyaretçiyi al
+
+<br />
+
+**`GET /api/v1/visitors/:visitorId`**
+
+Kimliğine göre tek bir ziyaretçi kaydını alır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="visitorId" type="string" required>
+  Ziyaretçinin benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/visitors/vis_01xyz" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir ziyaretçiyi güncelle
+
+<br />
+
+**`PATCH /api/v1/visitors/:visitorId`**
+
+Mevcut bir ziyaretçi kaydındaki bir veya daha fazla alanı günceller. Yalnızca istek gövdesine dahil edilen alanlar değiştirilir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="visitorId" type="string" required>
+  Güncellenecek ziyaretçinin benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+Tüm alanlar isteğe bağlıdır. Yalnızca değiştirmek istediğiniz alanları sağlayın.
+
+<ParamField body="firstName" type="string">Güncellenmiş ad.</ParamField>
+<ParamField body="lastName" type="string">Güncellenmiş soyad.</ParamField>
+<ParamField body="email" type="string">Güncellenmiş e-posta adresi.</ParamField>
+<ParamField body="phone" type="string">Güncellenmiş telefon numarası.</ParamField>
+<ParamField body="company" type="string">Güncellenmiş şirket adı.</ParamField>
+<ParamField body="notes" type="string">Güncellenmiş notlar.</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/visitors/vis_01xyz" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "company": "Acme Services Ltd.",
+    "notes": "Updated contract — now visits Mondays and Thursdays."
+  }'
+```
+
+### Yanıt
+
+Güncellenmiş ziyaretçi nesnesini döndürür.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "vis_01xyz",
+    "organizationId": "org_abc123",
+    "firstName": "Alex",
+    "lastName": "Taylor",
+    "email": "alex.taylor@contractor.com",
+    "phone": "+1-555-0200",
+    "company": "Acme Services Ltd.",
+    "notes": "Updated contract — now visits Mondays and Thursdays.",
+    "createdAt": "2024-06-01T09:00:00Z",
+    "updatedAt": "2024-06-10T11:15:00Z"
+  }
+}
+```
+
+---
+
+## Ziyaretçi nesne referansı
+
+<ResponseField name="id" type="string">
+  Ziyaretçi kaydı için benzersiz tanımlayıcı.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  Bu ziyaretçinin ilişkilendirildiği kuruluş.
+</ResponseField>
+
+<ResponseField name="firstName" type="string">
+  Sağlandıysa ziyaretçinin adı.
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  Sağlandıysa ziyaretçinin soyadı.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Sağlandıysa ziyaretçinin e-posta adresi.
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Sağlandıysa ziyaretçinin telefon numarası. Kiosk giriş eşleştirmesi için kullanılır.
+</ResponseField>
+
+<ResponseField name="company" type="string">
+  Sağlandıysa ziyaretçinin şirketi veya kuruluşu.
+</ResponseField>
+
+<ResponseField name="notes" type="string">
+  Sağlandıysa ziyaretçi hakkında serbest metin notlar.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Ziyaretçi kaydının oluşturulduğu ISO 8601 zaman damgası.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  En son güncellemenin ISO 8601 zaman damgası.
+</ResponseField>

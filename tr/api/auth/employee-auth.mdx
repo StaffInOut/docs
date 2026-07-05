@@ -1,0 +1,216 @@
+---
+title: "Çalışan Kimlik Doğrulaması: Kuruluş Kapsamlı Oturum Açma API'si"
+sidebarTitle: "Çalışan Kimlik Doğrulama"
+description: "Çalışanlar, kullanıcı adı ve parolalarını kullanarak kuruluşa özgü bir oturum açma uç noktası üzerinden kimlik doğrular. Oturumlar yönetici kullanıcılardan izole edilmiştir."
+---
+
+StaffInOut'ta çalışan kimlik doğrulaması, yönetici kullanıcı kimlik doğrulamasından tamamen ayrıdır. Çalışanlar — giriş yapan, vardiyalarını görüntüleyen ve izin talepleri gönderen işçiler — kuruluşları tarafından atanan bir kullanıcı adı ve parola kullanarak kuruluş kapsamlı bir uç nokta üzerinden oturum açar. Oturum çerezleri (`staffio_employee_session`), yönetici oturum çerezinden (`staffio_session`) bağımsızdır ve çalışan oturumları her zaman tek bir kuruluşa kapsamlıdır.
+
+Bu tasarım, bir çalışanın kazara başka bir kuruluşun verilerine erişememesi ve bir yönetici oturumunun giriş yapma özelliklerine çalışan düzeyinde erişim vermemesi ve tersi anlamına gelir.
+
+## Çalışan giriş portalı
+
+Çalışanlar web portalında oturum açabilir:
+
+```
+https://app.staffinout.com/{lang}/org/{slug}/auth/sign-in
+```
+
+`{lang}`'ı tercih edilen dil koduyla (ör. `en`) ve `{slug}`'ı kuruluşun kısaltmasıyla (ör. `acme-corp`) değiştirin. Portal, aşağıda açıklanan oturum açma API uç noktasını çağıran tarayıcı tabanlı bir kullanıcı arayüzüdür.
+
+## Oturum aç
+
+Belirli bir kuruluş bağlamında bir çalışanın kullanıcı adını ve parolasını sağlayarak kimlik doğrulaması yapın.
+
+### Uç nokta
+
+```
+POST /api/v1/orgs/:orgSlug/employee/auth/sign-in
+```
+
+### Yol parametreleri
+
+<ParamField path="orgSlug" type="string" required>
+  Çalışanın ait olduğu kuruluşun URL dostu kısaltması.
+</ParamField>
+
+### İstek gövdesi
+
+<ParamField body="username" type="string" required>
+  Kuruluş yöneticisi tarafından atanan çalışanın kullanıcı adı.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Çalışanın parolası.
+</ParamField>
+
+### Yanıt
+
+Başarılı olduğunda API, HTTP `200` döndürür ve `staffio_employee_session` HTTP-only çerezini ayarlar. Yanıt gövdesi, kimliği doğrulanmış çalışan principal'ını içerir.
+
+### Hatalar
+
+| Kod | HTTP Durumu | Ne zaman oluşur |
+|---|---|---|
+| `INVALID_CREDENTIALS` | 401 | Kullanıcı adı veya parola yanlış. |
+| `TENANT_NOT_FOUND` | 404 | Verilen `orgSlug` ile bir kuruluş mevcut değil. |
+| `VALIDATION_ERROR` | 400 | Gerekli alanlar eksik veya hatalı biçimlendirilmiş. |
+
+### Örnek
+
+<CodeGroup>
+
+```bash cURL
+curl -i -X POST https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/sign-in \
+  -H "Content-Type: application/json" \
+  -c employee-cookies.txt \
+  -d '{
+    "username": "casey.nguyen",
+    "password": "employee-password"
+  }'
+```
+
+```typescript TypeScript
+const res = await fetch(
+  "https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/sign-in",
+  {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username: "casey.nguyen",
+      password: "employee-password",
+    }),
+  }
+);
+
+const body = await res.json();
+
+if (!body.ok) {
+  if (body.error.code === "INVALID_CREDENTIALS") {
+    console.error("Incorrect username or password.");
+  }
+  throw new Error(body.error.message);
+}
+
+console.log("Employee signed in.");
+```
+
+</CodeGroup>
+
+Yanıt, çalışan oturum çerezini ayarlar:
+
+```
+Set-Cookie: staffio_employee_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/
+```
+
+---
+
+## Oturumu yenile
+
+Çalışanın tekrar oturum açmasını gerektirmeden çalışan oturumunu uzatın.
+
+### Uç nokta
+
+```
+POST /api/v1/orgs/:orgSlug/employee/auth/refresh
+```
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/refresh \
+  -b employee-cookies.txt \
+  -c employee-cookies.txt
+```
+
+---
+
+## Oturumu kapat
+
+Çalışan oturumunu geçersiz kılın ve `staffio_employee_session` çerezini temizleyin.
+
+### Uç nokta
+
+```
+POST /api/v1/orgs/:orgSlug/employee/auth/logout
+```
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/logout \
+  -b employee-cookies.txt
+```
+
+---
+
+## Parola sıfırlama
+
+Bir çalışan parolasını unuttuysa, sıfırlama akışı iki adımdan oluşur:
+
+<Steps>
+  <Step title="Sıfırlama e-postası iste">
+    Çalışanın kullanıcı adını parola sıfırlama uç noktasına gönderin. Kullanıcı adı tanınırsa sunucu, çalışanın kayıtlı e-posta adresine bir parola sıfırlama bağlantısı gönderir.
+
+    ```
+    POST /api/v1/orgs/:orgSlug/employee/auth/forgot-password
+    ```
+
+    ```bash
+    curl -X POST https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/forgot-password \
+      -H "Content-Type: application/json" \
+      -d '{ "username": "casey.nguyen" }'
+    ```
+
+    API, kullanıcı adının var olup olmadığına bakılmaksızın bu çağrı için her zaman bir başarı yanıtı döndürür. Bu, kullanıcı adı numaralandırmasını önler.
+  </Step>
+
+  <Step title="Yeni parolayı gönder">
+    Sıfırlama e-postasındaki belirteci çalışanın seçtiği yeni parolayla birlikte kullanın.
+
+    ```
+    POST /api/v1/orgs/:orgSlug/employee/auth/reset-password
+    ```
+
+    ```bash
+    curl -X POST https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/reset-password \
+      -H "Content-Type: application/json" \
+      -d '{
+        "token": "reset-token-from-email",
+        "newPassword": "new-secure-password"
+      }'
+    ```
+
+    | Kod | HTTP Durumu | Ne zaman oluşur |
+    |---|---|---|
+    | `RESET_TOKEN_EXPIRED` | 400 | Sıfırlama belirtecinin süresi dolmuş veya zaten kullanılmış. Yeni bir parola unutma isteği başlatın. |
+    | `VALIDATION_ERROR` | 400 | Belirteç veya yeni parola alanı doğrulamayı geçemedi. |
+  </Step>
+</Steps>
+
+---
+
+## Çalışanların erişebileceği kaynaklar
+
+Bir çalışan oturumu kurulduktan sonra çalışan, kendi verilerine kapsamlı uç noktalarla etkileşime girebilir.
+
+**Çalışan panosu** — yaklaşan vardiyaları, son devam kayıtlarını ve rota atamalarını görüntüleyin:
+
+```
+GET /api/v1/employee/dashboard
+```
+
+```bash
+curl https://app.staffinout.com/api/v1/employee/dashboard \
+  -H "Accept: application/json" \
+  -b employee-cookies.txt
+```
+
+**İzin talepleri** — çalışanlar, oturumları altında bulunan izin uç noktalarını kullanarak kendi izin taleplerini gönderebilir, görüntüleyebilir ve iptal edebilir. Yöneticiler, izin taleplerini kendi oturumlarını kullanarak yönetici API'si aracılığıyla yönetir ve onaylar.
+
+---
+
+<Warning>
+  Çalışan oturum çerezlerini ve yönetici oturum çerezlerini aynı HTTP istemcisi çerez kavanozunda karıştırmayın. Kimlik doğrulama çakışmalarını önlemek için bunları ayrı depolarda tutun. Tarayıcı bağlamında iki çerez farklı adlara sahip olduğundan güvenli bir şekilde bir arada bulunabilir — ancak betik oluşturma bağlamlarında ayrı çerez dosyaları kullanın.
+</Warning>
+
+<Note>
+  Çalışan kullanıcı adları ve parolaları, kuruluş yöneticileri tarafından yönetici panosu veya çalışanlar API'si aracılığıyla yönetilir. Çalışanlar kendi kullanıcı adlarını değiştiremez; yalnızca yukarıdaki parola unutma akışı aracılığıyla parolalarını sıfırlayabilirler.
+</Note>

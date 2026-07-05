@@ -1,0 +1,397 @@
+---
+title: "Rotalar API'si: Devriye ve Saha Ziyaret Sıralarını Tanımlayın"
+sidebarTitle: "Rotalar"
+description: "Devriye ve saha ziyaret iş akışları için sıralı konum dizileri oluşturun. Çalışanları rotalara toplu atayın ve uyum çalıştırma durumunu ve puanlarını izleyin."
+---
+
+Rotalar, bir çalışanın vardiyası sırasında ziyaret etmesi gereken konumların sıralı bir dizisini tanımlar — güvenlik devriyeleri, saha denetimleri, teslimat turları ve birden fazla siteyi belirli bir sırayla ziyaret etmenin önemli olduğu diğer iş akışları için kullanışlıdır. Bir rotadaki her adım bir konuma ve beklenen bir varış zamanına atıfta bulunur. Tüm istekler geçerli bir `staffio_session` çerezi gerektirir.
+
+## Uç nokta özeti
+
+| Yöntem | Yol | Açıklama |
+|--------|------|-------------|
+| `GET` | `/api/v1/routes` | Tüm rotaları listele |
+| `POST` | `/api/v1/routes` | Bir rota oluştur |
+| `GET` | `/api/v1/routes/:routeId` | Tek bir rotayı al |
+| `PATCH` | `/api/v1/routes/:routeId` | Bir rotayı güncelle |
+| `DELETE` | `/api/v1/routes/:routeId` | Bir rotayı sil |
+| `GET` | `/api/v1/routes/today` | Bugünkü rotaları al |
+| `GET` | `/api/v1/routes/active` | Şu anda aktif rotaları al |
+| `GET` | `/api/v1/routes/:routeId/employees` | Bir rotadaki çalışanları listele |
+| `POST` | `/api/v1/routes/:routeId/employees` | Bir rotaya çalışanları toplu ata |
+
+---
+
+## Rotaları listele
+
+<br />
+
+**`GET /api/v1/routes`**
+
+Kuruluşunuzda tanımlanan tüm rotaları döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="page" type="number">
+  Sayfa numarası (1 tabanlı). Varsayılan `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Sayfa başına kayıt. Varsayılan `20`.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "route_01",
+      "organizationId": "org_abc123",
+      "displayName": "North Campus Patrol",
+      "steps": [
+        { "locationId": "loc_01abc", "stepOrder": 1, "expectedAt": "09:00" },
+        { "locationId": "loc_02def", "stepOrder": 2, "expectedAt": "09:30" },
+        { "locationId": "loc_03ghi", "stepOrder": 3, "expectedAt": "10:00" }
+      ],
+      "createdAt": "2024-02-01T00:00:00Z",
+      "updatedAt": "2024-02-01T00:00:00Z"
+    }
+  ],
+  "meta": {
+    "total": 4,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/routes" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir rota oluştur
+
+<br />
+
+**`POST /api/v1/routes`**
+
+Sıralı bir konum adımı listesi ile yeni bir rota oluşturur.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### İstek gövdesi
+
+<ParamField body="displayName" type="string" required>
+  Rota için açıklayıcı bir ad (ör. `"North Campus Patrol"` veya `"Evening Warehouse Check"`).
+</ParamField>
+
+<ParamField body="steps" type="object[]" required>
+  Rotayı oluşturan sıralı adımlar dizisi. Her adım şunları içermelidir:
+
+  <ParamField body="steps[].locationId" type="string" required>
+    Bu adımda ziyaret edilecek konumun kimliği.
+  </ParamField>
+
+  <ParamField body="steps[].stepOrder" type="number" required>
+    Rota içindeki bu adımın 1 tabanlı konumu. Adımlar `1`'den başlayarak ardışık olmalıdır.
+  </ParamField>
+
+  <ParamField body="steps[].expectedAt" type="string" required>
+    24 saat `HH:mm` biçiminde, bu konumdaki beklenen varış zamanı.
+  </ParamField>
+</ParamField>
+
+<Note>
+  `steps` içinde başvurulan tüm konumların önceden var olması gerekir. Önce [Konumlar API'si](/tr/api/locations) aracılığıyla bunları oluşturun.
+</Note>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "route_01",
+    "organizationId": "org_abc123",
+    "displayName": "North Campus Patrol",
+    "steps": [
+      { "locationId": "loc_01abc", "stepOrder": 1, "expectedAt": "09:00" },
+      { "locationId": "loc_02def", "stepOrder": 2, "expectedAt": "09:30" },
+      { "locationId": "loc_03ghi", "stepOrder": 3, "expectedAt": "10:00" }
+    ],
+    "createdAt": "2024-06-01T08:00:00Z",
+    "updatedAt": "2024-06-01T08:00:00Z"
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/routes" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "North Campus Patrol",
+    "steps": [
+      { "locationId": "loc_01abc", "stepOrder": 1, "expectedAt": "09:00" },
+      { "locationId": "loc_02def", "stepOrder": 2, "expectedAt": "09:30" },
+      { "locationId": "loc_03ghi", "stepOrder": 3, "expectedAt": "10:00" }
+    ]
+  }'
+```
+
+---
+
+## Bir rotayı al
+
+<br />
+
+**`GET /api/v1/routes/:routeId`**
+
+Tek bir rotayı ve tüm adımlarını alır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="routeId" type="string" required>
+  Rotanın benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/routes/route_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir rotayı güncelle
+
+<br />
+
+**`PATCH /api/v1/routes/:routeId`**
+
+Bir rotanın adını veya adımlarını günceller. Yalnızca sağladığınız alanlar değiştirilir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="routeId" type="string" required>
+  Güncellenecek rotanın benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+<ParamField body="displayName" type="string">
+  Rota için yeni görünen ad.
+</ParamField>
+
+<ParamField body="steps" type="object[]">
+  Rotanın adım listesinin tam değişimi. Sağlanırsa, tüm mevcut adımlar değiştirilir. Her adım `locationId`, `stepOrder` ve `expectedAt` gerektirir.
+</ParamField>
+
+<Warning>
+  `steps` sağlamak, tüm adım listesini değiştirir. İsteğinize istediğiniz tüm adımları eklediğinizden emin olun — bireysel adımlara kısmi güncellemeler desteklenmez.
+</Warning>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/routes/route_01" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "North Campus Patrol (Updated)",
+    "steps": [
+      { "locationId": "loc_01abc", "stepOrder": 1, "expectedAt": "08:45" },
+      { "locationId": "loc_02def", "stepOrder": 2, "expectedAt": "09:15" },
+      { "locationId": "loc_03ghi", "stepOrder": 3, "expectedAt": "09:45" }
+    ]
+  }'
+```
+
+---
+
+## Bir rotayı sil
+
+<br />
+
+**`DELETE /api/v1/routes/:routeId`**
+
+Bir rotayı kalıcı olarak siler ve tüm çalışan atamalarını kaldırır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="routeId" type="string" required>
+  Silinecek rotanın benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/routes/route_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bugünkü rotaları al
+
+<br />
+
+**`GET /api/v1/routes/today`**
+
+Bugün için beklenen en az bir adımı olan tüm rotaları döndürür. Mevcut gün için hangi devriyelerin veya saha ziyaretlerinin zamanlandığını gösteren panolar için kullanışlıdır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/routes/today" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Aktif rotaları al
+
+<br />
+
+**`GET /api/v1/routes/active`**
+
+Şu anda devam eden — yani ilk adımın `expectedAt` değeri geçmiş ancak son adımın `expectedAt` değerine henüz ulaşmamış — rotaları döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/routes/active" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir rotadaki çalışanları listele
+
+<br />
+
+**`GET /api/v1/routes/:routeId/employees`**
+
+Belirli bir rotaya şu anda atanmış tüm çalışanları döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="routeId" type="string" required>
+  Rotanın benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/routes/route_01/employees" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "emp_01hx9z",
+      "firstName": "Jane",
+      "lastName": "Smith",
+      "username": "jsmith",
+      "department": "Security"
+    }
+  ]
+}
+```
+
+---
+
+## Bir rotaya çalışanları toplu ata
+
+<br />
+
+**`POST /api/v1/routes/:routeId/employees`**
+
+Tek bir istekte birden fazla çalışanı bir rotaya atar. Rotaya zaten atanmış çalışanlar yinelenmez.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="routeId" type="string" required>
+  Rotanın benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+<ParamField body="employeeIds" type="string[]" required>
+  Bu rotaya atanacak çalışan kimliklerinin dizisi.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/routes/route_01/employees" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"employeeIds": ["emp_01hx9z", "emp_02abc"]}'
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "assigned": 2,
+    "skipped": 0
+  }
+}
+```
+
+---
+
+## Rota nesne referansı
+
+<ResponseField name="id" type="string">
+  Rota için benzersiz tanımlayıcı.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  Bu rotanın ait olduğu kuruluş.
+</ResponseField>
+
+<ResponseField name="displayName" type="string">
+  Rota için insan tarafından okunabilir ad.
+</ResponseField>
+
+<ResponseField name="steps" type="object[]">
+  Rotayı oluşturan sıralı adımlar dizisi.
+</ResponseField>
+
+<ResponseField name="steps[].locationId" type="string">
+  Bu adım için konumun kimliği.
+</ResponseField>
+
+<ResponseField name="steps[].stepOrder" type="number">
+  Rota içindeki bu adımın 1 tabanlı konumu.
+</ResponseField>
+
+<ResponseField name="steps[].expectedAt" type="string">
+  `HH:mm` biçiminde bu konumdaki beklenen varış zamanı.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Rotanın oluşturulduğu ISO 8601 zaman damgası.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  En son güncellemenin ISO 8601 zaman damgası.
+</ResponseField>

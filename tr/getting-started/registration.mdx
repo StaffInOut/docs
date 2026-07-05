@@ -1,0 +1,95 @@
+---
+title: "StaffInOut Hesabınızı ve Organizasyonunuzu Bugün Oluşturun"
+sidebarTitle: "Kayıt"
+description: "Hesabınızı ve organizasyonunuzu oluşturmak için StaffInOut'a kaydolun. Yeni doğrudan kayıtlar, tüm özelliklere erişim sağlayan 14 günlük ücretsiz denemeyi içerir."
+---
+
+StaffInOut, başlamanız için iki yol sunar: hesabınızı ve organizasyonunuzu anında oluşturan doğrudan bir kayıt veya bir StaffInOut ekip üyesinin organizasyonunuzu etkinleştirmeden önce başvurunuzu incelediği başvuru tabanlı bir akış. Hangi modun size sunulduğu, StaffInOut kurulumunuzun kullandığı platform yapılandırmasına bağlıdır.
+
+## Kayıt modları
+
+**Doğrudan kayıt** en yaygın yoldur. Ayrıntılarınızı doldurur, formu gönderir ve hesabınız organizasyonunuzla birlikte anında oluşturulur. Otomatik olarak 14 günlük bir deneme lisansı atanır ve bir plana bağlanmadan önce her özelliği keşfetmeniz için tam erişim sağlar.
+
+**Başvuru modu** farklı çalışır. Bir telefon numarası ve kullanım durumunuzu açıklayan isteğe bağlı bir mesaj içeren bir kayıt formu gönderirsiniz. StaffInOut ekibi başvurunuzu inceler ve onaylandıktan sonra organizasyonunuzu oluşturur ve size e-posta ile bildirir. Şirketinizi ve StaffInOut'u nasıl kullanmayı planladığınızı kısaca açıklamak için bu alanı kullanın — bu incelemeyi hızlandırmaya yardımcı olur.
+
+## Kayıt alanları
+
+Her iki mod da temel bir alan setini paylaşır:
+
+| Alan | Zorunlu | Açıklama |
+|---|---|---|
+| `email` | Evet | İş e-posta adresiniz. Giriş ve bildirimler için kullanılır. |
+| `password` | Evet | Hesabınız için güvenli bir parola. |
+| `firstName` | Evet | Adınız. |
+| `lastName` | Evet | Soyadınız. |
+| `orgName` | Evet | Organizasyonunuzun StaffInOut'taki görünen adı. |
+| `phone` | Yalnızca başvuru modu | İnceleme ekibi için bir iletişim telefon numarası. |
+| `additionalText` | Yalnızca başvuru modu | Şirketiniz veya kullanım durumunuz hakkında isteğe bağlı not. |
+
+## Hesabınızı oluşturun
+
+<Steps>
+  <Step title="Kayıt sayfasını açın">
+    [app.staffinout.com](https://app.staffinout.com) adresine gidin ve **Kaydol** düğmesine tıklayın. Kurulumunuz başvuru modunu kullanıyorsa, bunun yerine telefon ve mesaj alanlarıyla genişletilmiş bir form göreceksiniz.
+  </Step>
+  <Step title="Ayrıntılarınızı girin">
+    E-posta adresinizi, güvenli bir parolayı, adınızı ve soyadınızı ve organizasyonunuzun adını girin. Organizasyon adı `displayName` değeriniz olur ve kontrol panelinde ve çalışan ekranlarında gösterilir.
+  </Step>
+  <Step title="Formu gönderin">
+    **Hesap Oluştur** düğmesine tıklayın. Doğrudan kayıt modunda organizasyonunuz anında oluşturulur ve kontrol paneline yönlendirilirsiniz. Başvuru modunda bir onay mesajı görürsünüz ve başvurunuz incelendikten sonra StaffInOut ekibinden bir e-posta beklemelisiniz.
+  </Step>
+  <Step title="E-postanızı doğrulayın">
+    Doğrulama e-postası için gelen kutunuzu kontrol edin ve hesabınızı etkinleştirmek için onay bağlantısına tıklayın.
+  </Step>
+</Steps>
+
+<Note>
+  Başarılı bir doğrudan kayıttan sonra, organizasyonunuza otomatik olarak 14 günlük bir deneme aboneliği atanır. Deneme sırasında, planın kullanıcı, lokasyon ve çalışan sınırları içinde tüm özelliklere erişilebilir. Başlamak için ödeme bilgisi gerekmez.
+</Note>
+
+## Kayıt API referansı
+
+Bir entegrasyon oluşturuyorsanız veya organizasyon tanımlamayı otomatikleştiriyorsanız, kayıt uç noktasını doğrudan çağırabilirsiniz.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/auth/sign-up \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "admin@acme.com",
+    "password": "your-secure-password",
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "orgName": "Acme Corp"
+  }'
+```
+
+Başvuru/itiraz kaydı için, ek alanları da dahil ederek appeals uç noktasını kullanın:
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/auth/appeals \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "admin@acme.com",
+    "password": "your-secure-password",
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "orgName": "Acme Corp",
+    "phone": "+1-555-000-1234",
+    "additionalText": "We are a 200-person logistics company looking to replace our paper-based attendance process."
+  }'
+```
+
+## Organizasyon slug'ınız
+
+Organizasyonunuz oluşturulduğunda, StaffInOut benzersiz bir `slug` üretir — organizasyon adınızdan türetilmiş URL uyumlu bir tanımlayıcı. Slug, organizasyonunuza bağlı tüm API çağrılarında kullanılır ve çalışan giriş URL'lerinde görünür. Slug'ınızı oturum açtıktan sonra **Organizasyon Ayarları** sayfasında bulabilirsiniz.
+
+<Tip>
+  Kayıt sırasında net ve tanınabilir bir organizasyon adı seçin. Görünen adı daha sonra güncelleyebilseniz de, slug oluşturma sırasında ayarlanır ve API yollarında ve çalışanlarınızla paylaşılan giriş bağlantılarında kullanılır.
+</Tip>
+
+## Sonraki adımlar
+
+Hesabınız etkinleştirildikten sonra, çalışan eklemeye veya ekip üyelerini davet etmeye başlamadan önce organizasyonunuzun saat dilimini, izin politikalarını ve özellik ayarlarını yapılandırın.
+
+- [Organizasyon ayarlarınızı yapılandırın](/tr/getting-started/organization-setup) — saat dilimini, izin haklarını ayarlayın ve özellikleri etkinleştirin
+- [Ekip üyelerini davet edin](/tr/getting-started/inviting-team-members) — organizasyonunuza İK yöneticileri ve adminler ekleyin

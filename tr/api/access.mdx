@@ -1,0 +1,340 @@
+---
+title: "Erişim API'si: Çalışan ve Ziyaretçi Giriş Olaylarını Kaydedin"
+sidebarTitle: "Erişim"
+description: "QR taraması, PIN, kimlik bilgileri veya ziyaretçi girişi yoluyla devam olaylarını tetikleyin. Bu uç noktalar, kiosk cihazları, mobil uygulamalar ve entegrasyonlar tarafından çağrılır."
+---
+
+Erişim API'si, StaffInOut'un giriş sisteminin temelidir. Bu uç noktalar, kiosk cihazları, mobil uygulamalar ve bir konuma varış veya konumdan ayrılış olayını kaydetmesi gereken herhangi bir entegrasyon tarafından çağrılır. Her başarılı çağrı, bir aktöre (çalışan, kullanıcı veya ziyaretçi), bir konuma ve bir oturum açma stratejisine bağlı bir erişim olayı oluşturur. Bir giriş kaydetmeden önce konumun yapılandırmasını ve mevcut stratejilerini almak için `prepare` uç noktasını kullanın. Tüm istekler geçerli bir `staffio_session` çerezi gerektirir.
+
+## Uç nokta özeti
+
+| Yöntem | Yol | Açıklama |
+|--------|------|-------------|
+| `GET` | `/api/v1/access/prepare` | Konum bilgilerini ve etkinleştirilmiş stratejileri al |
+| `POST` | `/api/v1/access/scan` | QR kodu girişi (çalışan veya kullanıcı) |
+| `POST` | `/api/v1/access/credentials` | Kullanıcı adı ve parola girişi |
+| `POST` | `/api/v1/access/pin` | PIN girişi |
+| `POST` | `/api/v1/access/visitor-credentials` | Ziyaretçi girişi |
+
+---
+
+## Bir girişi hazırla
+
+<br />
+
+**`GET /api/v1/access/prepare`**
+
+Bir konumun yapılandırmasını döndürür — görünen adı, etkinleştirilmiş oturum açma stratejileri ve QR girişi etkinleştirilmişse mevcut dinamik QR belirteci. Hangi giriş yöntemlerinin gösterileceğini belirlemek için bir kiosk yüklendiğinde bu uç noktayı çağırın.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="locationId" type="string" required>
+  Kioskun veya uygulamanın çalıştığı konumun kimliği.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "locationId": "loc_01abc",
+    "displayName": "Head Office - Main Entrance",
+    "loginStrategiesMask": 7,
+    "qrToken": "eyJhbGciOiJIUzI1NiJ9...",
+    "qrExpiresAt": "2024-06-01T09:05:00Z"
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/access/prepare?locationId=loc_01abc" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## QR tarama girişi
+
+<br />
+
+**`POST /api/v1/access/scan`**
+
+Bir çalışan veya kullanıcı tarafından taranan bir QR belirtecini doğrulayarak bir giriş olayı kaydeder. Hem dinamik QR kodlarını (dönen belirteçler) hem de statik QR kodlarını (konum başına sabit) destekler. Aktörün konumun coğrafi çit içinde olduğunu doğrulamak için isteğe bağlı olarak GPS koordinatlarını kabul eder.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### İstek gövdesi
+
+<ParamField body="locationId" type="string" required>
+  Girişin yapıldığı konumun kimliği.
+</ParamField>
+
+<ParamField body="qrToken" type="string" required>
+  Taranan koddan çözülen QR belirteç dizesi.
+</ParamField>
+
+<ParamField body="qrType" type="string" required>
+  Taranan QR kodunun türü. Şunlardan biri olmalıdır:
+  - `"dynamicQr"` — kısa bir süre sonra sona eren dönen bir belirteç.
+  - `"staticQr"` — konuma kalıcı olarak bağlı sabit bir belirteç.
+</ParamField>
+
+<ParamField body="latitude" type="number">
+  Coğrafi çit doğrulaması için aktörün mevcut enlemi. Konumun coğrafi çit yapılandırması varsa gereklidir.
+</ParamField>
+
+<ParamField body="longitude" type="number">
+  Coğrafi çit doğrulaması için aktörün mevcut boylamı. Konumun coğrafi çit yapılandırması varsa gereklidir.
+</ParamField>
+
+### Yanıt
+
+Oluşturulan erişim olayını döndürür.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "evt_01qrs",
+    "organizationId": "org_abc123",
+    "actorType": "employee",
+    "locationId": "loc_01abc",
+    "eventType": "entry",
+    "occurredAt": "2024-06-01T08:02:33Z",
+    "loginStrategy": "dynamicQr",
+    "meta": {}
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/access/scan" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "locationId": "loc_01abc",
+    "qrToken": "eyJhbGciOiJIUzI1NiJ9...",
+    "qrType": "dynamicQr",
+    "latitude": 37.7749,
+    "longitude": -122.4194
+  }'
+```
+
+### Hata kodları
+
+| Kod | HTTP Durumu | Açıklama |
+|------|-------------|-------------|
+| `OUT_OF_GEOFENCE` | 403 | Sağlanan koordinatlar konumun izin verilen yarıçapının dışındadır. |
+| `UNAUTHENTICATED` | 401 | QR belirteci geçersiz veya süresi dolmuş. |
+
+---
+
+## Kimlik bilgileri girişi
+
+<br />
+
+**`POST /api/v1/access/credentials`**
+
+Bir kioskta bir çalışanın kullanıcı adını ve parolasını doğrulayarak bir girişi kaydeder. Genellikle çalışanların kimlik bilgilerini yazdıkları paylaşılan kiosk terminallerinde kullanılır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### İstek gövdesi
+
+<ParamField body="locationId" type="string" required>
+  Girişin yapıldığı konumun kimliği.
+</ParamField>
+
+<ParamField body="username" type="string" required>
+  Çalışanın kullanıcı adı.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Çalışanın parolası.
+</ParamField>
+
+### Yanıt
+
+Oluşturulan erişim olayını döndürür. Tam olay yapısı için [QR tarama girişi](#qr-tarama-girisi) kısmına bakın.
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/access/credentials" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "locationId": "loc_01abc",
+    "username": "jsmith",
+    "password": "s3cur3P@ss"
+  }'
+```
+
+### Hata kodları
+
+| Kod | Açıklama |
+|------|-------------|
+| `INVALID_CREDENTIALS` | Kullanıcı adı veya parola herhangi bir aktif çalışanla eşleşmiyor. |
+
+---
+
+## PIN girişi
+
+<br />
+
+**`POST /api/v1/access/pin`**
+
+Bir çalışanın sayısal PIN'ini doğrulayarak bir girişi kaydeder. PIN girişi, kimlik bilgileri girişinden daha hızlıdır ve yoğun trafikli girişler için çok uygundur.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### İstek gövdesi
+
+<ParamField body="locationId" type="string" required>
+  Girişin yapıldığı konumun kimliği.
+</ParamField>
+
+<ParamField body="pin" type="string" required>
+  Çalışanın 4–6 haneli sayısal PIN'i.
+</ParamField>
+
+### Yanıt
+
+Oluşturulan erişim olayını döndürür. Tam olay yapısı için [QR tarama girişi](#qr-tarama-girisi) kısmına bakın.
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/access/pin" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "locationId": "loc_01abc",
+    "pin": "4829"
+  }'
+```
+
+### Hata kodları
+
+| Kod | Açıklama |
+|------|-------------|
+| `INVALID_CREDENTIALS` | Bu PIN ile aktif bir çalışan bulunamadı. |
+
+---
+
+## Ziyaretçi girişi
+
+<br />
+
+**`POST /api/v1/access/visitor-credentials`**
+
+Bir ziyaretçi için, adı ve telefon numarası kullanılarak bir girişi kaydeder. Sistem, kuruluşunuzdaki eşleşen bir ziyaretçi kaydını arar. Kayıt bulunamazsa, olay sağlanan ayrıntılarla bir yol arkadaşı misafiri olarak yine de oluşturulur.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### İstek gövdesi
+
+<ParamField body="locationId" type="string" required>
+  Girişin yapıldığı konumun kimliği.
+</ParamField>
+
+<ParamField body="firstName" type="string">
+  Ziyaretçinin adı.
+</ParamField>
+
+<ParamField body="lastName" type="string">
+  Ziyaretçinin soyadı.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Ziyaretçinin telefon numarası. Mevcut ziyaretçi kayıtlarıyla eşleştirmek için kullanılır.
+</ParamField>
+
+<Note>
+  Tüm ziyaretçi kimlik bilgisi alanları isteğe bağlıdır, ancak bir `phone` numarası sağlamak, bilinen bir [Ziyaretçi kaydı](/tr/api/visitors) ile eşleştirmeyi etkinleştirir ve olayı o ziyaretçinin profiline bağlar.
+</Note>
+
+### Yanıt
+
+`actorType` `"visitor"` olarak ayarlanmış olarak oluşturulan erişim olayını döndürür.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "evt_02tuv",
+    "organizationId": "org_abc123",
+    "actorType": "visitor",
+    "locationId": "loc_01abc",
+    "eventType": "entry",
+    "occurredAt": "2024-06-01T10:15:44Z",
+    "loginStrategy": "credentials",
+    "meta": {
+      "visitorId": "vis_01xyz",
+      "firstName": "Alex",
+      "lastName": "Taylor",
+      "phone": "+1-555-0200"
+    }
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/access/visitor-credentials" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "locationId": "loc_01abc",
+    "firstName": "Alex",
+    "lastName": "Taylor",
+    "phone": "+1-555-0200"
+  }'
+```
+
+---
+
+## Erişim olayı nesne referansı
+
+<ResponseField name="id" type="string">
+  Erişim olayı için benzersiz tanımlayıcı.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  Bu olayın ait olduğu kuruluş.
+</ResponseField>
+
+<ResponseField name="actorType" type="string">
+  Olayı tetikleyen kişi türü: `"employee"`, `"user"` veya `"visitor"`.
+</ResponseField>
+
+<ResponseField name="locationId" type="string">
+  Olayın gerçekleştiği konumun kimliği.
+</ResponseField>
+
+<ResponseField name="eventType" type="string">
+  Erişim olayı türü:
+  - `"entry"` — aktör giriş yaptı.
+  - `"exit"` — aktör çıkış yaptı.
+  - `"check"` — rota adımı girişi (ne giriş ne de çıkış).
+</ResponseField>
+
+<ResponseField name="occurredAt" type="string">
+  Olayın kaydedildiği ISO 8601 zaman damgası.
+</ResponseField>
+
+<ResponseField name="loginStrategy" type="string">
+  Girişi doğrulamak için kullanılan yöntem: `"dynamicQr"`, `"staticQr"`, `"pin"`, `"credentials"` veya `"manual"`.
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  Ek olay meta verisi. İçerik oturum açma stratejisine ve aktör türüne göre değişir.
+</ResponseField>
+
+---
+
+## Hata kodları
+
+| Kod | HTTP Durumu | Açıklama |
+|------|-------------|-------------|
+| `OUT_OF_GEOFENCE` | 403 | Aktörün koordinatları, konumun yapılandırılmış coğrafi çit yarıçapının dışındadır. |
+| `INVALID_CREDENTIALS` | 401 | Sağlanan kullanıcı adı/parola veya PIN, aktif bir çalışanla eşleşmedi. |
+| `UNAUTHENTICATED` | 401 | QR belirteci geçersiz, süresi dolmuş veya bu konuma ait değil. |

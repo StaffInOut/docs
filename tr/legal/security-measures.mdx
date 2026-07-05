@@ -1,0 +1,149 @@
+---
+title: "Teknik ve Organizasyonel Güvenlik Önlemleri (Taslak)"
+sidebarTitle: "Güvenlik Önlemleri"
+description: "StaffInOut'ta GDPR ve KVKK kapsamında kişisel verileri korumak için uygulanan teknik ve organizasyonel güvenlik önlemlerinin (TOM'lar) taslak genel bakışı."
+---
+
+Bu sayfa, StaffInOut'un kişisel verileri yetkisiz erişime, kaybına, ifşasına veya imhasına karşı korumak için uyguladığı teknik ve organizasyonel önlemleri (TOM'lar) açıklar. Bu önlemler, GDPR Madde 32, KVKK Madde 12 ve diğer yargı yetkilerindeki eşdeğer mevzuat kapsamında veri işleyen olarak yükümlülüklerimizin bir parçasını oluşturur.
+
+<Warning>
+Bu sayfa yalnızca bilgilendirme ve dokümantasyon amaçlı hazırlanmış bir taslaktır. Hukuki tavsiye niteliği taşımaz ve yayımlanmadan veya kullanılmadan önce nitelikli hukuk müşavirliği tarafından incelenmelidir.
+</Warning>
+
+<Note>
+  Aşağıda açıklanan önlemler, kod tabanı analizinden onaylananlardır. **[GEREKLİ GİRDİ]** olarak işaretlenen öğeler, bu belgenin sonlandırılabilmesi için altyapı ve operasyon ekiplerinden ek bilgi gerektirir.
+</Note>
+
+---
+
+## 1. Erişim Denetimi
+
+### 1.1 Kimlik Doğrulama
+
+| Önlem | Uygulama |
+|-------|----------|
+| Parola depolama | bcryptjs uyarlanabilir hashleme — parolalar hiçbir zaman düz metin olarak saklanmaz ve API yanıtlarında asla döndürülmez |
+| PIN depolama | Çalışan kiosk erişimi için PIN kodları bcryptjs hash'i olarak saklanır |
+| Oturum yönetimi | Sunucu tarafı oturumlar Redis'te saklanır; istemcilere yalnızca oturum tanımlayıcıları iletilir |
+| Oturum çerezleri | Tüm oturum çerezlerinde (`staffio_session`, `staffio_employee_session`, `staffio_device_token`) HTTP-only ve Secure bayrakları ayarlanır — çerezler JavaScript'e erişilemez |
+| E-posta doğrulama | Giriş verilmeden önce tüm kullanıcı hesapları için gereklidir |
+| Parola sıfırlama | Süre sınırlı, tek kullanımlık kriptografik olarak rastgele jetonlar; sıfırlamada tüm mevcut oturumlar geçersiz kılınır |
+| Cihaz kimlik doğrulaması | Kiosk cihazları hashlenmiş eşleştirme gizli anahtarları aracılığıyla kimliği doğrulanır; yeniden eşleştirme, önceki jetonları geçersiz kılmak için `authVersion`'ı artırır |
+| Hız sınırlama | Brute-force saldırılarını önlemek için tüm kimlik doğrulama uç noktalarında (giriş, PIN girişi, parola sıfırlama) Redis destekli kayan pencere hız sınırlama |
+
+### 1.2 Yetkilendirme
+
+| Önlem | Uygulama |
+|-------|----------|
+| Rol tabanlı erişim denetimi (RBAC) | Platform rolleri (`saasRole`) ve organizasyon rolleri (`orgRole`) her API işleyicisinden önce ara katman aracılığıyla uygulanır |
+| Kiracı izolasyonu | Tüm veri sorguları `organizationId` ile kapsamlanır; organizasyonlar arası veri erişimi platform yönetici rolü gerektirir |
+| Çalışan oturumu izolasyonu | Çalışan oturumları tek bir organizasyona kapsamlıdır ve yönetim rotalarına erişemez |
+| Cihaz oturumu izolasyonu | Cihaz oturumları tek bir organizasyona kapsamlıdır ve yalnızca olay gönderimi ile sınırlıdır |
+| Abonelik hak uygulaması | Kaynak sınırı ihlalleri, herhangi bir yazma işlemi gerçekleşmeden önce `ENTITLEMENT_DENIED` döndürür |
+
+---
+
+## 2. Veri Bütünlüğü ve Doğrulama
+
+| Önlem | Uygulama |
+|-------|----------|
+| Girdi doğrulama | Tüm API uç noktaları, veritabanı erişiminden önce **Zod şemaları** kullanarak gelen verileri doğrular — geçersiz girdiler yapılandırılmış hata yanıtlarıyla reddedilir |
+| ORM parametreli sorgular | Tüm veritabanı sorguları **Drizzle ORM** parametreli sorgularını kullanır ve SQL enjeksiyonunu önler |
+| Uçtan uca TypeScript | Tam yığın TypeScript, API girdisinden veritabanı yazmasına kadar tip güvenliği sağlar |
+
+---
+
+## 3. Aktarım Güvenliği
+
+| Önlem | Uygulama |
+|-------|----------|
+| HTTPS zorunluluğu | Oturum çerezleri `Secure: true` ile ayarlanır — yalnızca HTTPS bağlantıları üzerinden iletilir |
+| Ters proxy TLS | Dağıtım dokümantasyonu, geçerli sertifikalarla Caddy veya nginx aracılığıyla TLS sonlandırmasını önerir |
+| WebSocket güvenliği | Cihaz eşleştirme WebSocket bağlantıları, TLS yapılandırıldığında WSS (WebSocket Secure) üzerinden yürütülür |
+| **TLS sürümü ve şifre paketleri** | [GEREKLİ GİRDİ: Minimum TLS sürümünü (örn. TLS 1.2 veya 1.3) ve ters proxy düzeyinde yapılandırılmış herhangi bir kısıtlı şifre paketini belirtin] |
+
+---
+
+## 4. Beklemede Olan Veriler
+
+| Önlem | Uygulama |
+|-------|----------|
+| **Veritabanı beklemede şifreleme** | [GEREKLİ GİRDİ: PostgreSQL beklemede-veri şifrelemesinin uygulanıp uygulanmadığını belirtin (örn. bulut sağlayıcı aracılığıyla disk seviyesi şifreleme, PostgreSQL pgcrypto veya dosya sistemi şifrelemesi). Kullanılan şifreleme standardını belirtin.] |
+| **Redis beklemede şifreleme** | [GEREKLİ GİRDİ: Redis kalıcılığının (RDB/AOF) şifrelenmiş volume'larda saklanıp saklanmadığını belirtin.] |
+| **Yedekleme şifreleme** | [GEREKLİ GİRDİ: Veritabanı yedeklerinin şifrelenip şifrelenmediğini, şifreleme yöntemini ve yedekleme anahtarlarının nerede saklandığını belirtin.] |
+
+---
+
+## 5. Coğrafi Sınır ve Fiziksel Erişim Bütünlüğü
+
+| Önlem | Uygulama |
+|-------|----------|
+| Sunucu tarafı coğrafi sınır uygulama | İstemcilerin gönderdiği GPS koordinatları `Location.radiusMeters`'a karşı sunucu tarafında doğrulanır; uygulama kararı ele geçirilmiş bir istemci tarafından atlanamaz |
+| Coğrafi sınır dışı reddetme | Yapılandırılmış yarıçapın dışındaki koordinatlara sahip erişim olayları, kaydedilmeden önce `OUT_OF_GEOFENCE` hatasıyla reddedilir |
+| WebSocket üzerinden cihaz eşleştirme | Kiosk cihaz gizli anahtarları yalnızca kimliği doğrulanmış WebSocket eşleştirme kanalı aracılığıyla iletilir, hiçbir zaman URL parametreleri veya form alanları aracılığıyla değil |
+
+---
+
+## 6. Operasyonel Güvenlik
+
+### 6.1 Altyapı
+
+| Önlem | Durum |
+|-------|-------|
+| Veritabanı herkese açık olarak erişilebilir değil | Dağıtım dokümantasyonunda önerilir (PostgreSQL yalnızca uygulama konteynerine açık) |
+| Redis herkese açık olarak erişilebilir değil | Dağıtım dokümantasyonunda önerilir (Redis parolayla korunur, özel ağda) |
+| Konteyner tabanlı dağıtım | Ana bilgisayar düzeyi saldırı yüzeyini azaltır; uygulama izole edilmiş bir Docker konteynerinde çalışır |
+| Arıza durumunda otomatik yeniden başlatma | Docker Compose'ta `restart: unless-stopped` politikası |
+| **Ağ güvenlik duvarı yapılandırması** | [GEREKLİ GİRDİ: Altyapı düzeyinde uygulanan güvenlik duvarı kurallarını açıklayın] |
+| **Güvenlik açığı taraması** | [GEREKLİ GİRDİ: Konteyner imajlarının ve bağımlılıkların güvenlik açıklarına karşı taranıp taranmadığını ve ne sıklıkta tarandığını açıklayın] |
+| **Sızma testi** | [GEREKLİ GİRDİ: Düzenli sızma testlerinin gerçekleştirilip gerçekleştirilmediğini, kim tarafından ve ne sıklıkta yapıldığını açıklayın] |
+
+### 6.2 Yazılım Tedarik Zinciri
+
+| Önlem | Durum |
+|-------|-------|
+| Paket yönetimi | Kilit dosyasıyla pnpm; bağımlılıklar belirli sürümlere sabitlenmiş |
+| **Bağımlılık denetimi** | [GEREKLİ GİRDİ: Otomatik `pnpm audit` veya eşdeğerinin CI/CD'de çalıştırılıp çalıştırılmadığını ve bulguların nasıl ele alındığını açıklayın] |
+| **SBOM (Yazılım Malzeme Listesi)** | [GEREKLİ GİRDİ: Bir SBOM'un oluşturulup sürdürülüp sürdürülmediğini açıklayın] |
+
+---
+
+## 7. Organizasyonel Önlemler
+
+| Önlem | Durum |
+|-------|-------|
+| **Erişim yönetimi politikası** | [GEREKLİ GİRDİ: Üretim sistemlerine kimin erişimi olduğunu, erişimin nasıl verildiğini, incelendiğini ve iptal edildiğini açıklayın] |
+| **Çalışan güvenlik eğitimi** | [GEREKLİ GİRDİ: Kişisel verilere veya üretim altyapısına erişimi olan personele sağlanan güvenlik farkındalığı eğitimini açıklayın] |
+| **Gizlilik sözleşmeleri** | [GEREKLİ GİRDİ: Kişisel verilere erişimi olan çalışanların ve taşeronların gizlilik/NDA sözleşmeleri imzalayıp imzalamadığını onaylayın] |
+| **Olay müdahale politikası** | Belgelenmiş — [Olay Müdahalesi](/tr/legal/incident-response) sayfasına bakın |
+| **Alt işleyenlerle veri işleme sözleşmeleri** | Belgelenmiş — [Alt İşleyenler](/tr/legal/subprocessors) sayfasına bakın |
+| **Yeni özelliklerde güvenlik incelemesi** | [GEREKLİ GİRDİ: Geliştirme sırasında güvenlik incelemelerinin veya tehdit modellemenin yapılıp yapılmadığını açıklayın] |
+
+---
+
+## 8. Yedekleme ve Kurtarma
+
+| Önlem | Durum |
+|-------|-------|
+| **PostgreSQL yedekleme sıklığı** | [GEREKLİ GİRDİ: örn. "Günlük otomatik yedeklemeler, 30 gün saklanır"] |
+| **Yedekleme depolama konumu** | [GEREKLİ GİRDİ: örn. "Şifrelenmiş, sunucu dışı nesne depolama (S3 uyumlu)"] |
+| **Kurtarma Süresi Hedefi (RTO)** | [GEREKLİ GİRDİ: örn. "Tam geri yükleme için 4 saatlik hedef RTO"] |
+| **Kurtarma Noktası Hedefi (RPO)** | [GEREKLİ GİRDİ: örn. "24 saatlik hedef RPO (son günlük yedekleme)"] |
+| **Yedekleme geri yükleme testi** | [GEREKLİ GİRDİ: Yedekleme geri yükleme test sıklığını ve sürecini açıklayın] |
+
+---
+
+## 9. İzleme ve Günlükleme
+
+| Önlem | Durum |
+|-------|-------|
+| **Uygulama günlükleme** | [GEREKLİ GİRDİ: Neyin günlüklendiğini (kimlik doğrulama olayları, hatalar, erişim olayları) ve günlüklerin nerede saklandığını açıklayın] |
+| **Günlük saklama** | [GEREKLİ GİRDİ: Günlüklerin ne kadar süre saklandığını belirtin] |
+| **Uyarı verme** | [GEREKLİ GİRDİ: Güvenlik olayları için uyarı verme mekanizmalarını açıklayın (örn. tekrarlayan giriş başarısızlıkları, olağandışı erişim örüntüleri)] |
+| **Uptime izleme** | [GEREKLİ GİRDİ: Uptime ve kullanılabilirlik izlemesini açıklayın] |
+
+---
+
+## 10. ISO/SOC Sertifikaları
+
+**[GEREKLİ GİRDİ: StaffInOut veya altyapı sağlayıcıları tarafından tutulan güvenlik sertifikalarını listeleyin — örn. ISO 27001, SOC 2 Tip II, CSA STAR. Şu anda sertifika tutulmuyorsa, bunu belirtin ve uygulanabilirse yol haritasını açıklayın.]**

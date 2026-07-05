@@ -1,0 +1,175 @@
+---
+title: "StaffInOut için Veri İhlali ve Olay Müdahale Politikası"
+sidebarTitle: "Olay Müdahalesi"
+description: "İhlal tespiti, sınırlandırma, düzenleyici bildirim ve olay sonrası düzeltmeyi kapsayan StaffInOut için olay müdahale politikası taslağı."
+---
+
+StaffInOut, veri güvenliği olaylarını ciddiye alır. Bu sayfa, güvenlik olaylarını — kişisel veri ihlalleri dahil — tespit etme, sınıflandırma, sınırlandırma ve düzeltme prosedürlerimizi açıklar ve GDPR Madde 33/34 ile KVKK Madde 12'ye uygun olarak etkilenen tarafları nasıl bilgilendirdiğimizi açıklar.
+
+<Warning>
+Bu sayfa yalnızca bilgilendirme ve dokümantasyon amaçlı hazırlanmış bir taslaktır. Hukuki tavsiye niteliği taşımaz ve yayımlanmadan veya kullanılmadan önce nitelikli hukuk müşavirliği tarafından incelenmelidir.
+</Warning>
+
+---
+
+## 1. Tanımlar
+
+| Terim | Tanım |
+|-------|-------|
+| **Güvenlik Olayı** | StaffInOut sistemlerinin veya verilerinin gizliliğini, bütünlüğünü veya kullanılabilirliğini tehlikeye atabilecek her türlü olay. Yetkisiz erişim, kötü amaçlı yazılım, hizmet reddi saldırıları ve tesadüfi veri ifşası dahil ancak bunlarla sınırlı değildir. |
+| **Kişisel Veri İhlali** | Kişisel verilerin kazara veya hukuka aykırı olarak imhası, kaybı, değiştirilmesi, yetkisiz olarak ifşa edilmesi veya bunlara erişilmesi ile sonuçlanan bir güvenlik olayı. |
+| **Kritik Olay** | Veri sahiplerinin hak ve özgürlüklerine yüksek risk oluşturması muhtemel olan veya önemli miktarda veriyi veya hassas bir veri kategorisini etkileyen bir kişisel veri ihlali. |
+
+---
+
+## 2. Olay Müdahale Ekibi
+
+Aşağıdaki roller olay müdahalesinden sorumludur:
+
+| Rol | Sorumluluk |
+|-----|-----------|
+| **Olay Lideri** | [GEREKLİ GİRDİ: Müdahaleyi koordine eden kişinin unvanı/adı — tipik olarak CTO veya Mühendislik Başkanı] |
+| **Veri Koruma Görevlisi (DPO)** | [GEREKLİ GİRDİ: DPO adı ve iletişim e-postası veya "Atanmadı — [rol] ile iletişime geçin" belirtin] |
+| **İletişim Lideri** | [GEREKLİ GİRDİ: Müşteri ve düzenleyici bildirimlerinden sorumlu kişi] |
+| **Hukuk Müşaviri** | [GEREKLİ GİRDİ: Dahili veya harici hukuk iletişim noktası] |
+| **Mühendislik Nöbetçisi** | [GEREKLİ GİRDİ: Nöbet rotasyonunu veya yükseltme yolunu açıklayın] |
+
+**Güvenlik olayı bildirim iletişimi:** [GEREKLİ GİRDİ: security@yourdomain.com]
+
+---
+
+## 3. Olay Tespiti
+
+StaffInOut, güvenlik olaylarını aşağıdaki mekanizmalar aracılığıyla izler:
+
+- **[GEREKLİ GİRDİ: Uygulama hata izleme — örn. "Olağandışı sunucu hata oranları için Sentry hata uyarıları"]**
+- **[GEREKLİ GİRDİ: Altyapı izleme — örn. "Betterstack/Pingdom aracılığıyla uptime izleme; servis kullanılamama uyarıları"]**
+- **[GEREKLİ GİRDİ: Günlük analizi — örn. "Tekrarlanan kimlik doğrulama başarısızlıkları veya anormal API erişim örüntüleri için uyarılarla merkezi günlük toplama"]**
+- **Harici raporlar**: Güvenlik araştırmacıları, müşteriler veya diğer taraflar şüpheli olayları **[GEREKLİ GİRDİ: security@yourdomain.com]** adresine bildirebilir
+- **Otomatik hız sınırı ve anomali uyarıları**: Redis destekli hız sınırlama, olağandışı kimlik doğrulama etkinlik örüntülerinde uyarıları tetikler
+
+Tüm şüpheli olaylar keşfedildikten hemen sonra **Olay Liderine** bildirilmelidir.
+
+---
+
+## 4. Olay Sınıflandırması
+
+Bir olay raporu aldıktan sonra Olay Lideri olayı sınıflandırır:
+
+| Önem | Açıklama | Örnekler |
+|------|----------|----------|
+| **P1 — Kritik** | Aktif ihlal, süregelen veri sızdırma veya önemli miktarda kişisel verinin doğrulanmış ifşası | Veritabanı ele geçirme, yetkisiz yönetici erişimi, oturum jetonlarının toplu hırsızlığı |
+| **P2 — Yüksek** | Doğrulanmış ancak sınırlandırılmış ihlal veya yüksek olasılıklı kişisel veri ifşası | Tek hesap ele geçirme, veri alt kümesini açan yanlış yapılandırılmış erişim denetimi |
+| **P3 — Orta** | Kişisel veri ifşası riski düşük güvenlik olayı | Başarısız brute-force denemesi, süresi dolmuş jeton yeniden kullanım denemesi, veri erişimi olmadan DDoS |
+| **P4 — Düşük** | Veri ifşası olmayan küçük güvenlik yapılandırması bulgusu | Eksik güvenlik başlığı, kritik olmayan bağımlılık güvenlik açığı |
+
+---
+
+## 5. Sınırlandırma
+
+Doğrulanmış bir olayın ilk saatlerinde alınabilecek sınırlandırma eylemleri şunları içerebilir:
+
+<Steps>
+  <Step title="Etkilenen sistemleri izole edin">
+    Olayın niteliğine bağlı olarak, daha fazla veri sızmasını veya yatay hareketi önlemek için etkilenen konteynerler veya hizmetler geçici olarak ağdan izole edilebilir.
+  </Step>
+
+  <Step title="Ele geçirilmiş oturumları geçersiz kılın">
+    Oturum jetonlarının ele geçirildiğinden şüpheleniliyorsa, etkilenen Redis oturum anahtarları silinir ve tüm etkilenen principal'lar için yeniden kimlik doğrulaması zorlanır. Geniş bir ele geçirme için, etkilenen organizasyonun (veya platform genelindeki) tüm oturumları geçersiz kılınabilir.
+  </Step>
+
+  <Step title="Ele geçirilmiş kimlik bilgilerini iptal edin">
+    API anahtarları, cihaz eşleştirme gizli anahtarları veya kullanıcı parolalarının ele geçirildiğinden şüpheleniliyorsa, hemen döndürülür veya iptal edilir. Etkilenen cihaz `authVersion` sayaçları, cihaz jetonlarını geçersiz kılmak için artırılır.
+  </Step>
+
+  <Step title="Kanıtları koruyun">
+    İlgili günlükler, veritabanı anlık görüntüleri ve sistem durumu, verilerin üzerine yazabilecek herhangi bir düzeltme adımından önce adli soruşturma için korunur.
+  </Step>
+
+  <Step title="Güvenlik açığını yamalayın">
+    Kök neden tanımlanır ve önem derecesine göre önceliklendirilerek mümkün olan en kısa sürede bir düzeltme dağıtılır.
+  </Step>
+</Steps>
+
+---
+
+## 6. Bildirim Süresi
+
+### 6.1 Müşteri (Veri Sorumlusu) Bildirimi
+
+StaffInOut, verilerini etkileyen bir kişisel veri ihlali gerçekleştiğini doğruladığında etkilenen organizasyon müşterilerini **gereksiz gecikme olmadan** ve her halükarda haberdar olmasından itibaren **48 saat içinde** bilgilendirecektir — müşterilerin kendi düzenleyici bildirim yükümlülüklerini karşılamasına olanak tanımak için.
+
+Bildirim (o zamanda bilinen ölçüde) şunları içerecektir:
+- İhlalin niteliği ve etkilenen veri kategorileri
+- Etkilenen bireylerin yaklaşık sayısı
+- İhlalin olası sonuçları
+- İhlali ele almak ve etkilerini hafifletmek için alınan veya önerilen önlemler
+
+Soruşturma ilerledikçe sonraki güncellemeler sağlanacaktır.
+
+### 6.2 Denetim Otoritesi Bildirimi (GDPR — 72 Saat)
+
+GDPR Madde 33 kapsamında, kişisel veri ihlalinin bireylerin hak ve özgürlüklerine risk oluşturması muhtemel olduğunda, ihlalden haberdar olunmasından itibaren **72 saat içinde** ilgili AB denetim otoritesine bildirim yapılmalıdır.
+
+Bildirim şunları içerecektir:
+- İhlalin niteliği, etkilenen bireylerin kategorileri ve yaklaşık sayısı
+- DPO'nun veya diğer iletişim noktasının iletişim bilgileri
+- İhlalin olası sonuçları
+- Alınan veya önerilen önlemler
+
+**[GEREKLİ GİRDİ: StaffInOut için başlıca denetim otoritesini (örn. kuruluş ülkesindeki DPA) belirleyin ve bildirim URL'sini/iletişimini sağlayın.]**
+
+### 6.3 KVKK Bildirimi (Türkiye)
+
+KVKK Madde 12(5) kapsamında, kişisel veri ihlalleri keşiften sonra en kısa sürede **Kişisel Verileri Koruma Kurumu (KVKK Kurumu)**'na bildirilmelidir. KVKK Kurumu, etkilenen veri sahiplerine bildirim yapılmasını gerektirebilir.
+
+Bildirim KVKK bildirim portalı üzerinden yapılır: **[kvkk.gov.tr](https://kvkk.gov.tr)**
+
+**[GEREKLİ GİRDİ: KVKK bildirim yükümlülüğünün StaffInOut'a doğrudan (kullanıcı hesapları için veri sorumlusu olarak) uygulanıp uygulanmadığını ve bildirimin StaffInOut tarafından mı yoksa müşteri organizasyonu tarafından mı yapıldığını onaylayın.]**
+
+### 6.4 Veri Sahibi Bildirimi
+
+GDPR Madde 34 kapsamında, ihlalin hak ve özgürlükler için **yüksek risk** oluşturması muhtemel olduğunda, etkilenen veri sahipleri doğrudan bilgilendirilmelidir. Bildirim **gereksiz gecikme olmadan** ve açık, sade bir dilde yapılmalıdır.
+
+**[GEREKLİ GİRDİ: Bireysel veri sahiplerini bilgilendirme sürecini açıklayın — örn. kayıtlı adrese e-posta, uygulama içi bildirim veya müşteri organizasyonu aracılığıyla.]**
+
+---
+
+## 7. Olay Günlüğü
+
+Tüm güvenlik olayları — önem derecesi ne olursa olsun — güvenli bir olay kayıt defterinde belgelenir. Her olay kaydı şunları içerir:
+
+- Keşfin tarihi ve saati
+- Sınırlandırmanın tarihi ve saati
+- Olayın niteliği ve etkilenen sistemler
+- Veri kategorileri ve etkilenen bireylerin tahmini sayısı
+- Alınan eylemler
+- Bildirim tarihleri ve alıcıları
+- Kök neden analizi
+- Düzeltme adımları ve önleyici tedbirler
+
+**[GEREKLİ GİRDİ: Olay kayıt defterini tutmak için kullanılan sistemi (örn. dahili biletleme sistemi, özel güvenlik aracı) ve kimlerin erişimi olduğunu belirtin.]**
+
+---
+
+## 8. Olay Sonrası İnceleme
+
+Herhangi bir P1 veya P2 olayının çözülmesinin ardından, kapanıştan itibaren **[GEREKLİ GİRDİ: örn. 5 iş günü]** içinde bir **olay sonrası inceleme (PIR)** gerçekleştirilir. PIR şunları içerir:
+
+- Kök neden analizi
+- Tespit ve müdahale etkinliğinin değerlendirilmesi
+- Sistematik güvenlik açıklarının tanımlanması
+- Yinelenmeyi önlemek için belgelenmiş eylem maddeleri
+- Bildirim yükümlülüklerinin gerekli sürelerde karşılanıp karşılanmadığının gözden geçirilmesi
+
+---
+
+## 9. Sorumlu İfşa
+
+Potansiyel güvenlik açıklarını keşfeden güvenlik araştırmacıları ve müşteriler, bunları sorumlu bir şekilde bildirmeye teşvik edilir:
+
+**Güvenlik iletişimi:** [GEREKLİ GİRDİ: security@yourdomain.com]
+**PGP anahtarı:** [GEREKLİ GİRDİ: PGP genel anahtarı veya security.txt bağlantısı]
+**Yanıt süresi taahhüdü:** [GEREKLİ GİRDİ: örn. "48 saat içinde alındı bildiriminde bulunacağız ve 5 iş günü içinde ilk değerlendirme sağlayacağız."]
+
+İyi niyetle hareket eden ve sorumlu ifşa kurallarımıza uyan araştırmacılara karşı yasal işlem başlatmayacağımızı taahhüt ediyoruz.

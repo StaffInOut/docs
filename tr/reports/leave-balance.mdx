@@ -1,0 +1,144 @@
+---
+title: "İzin Bakiyesi Raporu: Çalışan İzin Haklarını Takip Edin"
+sidebarTitle: "İzin Bakiyesi"
+description: "Her çalışan için kalan izin günlerini görüntüleyin. Kuruluşunuz genelinde yıllık, sağlık ve diğer izin türlerinin kullanılan ve toplam haklarını görün."
+---
+
+İzin Bakiyesi raporu, her çalışanın tüm izin kategorilerinde ne kadar ücretli izin kullandığını ve ne kadarının kaldığını bir bakışta görmenizi sağlar. Bu raporu, çalışan sorularını yanıtlamak, yaklaşan izinlerde personel planlaması yapmak veya bir izin döngüsünün sonundan önce izin kullanımlarını denetlemek için kullanın.
+
+<Info>
+  İzin hakları kuruluş genelinde [Kuruluş Ayarları](/tr/organization/settings)'nda belirlenir. Her çalışan, bireysel düzeyde geçersiz kılınmadıkça varsayılan yıllık, sağlık ve diğer izin haklarını devralır.
+</Info>
+
+## İzin Bakiyesi raporu neleri gösterir
+
+Rapordaki her satır bir çalışanı temsil eder ve üç izin türünde — yıllık (senelik), sağlık ve diğer — izin durumunu gösterir. Her tür için toplam izin hakkını, halihazırda kullanılan günleri ve — kullanılanı haktan çıkararak — kalan günleri görebilirsiniz.
+
+## İzin türleri
+
+| İzin Türü | Açıklama |
+|---|---|
+| **Yıllık (Senelik) İzin** | Standart ücretli tatil izni. Kuruluş ayarlarındaki `yearlyAllowanceDays` ile yönetilir. |
+| **Sağlık İzni** | Ücretli hastalık izni. Kuruluş ayarlarındaki `medicalAllowanceDays` ile yönetilir. |
+| **Diğer İzin** | Kuruluş tarafından tanımlanan diğer ücretli izin kategorileri. Kuruluş ayarlarındaki `otherAllowanceDays` ile yönetilir. |
+
+<Note>
+  Ücretsiz izin günleri [Zaman Çizelgesi raporunda](/tr/reports/timesheet) takip edilir, ancak ücretli bir izin hakkını tüketmediği için İzin Bakiyesi raporunda görünmez.
+</Note>
+
+## Rapor alanlarını okuma
+
+### Hak alanları
+
+Bu değerler, mevcut izin döngüsünde çalışana verilen toplam izin günlerini yansıtır.
+
+| Alan | Açıklama |
+|---|---|
+| `yearlyAllowanceDays` | Çalışana tahsis edilen toplam yıllık izin günü. |
+| `medicalAllowanceDays` | Çalışana tahsis edilen toplam sağlık izni günü. |
+| `otherAllowanceDays` | Çalışana tahsis edilen toplam diğer izin günü. |
+| `totalAllowanceDays` | Üç hak alanının toplamı. |
+
+### Kullanılan alanlar
+
+Bu değerler, onaylanan ve çalışanın kaydına uygulanan izin günlerini yansıtır.
+
+| Alan | Açıklama |
+|---|---|
+| `yearlyUsedDays` | Kullanılan veya onaylanan yıllık izin günleri. |
+| `medicalUsedDays` | Kullanılan veya onaylanan sağlık izni günleri. |
+| `otherUsedDays` | Kullanılan veya onaylanan diğer izin günleri. |
+| `totalUsedDays` | Üç kullanılan alanın toplamı. |
+
+### Kalan günleri hesaplama
+
+İzin Bakiyesi raporu özel bir `remainingDays` alanı sunmaz. Herhangi bir izin türü için kalan bakiyeyi aşağıdaki formülle hesaplayın:
+
+```
+kalan = allowanceDays − usedDays
+```
+
+Örneğin, bir çalışanda `yearlyAllowanceDays: 14` ve `yearlyUsedDays: 5` varsa, **9 yıllık izin günü kalır**.
+
+Genel bakiye için:
+
+```
+totalRemaining = totalAllowanceDays − totalUsedDays
+```
+
+<Tip>
+  XLSX olarak dışa aktarırken, her tür için kalan günleri hesaplayan bir formül sütunu Excel'e ekleyin. Bu, e-tabloyu ek işlem yapmadan çalışanlara veya İK ortaklarına dağıtıma hazır hale getirir.
+</Tip>
+
+## Raporu filtreleme
+
+<ParamField query="employeeId" type="array">
+  Kimliklerine göre bir veya daha fazla belirli çalışana filtre uygular. Bir çalışan kendi bakiyesini sorguladığında kullanışlıdır.
+</ParamField>
+
+<ParamField query="reportDate" type="string">
+  Bakiyelerin değerlendirileceği izin döngüsünü belirleyen `YYYY-MM-DD` formatında bir tarih. Atlanırsa varsayılan olarak geçerli tarih kullanılır.
+</ParamField>
+
+## İzin Bakiyesi raporunu dışa aktarma
+
+Tam izin bakiyesi anlık görüntüsünü Excel dosyası (`.xlsx`) olarak dışa aktarın. Dışa aktarma, filtrelerinize uyan her çalışanı, tüm hak, kullanılan ve toplam sütunlarıyla birlikte içerir.
+
+```http
+GET /api/v1/reports/leave-balances/export?format=xlsx
+```
+
+Örnek:
+
+```http
+GET /api/v1/reports/leave-balances/export?format=xlsx&reportDate=2025-06-01
+```
+
+Dışa aktarma uç noktası, dosyanın kendisini değil, bir indirme URL'si döndürür:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://..."
+  }
+}
+```
+
+Oluşturulan `.xlsx` dosyasını indirmek için `url` değerini kullanın. Bağlantının süresi sınırlıdır; bu nedenle yanıtı aldıktan sonra hemen indirin.
+
+### Örnek: izin bakiyelerini getirme
+
+```http
+GET /api/v1/reports/leave-balances?reportDate=2025-06-01
+Authorization: Bearer <your_api_token>
+```
+
+**Örnek yanıt öğesi:**
+
+```json
+{
+  "employeeId": "emp_8wNv1",
+  "employeeName": "Priya Nair",
+  "yearlyAllowanceDays": 14,
+  "medicalAllowanceDays": 10,
+  "otherAllowanceDays": 3,
+  "yearlyUsedDays": 6,
+  "medicalUsedDays": 2,
+  "otherUsedDays": 0,
+  "totalAllowanceDays": 27,
+  "totalUsedDays": 8
+}
+```
+
+Bu örneğe göre:
+- Priya'nın **8 yıllık izin günü kalmıştır** (14 − 6)
+- **8 sağlık izni günü kalmıştır** (10 − 2)
+- **3 diğer izin günü kalmıştır** (3 − 0)
+- **Toplam kalan bakiyesi 19 gündür** (27 − 8)
+
+## İlgili sayfalar
+
+- [Zaman Çizelgesi Raporu](/tr/reports/timesheet) — devam saatlerinin yanı sıra gün gün izin girdilerini görüntüleyin
+- [Kuruluş Ayarları](/tr/organization/settings) — bu raporu dolduran varsayılan izin haklarını yapılandırın
+- [İzin Yönetimi](/tr/workforce/leave-management) — bireysel izin taleplerini onaylayın ve yönetin

@@ -1,0 +1,114 @@
+---
+title: "StaffInOut REST API: Genel Bakış, Temel URL ve Sürümleme"
+sidebarTitle: "Genel Bakış"
+description: "StaffInOut REST API'sine giriş. Tüm uç noktalar tutarlı bir ok/data/error JSON zarfı kullanır. Temel URL, sürümleme ve tarih/saat politikası açıklanır."
+---
+
+StaffInOut REST API, iş gücü devam verilerinize programlı erişim sağlar. Her uç nokta JSON konuşur, tutarlı bir yanıt zarfı kullanır ve güvenli HTTP-only oturum çerezleri aracılığıyla kimlik doğrulaması yapar. Özel bir entegrasyon geliştiriyor, vardiya yönetimini otomatikleştiriyor veya devam raporlarını çekiyor olun, bu referans ihtiyaç duyduğunuz her şeyi kapsar.
+
+## Temel URL
+
+Tüm API istekleri aşağıdaki temel URL'yi hedefler:
+
+```
+https://app.staffinout.com/api/v1
+```
+
+`/v1` yol öneki, API sürümünü tanımlar. Burada belgelenen tüm uç noktalar bu sürüm altında kararlıdır. Kırıcı değişiklikler — eğer bir gün eklenirse — bir kullanımdan kaldırma süresiyle birlikte yeni bir sürüm öneki altında yayımlanacaktır.
+
+## İçerik türü
+
+Gövde içeren her istek, `Content-Type` başlığını `application/json` olarak ayarlamalıdır. Her yanıt gövdesi de `application/json` biçimindedir.
+
+```http
+Content-Type: application/json
+Accept: application/json
+```
+
+## Yanıt zarfı
+
+Tüm yanıtlar — başarı ve hata dahil — aynı üst düzey yapıya sahiptir. Devam etmeden önce her zaman `ok` boolean'ını kontrol edebilirsiniz.
+
+**Başarılı yanıtlar**, döndürülen kaynağı veya listeyi bir `data` alanında sarmalar:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "usr_01hx9z3k4m",
+    "fullName": "Jordan Rivera",
+    "saasRole": "user"
+  }
+}
+```
+
+**Liste uç noktaları** ek olarak sayfalama ayrıntılarını içeren bir `meta` alanı içerir:
+
+```json
+{
+  "ok": true,
+  "data": [
+    { "id": "emp_01hx9z3k4m", "fullName": "Casey Nguyen" },
+    { "id": "emp_01hx9z3k5n", "fullName": "Morgan Lee" }
+  ],
+  "meta": {
+    "total": 48,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 3,
+    "sortBy": "fullName",
+    "sortDir": "asc",
+    "appliedFilters": {}
+  }
+}
+```
+
+**Hata yanıtları** `ok` değerini `false` olarak ayarlar ve sorunu `error` alanında tanımlar:
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "INVALID_CREDENTIALS",
+    "message": "The email address or password you entered is incorrect.",
+    "i18nKey": "errors.invalidCredentials"
+  },
+  "requestId": "req_01hx9z9abc"
+}
+```
+
+Hata kodlarının tam listesi ve anlamları için [Hatalar](/tr/api/errors) sayfasına bakın.
+
+## Kimlik doğrulama
+
+StaffInOut API, istekleri HTTP-only oturum çerezleri kullanarak kimlik doğrular. Bir çerezi `POST /api/v1/auth/sign-in` üzerinden oturum açarak elde edersiniz ve tarayıcı (veya HTTP istemciniz) bunu sonraki her istekte otomatik olarak ekler. API anahtarı veya Bearer belirteci gerekmez.
+
+Oturumları yenileme, kuruluş değiştirme, çalışan kimlik doğrulamasını yönetme ve `/api/v1/account/` uç noktaları aracılığıyla hesap profilinizi yönetme dahil tüm ayrıntılar için [Kimlik Doğrulama](/tr/api/authentication) kılavuzuna bakın.
+
+## API sürümleme
+
+Mevcut kararlı sürüm **v1**'dir. Sürüm, istek başlığında değil URL yolunda gömülüdür; bu da sabitleyip bağımsız olarak yükseltmeyi kolaylaştırır. Gelecek sürümler, v1 uç noktaları kullanımdan kaldırılmadan önce değişiklik günlüğünde duyurulacaktır.
+
+## Tarih/saat işleme
+
+StaffInOut, tüm zaman damgalarını dahili olarak UTC'de saklar. API, kuruluş kapsamlı kaynaklar için tarih/saat değerleri döndürdüğünde bunları, kuruluşun UTC ofseti uygulanmış ISO 8601 dizeleri olarak biçimlendirir — örneğin, `2025-06-15T09:00:00+05:30`. Bu, aldığınız değerin ilgili kuruluşun yerel saatini zaten yansıttığı anlamına gelir.
+
+Filtreleme veya arama için tarih/saat değerlerini sorgu parametreleri olarak sağladığınızda, bunları UTC değerleri olarak iletin (ya `Z` son eki ya da `+00:00` ofseti ile).
+
+Belirli bir saat diliminde yanıtlara ihtiyaç duyarsanız, geçerli bir IANA saat dilimi adı kullanarak `Accept-Timezone` başlığını ayarlayın (örneğin, `America/New_York`). Belirtilmezse, kuruluşun yapılandırılmış saat dilimi kullanılır.
+
+```http
+Accept-Timezone: America/New_York
+```
+
+<Note>
+  Tarih/saat filtresi parametreleri, `Accept-Timezone` başlığından bağımsız olarak her zaman UTC olarak yorumlanır. Yalnızca görüntüleme odaklı yanıt alanları istenen saat dilimine kaydırılır.
+</Note>
+
+## Hız sınırlaması
+
+API, tüm müşteriler için hizmet kalitesini korumak amacıyla hız sınırları uygular. Sınırı aştığınızda API, `RATE_LIMITED` hata kodu ile HTTP `429` durumunu döndürür. Geri çekilin ve kısa bir gecikmenin ardından yeniden deneyin. Yanıt başlıkları, uygun olduğunda yeniden deneme yönergeleri içerir.
+
+## İstek kimlikleri
+
+Hata yanıtları, mevcut olduğunda bir `requestId` dizesi içerir. Destek ekibiyle iletişime geçerken bu değeri ekleyin — bu, ekibin başarısız isteğinizin tam sunucu tarafı bağlamını izlemesini sağlar.

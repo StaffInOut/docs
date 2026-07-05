@@ -1,0 +1,140 @@
+---
+title: "E-posta ve Parola ile Oturum Aç — POST /auth/sign-in"
+sidebarTitle: "Oturum Aç"
+description: "Oturum çerezi almak için e-posta ve parolanızla oturum açın. Kuruluş kimliğinizi, kısaltmanızı ve rollerinizi içeren kimliği doğrulanmış principal'ı döndürür."
+---
+
+Bir yönetici kullanıcıyı e-posta adresi ve parolasıyla kimlik doğrulamak için bu uç noktayı kullanın. Başarılı bir istek, `staffio_session` HTTP-only çerezini ayarlar ve size kullanıcının kimliğini, platform rolünü ve oturum açılan kuruluş bağlamını bildiren kimliği doğrulanmış principal'ı döndürür.
+
+Bu uç nokta **yönetici kullanıcılar** için kullanılır — StaffInOut panosunda kuruluşu yöneten kişiler. Bir çalışanın (giriş-çıkış yapan bir işçi) kimliğini doğrulamanız gerekiyorsa, bunun yerine [Çalışan Kimlik Doğrulama](/tr/api/auth/employee-auth) uç noktasını kullanın.
+
+## Uç nokta
+
+```
+POST /api/v1/auth/sign-in
+```
+
+## İstek gövdesi
+
+<ParamField body="email" type="string" required>
+  Hesapla ilişkili e-posta adresi.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Hesap parolası.
+</ParamField>
+
+## Yanıt
+
+Başarılı olduğunda API, HTTP `200` döndürür ve `staffio_session` çerezini ayarlar. Yanıt gövdesi, kimliği doğrulanmış principal'ı içerir.
+
+<ResponseField name="ok" type="boolean" required>
+  Başarılı olduğunda `true`.
+</ResponseField>
+
+<ResponseField name="data" type="object" required>
+  Kimliği doğrulanmış oturum principal'ı.
+
+  <Expandable title="data alanları">
+    <ResponseField name="id" type="string" required>
+      Kimliği doğrulanmış kullanıcının benzersiz kimliği.
+    </ResponseField>
+    <ResponseField name="saasRole" type="string" required>
+      Kullanıcının platform düzeyindeki rolü. `"admin"` (StaffInOut platform yöneticisi) veya `"user"` (normal hesap sahibi).
+    </ResponseField>
+    <ResponseField name="orgRole" type="string" required>
+      Kullanıcının aktif kuruluş içindeki rolü. `"owner"` veya `"member"`.
+    </ResponseField>
+    <ResponseField name="organizationId" type="string" required>
+      Oturumun kapsandığı kuruluşun benzersiz kimliği.
+    </ResponseField>
+    <ResponseField name="organizationSlug" type="string" required>
+      Aktif kuruluşun URL dostu kısaltması. Kuruluş kapsamlı API uç noktalarında yol segmenti olarak kullanılır.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Hatalar
+
+| Kod | HTTP Durumu | Ne zaman oluşur |
+|---|---|---|
+| `INVALID_CREDENTIALS` | 401 | E-posta adresi veya parola yanlış. |
+| `VALIDATION_ERROR` | 400 | İstek gövdesinde gerekli alanlar eksik veya geçersiz değerler var. |
+
+## Örnekler
+
+<CodeGroup>
+
+```bash cURL
+curl -i -X POST https://app.staffinout.com/api/v1/auth/sign-in \
+  -H "Content-Type: application/json" \
+  -c cookies.txt \
+  -d '{
+    "email": "jordan@example.com",
+    "password": "your-password"
+  }'
+```
+
+```typescript TypeScript
+const res = await fetch("https://app.staffinout.com/api/v1/auth/sign-in", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    email: "jordan@example.com",
+    password: "your-password",
+  }),
+});
+
+const body = await res.json();
+
+if (!body.ok) {
+  if (body.error.code === "INVALID_CREDENTIALS") {
+    console.error("Wrong email or password.");
+  }
+  throw new Error(body.error.message);
+}
+
+console.log("Signed in:", body.data.organizationSlug);
+```
+
+</CodeGroup>
+
+### Başarı yanıtı
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "usr_01hx9z3k4m",
+    "saasRole": "user",
+    "orgRole": "owner",
+    "organizationId": "org_01hx9z3k4n",
+    "organizationSlug": "acme-corp"
+  }
+}
+```
+
+Yanıt ayrıca oturumu kuran bir `Set-Cookie` başlığı içerir:
+
+```
+Set-Cookie: staffio_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/
+```
+
+### Geçersiz kimlik bilgileri yanıtı
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "INVALID_CREDENTIALS",
+    "message": "The email address or password you entered is incorrect.",
+    "i18nKey": "errors.invalidCredentials"
+  },
+  "requestId": "req_01hx9zabc1"
+}
+```
+
+<Note>
+  Oturum açtıktan sonra, kuruluş ayrıntıları, abonelik durumu ve plan limitleri dahil tam oturum özetini almak için `GET /api/v1/auth/session` kullanın. Oturum açma yanıtı, kimlik doğrulama yanıtını hafif tutmak için kasıtlı olarak yalnızca minimum principal'ı döndürür.
+</Note>

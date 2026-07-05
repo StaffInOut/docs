@@ -1,0 +1,400 @@
+---
+title: "İzin Talepleri API'si: Çalışan İzinlerini Yönetin ve Onaylayın"
+sidebarTitle: "İzin Talepleri"
+description: "Çalışan izin taleplerini oluşturun, inceleyin, onaylayın ve reddedin. Hem yönetici odaklı uç noktaları hem de çalışan self servis gönderim ve geri çekme işlemlerini kapsar."
+---
+
+İzin Talepleri API'si, StaffInOut'ta izin yönetiminin tüm yaşam döngüsünü kapsar. Yöneticiler, çalışanlar adına izin talepleri oluşturabilir, bekleyen talepleri inceleyebilir ve onaylayabilir veya reddedebilir. Çalışanlar kendi taleplerini gönderebilir, mevcut olanların durumunu kontrol edebilir ve henüz işlem yapılmamış talepleri geri çekebilir. Hem yönetici hem de çalışan self servis yolları aynı istek ve yanıt yapılarını paylaşır — yalnızca onları kimin çağırmaya yetkili olduğu ve hangi kayıtların döndürüldüğü konusunda farklılık gösterirler. Tüm istekler geçerli bir `staffio_session` çerezi gerektirir.
+
+## Uç nokta özeti
+
+### Yönetici uç noktaları
+
+| Yöntem | Yol | Açıklama |
+|--------|------|-------------|
+| `GET` | `/api/v1/leave-requests` | Tüm izin taleplerini listele |
+| `POST` | `/api/v1/leave-requests` | Bir çalışan adına izin talebi oluştur |
+| `GET` | `/api/v1/leave-requests/:leaveRequestId` | Tek bir izin talebini al |
+| `PATCH` | `/api/v1/leave-requests/:leaveRequestId` | Bir izin talebini güncelle |
+| `POST` | `/api/v1/leave-requests/:leaveRequestId/approve` | Bir izin talebini onayla |
+| `POST` | `/api/v1/leave-requests/:leaveRequestId/reject` | Bir izin talebini reddet |
+
+### Çalışan self servis uç noktaları
+
+| Yöntem | Yol | Açıklama |
+|--------|------|-------------|
+| `GET` | `/api/v1/employee/leave-requests` | Çalışanın kendi izin taleplerini listele |
+| `POST` | `/api/v1/employee/leave-requests` | Yeni bir izin talebi gönder |
+| `GET` | `/api/v1/employee/leave-requests/:leaveRequestId` | Belirli bir izin talebini al |
+| `PATCH` | `/api/v1/employee/leave-requests/:leaveRequestId` | Bekleyen bir izin talebini güncelle |
+| `POST` | `/api/v1/employee/leave-requests/:leaveRequestId/withdraw` | Bir izin talebini geri çek |
+
+---
+
+## İzin taleplerini listele
+
+<br />
+
+**`GET /api/v1/leave-requests`** *(Yönetici)*  
+**`GET /api/v1/employee/leave-requests`** *(Çalışan)*
+
+Sayfalanmış bir izin talepleri listesi döndürür. Yönetici uç noktası tüm kuruluş genelinde talepleri döndürür; çalışan uç noktası yalnızca kimliği doğrulanmış çalışana ait talepleri döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="page" type="number">
+  Sayfa numarası (1 tabanlı). Varsayılan `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Sayfa başına kayıt. Varsayılan `20`.
+</ParamField>
+
+<ParamField query="status" type="string">
+  Talep durumuna göre filtrele: `"pending"`, `"approved"`, `"rejected"` veya `"withdrawn"`.
+</ParamField>
+
+<ParamField query="employeeId" type="string">
+  *(Yalnızca yönetici)* Belirli bir çalışan için talepleri filtrele.
+</ParamField>
+
+<ParamField query="type" type="string">
+  İzin türüne göre filtrele: `"annual"`, `"sick"`, `"unpaid"` veya `"other"`.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "lr_01def",
+      "organizationId": "org_abc123",
+      "employeeId": "emp_01hx9z",
+      "type": "annual",
+      "reason": "Family vacation",
+      "dates": ["2024-07-15", "2024-07-16", "2024-07-17"],
+      "status": "pending",
+      "createdAt": "2024-06-20T09:00:00Z",
+      "updatedAt": "2024-06-20T09:00:00Z"
+    }
+  ],
+  "meta": {
+    "total": 7,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/leave-requests?status=pending" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir izin talebi oluştur
+
+<br />
+
+**`POST /api/v1/leave-requests`** *(Yönetici)*  
+**`POST /api/v1/employee/leave-requests`** *(Çalışan)*
+
+Yeni bir izin talebi oluşturur. Yönetici uç noktasını kullanırken, talebin kimin için olduğunu `employeeId` ile belirtmelisiniz. Çalışan self servis uç noktasını kullanırken, talep otomatik olarak kimliği doğrulanmış çalışana atfedilir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### İstek gövdesi
+
+<ParamField body="employeeId" type="string" required>
+  *(Yalnızca yönetici uç noktası)* Bu talebin kime ait olduğu çalışanın kimliği.
+</ParamField>
+
+<ParamField body="type" type="string" required>
+  İstenen izin türü:
+  - `"annual"` — standart ücretli yıllık izin.
+  - `"sick"` — tıbbi veya hastalık izni.
+  - `"unpaid"` — ücretsiz devamsızlık izni.
+  - `"other"` — başka herhangi bir izin türü.
+</ParamField>
+
+<ParamField body="dates" type="string[]" required>
+  Her biri `"YYYY-MM-DD"` biçiminde, iznin kapsadığı belirli tarihlerin dizisi. Ardışık olmayan tarihlere izin verilir (ör. bir haftanın bir kısmını kapsamak için).
+</ParamField>
+
+<ParamField body="reason" type="string">
+  İzin talebi için isteğe bağlı bir neden veya açıklama.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "lr_01def",
+    "organizationId": "org_abc123",
+    "employeeId": "emp_01hx9z",
+    "type": "annual",
+    "reason": "Family vacation",
+    "dates": ["2024-07-15", "2024-07-16", "2024-07-17"],
+    "status": "pending",
+    "createdAt": "2024-06-20T09:00:00Z",
+    "updatedAt": "2024-06-20T09:00:00Z"
+  }
+}
+```
+
+```bash
+# Yöneticinin bir çalışan adına talep oluşturması
+curl -X POST "https://app.staffinout.com/api/v1/leave-requests" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "employeeId": "emp_01hx9z",
+    "type": "annual",
+    "reason": "Family vacation",
+    "dates": ["2024-07-15", "2024-07-16", "2024-07-17"]
+  }'
+```
+
+```bash
+# Çalışanın kendi talebini göndermesi
+curl -X POST "https://app.staffinout.com/api/v1/employee/leave-requests" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "sick",
+    "dates": ["2024-06-25"]
+  }'
+```
+
+---
+
+## Bir izin talebini al
+
+<br />
+
+**`GET /api/v1/leave-requests/:leaveRequestId`** *(Yönetici)*  
+**`GET /api/v1/employee/leave-requests/:leaveRequestId`** *(Çalışan)*
+
+Kimliğine göre tek bir izin talebini alır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="leaveRequestId" type="string" required>
+  İzin talebinin benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/leave-requests/lr_01def" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir izin talebini güncelle
+
+<br />
+
+**`PATCH /api/v1/leave-requests/:leaveRequestId`** *(Yönetici)*  
+**`PATCH /api/v1/employee/leave-requests/:leaveRequestId`** *(Çalışan)*
+
+Hala `"pending"` durumunda olan bir izin talebini günceller. Bir talep onaylandıktan, reddedildikten veya geri çekildikten sonra artık düzenlenemez.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="leaveRequestId" type="string" required>
+  Güncellenecek izin talebinin benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+Tüm alanlar isteğe bağlıdır. Yalnızca değiştirmek istediğiniz alanları sağlayın.
+
+<ParamField body="type" type="string">Güncellenmiş izin türü.</ParamField>
+<ParamField body="reason" type="string">Güncellenmiş neden.</ParamField>
+<ParamField body="dates" type="string[]">İzin tarihlerinin güncellenmiş dizisi (mevcut listeyi değiştirir).</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/leave-requests/lr_01def" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "dates": ["2024-07-15", "2024-07-16", "2024-07-17", "2024-07-18"],
+    "reason": "Extended family vacation"
+  }'
+```
+
+---
+
+## Bir izin talebini onayla
+
+<br />
+
+**`POST /api/v1/leave-requests/:leaveRequestId/approve`** *(Yalnızca yönetici)*
+
+Bekleyen bir izin talebini onaylar. Talep durumu `"approved"` olarak değişir ve bildirimler yapılandırılmışsa çalışan bilgilendirilir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="leaveRequestId" type="string" required>
+  Onaylanacak izin talebinin benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+<ParamField body="comment" type="string">
+  Çalışan tarafından görülebilen isteğe bağlı bir onay yorumu.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/leave-requests/lr_01def/approve" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"comment": "Approved. Enjoy your vacation!"}'
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "lr_01def",
+    "status": "approved",
+    "updatedAt": "2024-06-21T10:30:00Z"
+  }
+}
+```
+
+---
+
+## Bir izin talebini reddet
+
+<br />
+
+**`POST /api/v1/leave-requests/:leaveRequestId/reject`** *(Yalnızca yönetici)*
+
+Bekleyen bir izin talebini reddeder. Talep durumu `"rejected"` olarak değişir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="leaveRequestId" type="string" required>
+  Reddedilecek izin talebinin benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+<ParamField body="comment" type="string">
+  Çalışan tarafından görülebilen isteğe bağlı bir ret nedeni.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/leave-requests/lr_01def/reject" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"comment": "We are understaffed during this period. Please choose alternate dates."}'
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "lr_01def",
+    "status": "rejected",
+    "updatedAt": "2024-06-21T10:35:00Z"
+  }
+}
+```
+
+---
+
+## Bir izin talebini geri çek
+
+<br />
+
+**`POST /api/v1/employee/leave-requests/:leaveRequestId/withdraw`** *(Yalnızca çalışan)*
+
+Bir çalışanın kendi izin talebini iptal etmesine olanak tanır. Talebin geri çekilebilmesi için `"pending"` durumunda olması gerekir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="leaveRequestId" type="string" required>
+  Geri çekilecek izin talebinin benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/employee/leave-requests/lr_01def/withdraw" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "lr_01def",
+    "status": "withdrawn",
+    "updatedAt": "2024-06-21T11:00:00Z"
+  }
+}
+```
+
+---
+
+## İzin talebi nesne referansı
+
+<ResponseField name="id" type="string">
+  İzin talebi için benzersiz tanımlayıcı.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  Bu talebin ait olduğu kuruluş.
+</ResponseField>
+
+<ResponseField name="employeeId" type="string">
+  Talebin ait olduğu çalışanın kimliği.
+</ResponseField>
+
+<ResponseField name="type" type="string">
+  İzin türü: `"annual"`, `"sick"`, `"unpaid"` veya `"other"`.
+</ResponseField>
+
+<ResponseField name="reason" type="string">
+  Talep ile sağlanan isteğe bağlı neden veya açıklama.
+</ResponseField>
+
+<ResponseField name="dates" type="string[]">
+  Her biri `YYYY-MM-DD` biçiminde, iznin kapsadığı tarihler dizisi.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Talebin mevcut durumu: `"pending"`, `"approved"`, `"rejected"` veya `"withdrawn"`.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Talebin gönderildiği ISO 8601 zaman damgası.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  En son durum değişikliği veya düzenlemenin ISO 8601 zaman damgası.
+</ResponseField>

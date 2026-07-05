@@ -1,0 +1,124 @@
+---
+title: "StaffInOut'ta Organizasyon Ayarlarınızı Yapılandırın"
+sidebarTitle: "Organizasyon Kurulumu"
+description: "Organizasyon saat diliminizi ayarlayın, izin günü haklarını yapılandırın ve StaffInOut'u canlı takibe hazırlamak için PIN girişi ile cihaz eşleştirmeyi etkinleştirin."
+---
+
+Ekip üyelerini davet etmeden veya devam takibine başlamadan önce, organizasyon ayarlarınızı yapılandırmak için birkaç dakika ayırın. Bunları en baştan doğru ayarlamak — özellikle saat diliminizi ve izin haklarınızı — raporların, devam kayıtlarının ve izin bakiyelerinin ilk günden itibaren doğru olmasını sağlar.
+
+## Organizasyon ayarlarına erişim
+
+StaffInOut kontrol panelinize giriş yapın, üst gezinme menüsünü açın ve **Ayarlar → Organizasyon** menüsüne gidin. Buradan organizasyonunuzun profilini güncelleyebilir ve tek tek özellikleri açıp kapatabilirsiniz.
+
+## Saat diliminizi ayarlayın
+
+<Warning>
+  Saat diliminizi değiştirmek, **tüm** geçmiş devam olaylarının, vardiyaların ve raporların organizasyonunuz genelinde nasıl görüntüleneceğini etkiler. İlk kurulum sırasında doğru saat dilimini ayarlayın. Daha sonra değiştirilmesi, önceden kaydedilmiş olaylar için devam kayıtlarının ve rapor toplamlarının zaman içinde kaymış görünmesine neden olabilir.
+</Warning>
+
+StaffInOut, görüntülediği her tarih-saat için organizasyonunuzun saat dilimini referans noktası olarak kullanır — giriş ve çıkış saatleri, vardiya programları, günlük özetler ve dışa aktarılan raporlar bu ayarı yansıtır. İş gücünüzün ana lokasyonuna uyan [IANA saat dilimini](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) seçin.
+
+Çalışanlarınız birden fazla saat diliminde çalışıyorsa, merkezinizin veya iş gücünüzün çoğunluğunun bulunduğu bölgenin saat dilimini seçin. Kurulumdan sonra tek tek lokasyonlarda lokasyona özgü saat dilimi geçersiz kılmaları yapılandırılabilir.
+
+## İzin haklarını yapılandırın
+
+StaffInOut her çalışan için üç izin kategorisini izler. Her kategori için varsayılan yıllık hakkı şirketinizin izin politikasına uyacak şekilde ayarlayın. Bu değerler organizasyon genelinde geçerlidir ve daha sonra çalışan bazında geçersiz kılınabilir.
+
+| İzin türü | Ayar | Açıklama |
+|---|---|---|
+| Yıllık izin | `yearlyLeaveDays` | Çalışan başına yılda standart ücretli tatil günleri. |
+| Sağlık / hastalık izni | `medicalLeaveDays` | Çalışan başına yılda hastalık veya tıbbi izin günleri. |
+| Diğer izinler | `otherLeaveDays` | Politikanız tarafından tanımlanan ek izin kategorisi. |
+
+<Info>
+  İzin bakiyeleri, çalışanın izin yılının ilk gününden itibaren hesaplanır. Şirketinizin izin yılı takvim yılını takip etmiyorsa, ilk kurulumu tamamladıktan sonra izin politikası ayarlarınızdaki başlangıç tarihini doğrulayın.
+</Info>
+
+## Özellikleri etkinleştirin veya devre dışı bırakın
+
+### Çalışan PIN girişi
+
+`employeePinLoginEnabled` açık olduğunda, çalışanlar kullanıcı adı ve parola ile oturum açmak yerine bir kiosk ekranında sayısal bir PIN kullanarak giriş ve çıkış yapabilir. Bu, üretim alanındaki veya resepsiyondaki paylaşılan kiosk istasyonları için kullanışlıdır.
+
+Organizasyonunuz güvenlik veya uyum nedenleriyle her çalışanın kişisel kimlik bilgileriyle kimlik doğrulaması yapmasını gerektiriyorsa PIN girişini devre dışı bırakın.
+
+### Cihaz eşleştirme (kiosk modu)
+
+`devicePairingEnabled` değerini true olarak ayarlamak, yöneticilerin fiziksel bir cihazı — örneğin bir girişe monte edilmiş bir tableti — özel bir devam kiosku olarak eşleştirmesine olanak tanır. Çalışanlar giriş ve çıkış olaylarını kaydetmek için kioskla etkileşim kurar.
+
+Fiziksel kiosk istasyonları kullanmıyorsanız ve yetkisiz cihazların organizasyonunuza kaydedilmesini engellemek istiyorsanız cihaz eşleştirmeyi devre dışı bırakın.
+
+### Üye davetleri
+
+`allowUserInvites` ayarı, `member` rolüne sahip kullanıcıların yeni ekip üyelerine davet gönderip gönderemeyeceğini kontrol eder. Bu kapatıldığında, yalnızca organizasyon sahibi yeni kullanıcıları davet edebilir. İK yöneticilerinin ve diğer üyelerin kendi ekip erişimlerini yönetmesini istiyorsanız etkinleştirin.
+
+## Organizasyon profilinizi güncelleyin
+
+Aynı ayarlar sayfasından organizasyonunuzun yasal adını ve ülke kodunu da güncelleyebilirsiniz. `legalName` alanı, oluşturulan belgelerde ve dışa aktarımlarda kullanılır. `countryCode`, StaffInOut'un tarihler, sayılar ve resmi tatil takvimleri için bölgeye özgü biçimlendirmeyi uygulamasına yardımcı olur.
+
+## Ayarlar referansı
+
+| Ayar | Tür | Açıklama |
+|---|---|---|
+| `timezone` | string | IANA saat dilimi (örneğin `Europe/Istanbul`) |
+| `allowUserInvites` | boolean | Üyelerin diğer kullanıcıları davet etmesine izin ver |
+| `devicePairingEnabled` | boolean | Kiosk ekranlarının eşleştirilmesine izin ver |
+| `employeePinLoginEnabled` | boolean | Çalışanların PIN ile giriş yapmasına izin ver |
+| `yearlyLeaveDays` | number | Çalışan başına yıllık izin günleri |
+| `medicalLeaveDays` | number | Yıllık hastalık/sağlık izin günleri |
+| `otherLeaveDays` | number | Yıllık diğer izin türü günleri |
+
+## API üzerinden ayarları güncelleyin
+
+Tek bir `PATCH` isteğinde herhangi bir ayar kombinasyonunu güncelleyebilirsiniz. Yalnızca değiştirmek istediğiniz alanları dahil edin — atlanan alanlar mevcut değerlerini korur.
+
+```bash
+curl -X PATCH https://app.staffinout.com/api/v1/org/settings \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -d '{
+    "timezone": "Europe/Istanbul",
+    "yearlyLeaveDays": 14,
+    "medicalLeaveDays": 10,
+    "otherLeaveDays": 5,
+    "employeePinLoginEnabled": true,
+    "devicePairingEnabled": true,
+    "allowUserInvites": false
+  }'
+```
+
+Yalnızca görünen ad, yasal ad veya ülke kodu gibi organizasyon profil alanlarınızı güncellemek için organizasyon profili uç noktasını kullanın:
+
+```bash
+curl -X PATCH https://app.staffinout.com/api/v1/org \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -d '{
+    "displayName": "Acme Corp",
+    "legalName": "Acme Corporation Ltd.",
+    "countryCode": "US"
+  }'
+```
+
+## Önerilen ilk kurulum kontrol listesi
+
+<Steps>
+  <Step title="Saat diliminizi ayarlayın">
+    **Ayarlar → Organizasyon** menüsüne gidin ve organizasyonunuz için doğru IANA saat dilimini seçin. Başka değişiklik yapmadan önce kaydedin.
+  </Step>
+  <Step title="İzin haklarını ayarlayın">
+    Organizasyonunuzun varsayılan yıllık izin, sağlık izni ve diğer izin gün sayılarını girin.
+  </Step>
+  <Step title="Özellik anahtarlarını yapılandırın">
+    Operasyonel ihtiyaçlarınıza göre PIN girişini, cihaz eşleştirmeyi ve üye davetlerini etkinleştirin veya devre dışı bırakın.
+  </Step>
+  <Step title="Yasal ad ve ülke kodu ekleyin">
+    Organizasyonunuzun yasal adını doldurun ve doğru belge oluşturma ve bölgesel biçimlendirme için ülke kodunuzu seçin.
+  </Step>
+</Steps>
+
+## Sonraki adımlar
+
+Organizasyonunuz yapılandırıldığında, ekibinizi ekleyerek başlamaya hazırsınız.
+
+- [Ekip üyelerini davet edin](/tr/getting-started/inviting-team-members) — organizasyonunuza İK yöneticileri ve adminler ekleyin

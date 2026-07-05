@@ -1,0 +1,148 @@
+---
+title: "StaffInOut Operatörleri için GDPR Uyum Kılavuzu (Taslak)"
+sidebarTitle: "GDPR"
+description: "Yasal dayanakları, veri sahibi haklarını, DPA gerekliliklerini ve sınır ötesi aktarım güvencelerini kapsayan StaffInOut için GDPR uyum genel bakışı taslağı."
+---
+
+Genel Veri Koruma Yönetmeliği (GDPR), Avrupa Birliği ve Avrupa Ekonomik Alanı'nın (AEA) birincil veri koruma yasasıdır. Organizasyonunuz AB/AEA'da yerleşikse veya StaffInOut'u AB/AEA'da bulunan bireylerin kişisel verilerini işlemek için kullanıyorsanız, GDPR geçerlidir. Bu sayfa, StaffInOut'un GDPR uyumunu desteklemek üzere nasıl tasarlandığını ve veri sorumlusu olarak yükümlülüklerinizin neler olduğunu özetler.
+
+<Warning>
+Bu sayfa yalnızca bilgilendirme ve dokümantasyon amaçlı hazırlanmış bir taslaktır. Hukuki tavsiye niteliği taşımaz ve yayımlanmadan veya kullanılmadan önce nitelikli hukuk müşavirliği tarafından incelenmelidir.
+</Warning>
+
+<Note>
+  StaffInOut, organizasyonunuz adına işlenen çalışan ve ziyaretçi verileri için bir **veri işleyen** olarak hareket eder. Organizasyonunuz **veri sorumlusudur**. Bu ayrım, GDPR sorumluluklarının doğru atanması açısından kritiktir. Tam veri sorumlusu–veri işleyen analizi için [Veri İşleme Genel Bakışı](/tr/legal/data-processing) sayfasına bakın.
+</Note>
+
+---
+
+## 1. GDPR Uygulanabilirliği
+
+GDPR aşağıdaki senaryolarda StaffInOut'a uygulanır:
+
+| Senaryo | GDPR Uygulanır mı? |
+|---------|:---:|
+| Organizasyonunuz AB/AEA'da yerleşiktir | ✅ Evet |
+| AB/AEA'da bulunan çalışanların katılım verilerini işliyorsunuz | ✅ Evet |
+| StaffInOut'u yalnızca tamamen AB/AEA dışındaki işlemler için kullanıyorsunuz | ⚠️ Hukuk müşavirinize danışın |
+
+StaffInOut operatörü AB'de yerleşik olmasa bile, GDPR Madde 3(2), AB'de bulunan bireylerin kişisel verilerinin işlendiği durumlarda geçerli olabilir. **[GEREKLİ GİRDİ: İşletici tüzel kişiliğin yargı yetkisini ve GDPR'nin doğrudan mı yoksa eşdeğer yeterlilik yükümlülükleri aracılığıyla mı uygulandığını doğrulayın.]**
+
+---
+
+## 2. İşleme için Yasal Dayanaklar
+
+GDPR, her işleme faaliyetinin altı yasal dayanaktan birine dayanmasını gerektirir (Madde 6). Aşağıdakiler tipik StaffInOut kullanım senaryolarına uygulanır:
+
+| İşleme Faaliyeti | Önerilen Yasal Dayanak | Notlar |
+|------------------|------------------------|--------|
+| Çalışan katılım kaydı | **Meşru menfaatler** (Madde 6(1)(f)) veya **Sözleşme ifası** (Madde 6(1)(b)) | İş sözleşmesinin ifası; operatörler seçilen belirli dayanağı belgelemelidir |
+| İzin talebi yönetimi | **Yasal yükümlülük** (Madde 6(1)(c)) ve/veya **Sözleşme ifası** (Madde 6(1)(b)) | Birçok yargı yetkisi işverenlerin izin kayıtlarını tutmasını gerektirir |
+| Ziyaretçi günlüğü yönetimi | **Meşru menfaatler** (Madde 6(1)(f)) | Saha güvenliği; bir Meşru Menfaat Değerlendirmesi (LIA) önerilir |
+| Kullanıcı hesap yönetimi | **Sözleşme ifası** (Madde 6(1)(b)) | Platform hizmetini sağlamak için gereklidir |
+| Coğrafi sınır / GPS doğrulaması | **Meşru menfaatler** (Madde 6(1)(f)) | Belgelendirilmiş bir LIA gerektirir; daha az müdahaleci alternatifleri değerlendirin |
+| E-posta bildirimleri | **Sözleşme ifası** / **Rıza** (Madde 6(1)(a)) | Zorunlu olmayan bildirimler için rıza daha güvenli bir dayanaktır |
+
+<Note>
+  Coğrafi sınır doğrulaması sırasında gönderilen GPS koordinatları yalnızca girişin yapılandırılan yarıçap içinde olup olmadığını doğrulamak için kullanılır ve kalıcı bir GPS konum izlemesi olarak saklanmaz.
+</Note>
+
+---
+
+## 3. Özel Nitelikli Veriler
+
+GDPR Madde 9, **özel nitelikli veriler** (sağlık, biyometrik, ırksal/etnik köken vb.) üzerinde daha katı kurallar getirmektedir.
+
+- **Biyometrik veri**: StaffInOut biyometrik veri işlemez. Katılım; PIN, QR kodu veya GPS coğrafi sınır yoluyla kaydedilir — bunların hiçbiri GDPR kapsamında biyometrik tanımlayıcı değildir.
+- **Sağlık verileri**: Hastalık izni talepleri, tesadüfen sağlıkla ilgili bilgiler içerebilir. Organizasyonlar, hastalık izni gerekçelerini kaydetmeden önce uygun bir Madde 9(2) dayanağına (örn. Madde 9(2)(b) — iş hukuku yükümlülükleri) sahip olduklarından emin olmalıdır.
+
+---
+
+## 4. Veri Sahibi Hakları
+
+GDPR bireylere aşağıdaki hakları tanır. Çalışan verileri için veri sorumlusu olarak organizasyonunuz bu taleplere yanıt vermekten öncelikli olarak sorumludur. StaffInOut teknik olarak mümkün olan yerlerde yardımcı olacaktır.
+
+| Hak | Madde | StaffInOut Desteği |
+|-----|-------|-------------------|
+| Erişim hakkı | Madde 15 | Veri panelden dışa aktarılabilir |
+| Düzeltme hakkı | Madde 16 | Çalışan kayıtları org sahipleri/üyeleri tarafından düzenlenebilir |
+| Silme hakkı | Madde 17 | Çalışan devre dışı bırakma; tam hesap silme için bizimle iletişime geçin |
+| Kısıtlama hakkı | Madde 18 | **[GEREKLİ GİRDİ: privacy@yourdomain.com]** adresinden iletişime geçin |
+| Veri taşınabilirliği hakkı | Madde 20 | Panelden XLSX veya PDF'ye dışa aktarım |
+| İtiraz hakkı | Madde 21 | **[GEREKLİ GİRDİ: privacy@yourdomain.com]** adresinden iletişime geçin |
+
+Tam talep prosedürü için [Veri Sahibi Hakları](/tr/legal/data-subject-rights) sayfasına bakın.
+
+---
+
+## 5. Veri İşleme Sözleşmesi (DPA)
+
+GDPR Madde 28, bir veri sorumlusu bir veri işleyen kullandığında, tarafların **yazılı bir sözleşme** (Veri İşleme Sözleşmesi) yapmasını gerektirir. GDPR'ye tabi organizasyonların StaffInOut ile bir DPA'sı **bulunmalıdır**.
+
+[Kullanım Koşullarını](/tr/legal/terms-of-use) kabul ederek, bunlara dahil edilen standart DPA'ya girmiş olursunuz. Bağımsız bir DPA belgesi talep üzerine **[GEREKLİ GİRDİ: privacy@yourdomain.com]** adresinden temin edilebilir.
+
+DPA şunları kapsar:
+- İşlemenin konusu, süresi ve niteliği
+- Kişisel veri kategorileri ve veri sahipleri
+- Veri işleyen yükümlülükleri (gizlilik, güvenlik, alt işleyenler, silme)
+- Veri sahibi hakları ve düzenleyici işbirliği konusunda yardım
+
+---
+
+## 6. Sınır Ötesi Veri Aktarımları
+
+Kişisel verilerin AB/AEA dışına aktarılması, GDPR Bölüm V'te listelenen aktarım mekanizmalarından birini gerektirir.
+
+**[GEREKLİ GİRDİ: Bu bölümü kullanılan belirli aktarım mekanizmalarıyla doldurun. Örnekler:**
+
+**- Resend'in ABD'de veri işlemesi durumunda: "Resend'e aktarımlar, AB-ABD Veri Gizliliği Çerçevesi yeterlilik kararı / Komisyon Kararı 2021/914 kapsamında yapılan Standart Sözleşme Hükümleri (SCC'ler) ile korunmaktadır."**
+
+**- Tüm işleme AB/AEA içinde gerçekleşiyorsa: "Tüm kişisel veriler AB/AEA içinde işlenmektedir. Uluslararası aktarım gerçekleşmemektedir."**
+
+**- AB/AEA dışında faaliyet gösteren diğer alt işleyenleri ve uygulanan aktarım mekanizmasını listeleyin.]**
+
+---
+
+## 7. Veri İhlali Bildirimi
+
+GDPR Madde 33, bir kişisel veri ihlalinin bireylerin hak ve özgürlüklerine risk oluşturması muhtemel olduğunda, ihlalden haberdar olunmasından itibaren **72 saat** içinde yetkili denetim otoritesine bildirim yapılmasını gerektirir.
+
+Madde 34 ayrıca, ihlalin hak ve özgürlükler için **yüksek risk** oluşturması muhtemel olduğunda etkilenen veri sahiplerinin bildirilmesini gerektirir.
+
+StaffInOut, verilerini etkileyen bir ihlali keşfettiğinde etkilenen organizasyonları gereksiz gecikme olmadan bilgilendirecek ve organizasyonun kendi bildirim yükümlülüklerini karşılaması için yeterli bilgi sağlayacaktır. Tam prosedür için [Olay Müdahalesi](/tr/legal/incident-response) sayfasına bakın.
+
+**[GEREKLİ GİRDİ: Organizasyonunuzun yargı yetkisiyle ilgili AB denetim otoritesini belirleyin (örn. Danimarka için Datatilsynet, Fransa için CNIL, Almanya için BfDI).]**
+
+---
+
+## 8. Veri Koruma Görevlisi (DPO)
+
+StaffInOut'un mu yoksa organizasyonunuzun mu bir Veri Koruma Görevlisi ataması gerektiği, işlemenin niteliğine ve ölçeğine bağlıdır (GDPR Madde 37).
+
+**StaffInOut DPO (uygulanabilirse):** [GEREKLİ GİRDİ: DPO adı ve iletişim e-postası veya "StaffInOut, [neden] gerekçesiyle bir DPO atamamıştır" belirtin]
+
+**Organizasyonunuzun DPO'su:** Organizasyonunuz, DPO atamasının gerekli olup olmadığını belirlemek için kendi değerlendirmesini yapmalıdır.
+
+---
+
+## 9. İşleme Faaliyetleri Kayıtları (ROPA)
+
+GDPR Madde 30, 250+ çalışanı olan veri sorumluları ve veri işleyenlerinden (ve diğer koşullarda) işleme faaliyet kayıtlarını tutmalarını gerektirir.
+
+Bir veri işleyen olarak StaffInOut, müşteriler adına yapılan işlemeyi kapsayan kendi ROPA'sını tutar. Organizasyonlar, genel İK veri işleme envanterlerinin bir parçası olarak StaffInOut kullanımlarını belgeleyen kendi ROPA girişlerini tutmalıdır.
+
+**[GEREKLİ GİRDİ: StaffInOut'un ROPA'sının talep üzerine müşterilere sunulup sunulmayacağını ve talep etme sürecini onaylayın.]**
+
+---
+
+## 10. Tasarımdan ve Varsayılan Olarak Gizlilik
+
+StaffInOut gizliliği koruyan varsayılan değerler uygular:
+
+| İlke | Uygulama |
+|------|----------|
+| Veri minimizasyonu | Coğrafi sınır isteğe bağlıdır; GPS koordinatları yalnızca doğrulama için kullanılır, konum izi olarak saklanmaz |
+| Amaç sınırlaması | Katılım verileri hizmet dışında hiçbir amaç için kullanılmaz |
+| Depolama sınırlaması | Yapılandırılabilir saklama süreleri; saklama süresi sonrasında veriler silinir |
+| Güvenlik | Sunucu tarafı oturumlar, bcryptjs hashleme, yalnızca HTTPS çerezleri, hız sınırlama, girdi doğrulama |
+| Biyometri yok | Biyometrik veri toplanmaz veya gerektirilmez |

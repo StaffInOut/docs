@@ -1,0 +1,128 @@
+---
+title: "StaffInOut SSS: Devam, Cihazlar ve Fatura Yardımı"
+sidebarTitle: "SSS"
+description: "StaffInOut hakkında en sık sorulan soruların yanıtları: devam yöntemleri, cihaz eşleştirme, dil seçenekleri, rapor dışa aktarımları ve faturalandırma."
+---
+
+StaffInOut hakkında en sık sorulan soruların yanıtlarını aşağıda bulabilirsiniz. Aradığınızı burada bulamazsanız, uygulama içinden destek ekibiyle iletişime geçin veya bu dokümantasyonun ilgili bölümüne başvurun.
+
+<AccordionGroup>
+
+  <Accordion title="StaffInOut parmak izi veya yüz tanıma gerektiriyor mu?">
+    Hayır. StaffInOut herhangi bir biyometrik veri toplamaz, saklamaz veya işlemez — parmak izi yok, yüz taraması yok ve iris tanıma yok. Tüm devam doğrulaması, biyometrik olmayan üç yöntemden birine dayanır:
+
+    - **QR kod tarama** (Dinamik veya Statik QR)
+    - Paylaşılan bir kioskta **PIN girişi**
+    - Bir kimlik bilgileri formu aracılığıyla **kullanıcı adı ve parola**
+
+    Bu tasarım, organizasyonunuzun GDPR ve KVKK gibi veri koruma yönetmelikleriyle uyumlu kalmasını sağlar; her ikisi de biyometrik verileri açık rıza ve daha katı güvenceler gerektiren özel bir kategori olarak ele alır.
+
+    <Note>
+      Giriş yöntemlerinin tam karşılaştırması için [Temel Kavramlar — Giriş Stratejisi](/tr/key-concepts) bölümüne bakın.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Bir kullanıcı hesabı birden fazla organizasyonu yönetebilir mi?">
+    Evet. Tek bir StaffInOut hesabı birden fazla organizasyonun üyesi olabilir ve oturumu kapatmadan bunlar arasında geçiş yapabilir. Her organizasyonun kendi izole verileri, çalışanları ve ayarları vardır — bir organizasyondaki eylemlerinizin diğerine hiçbir etkisi olmaz.
+
+    Aktif organizasyonunuzu değiştirmek için uygulamada **Ayarlar → Organizasyon Değiştir** menüsüne gidin veya hedef `organizationId` ile `POST /api/v1/org/switch` API uç noktasını çağırın. Oturumunuz hemen güncellenir ve sonraki tüm istekler yeni aktif organizasyona uygulanır.
+
+    <Tip>
+      Birkaç müşteriyi yöneten grup şirketi yöneticileri ve danışmanlar, tek bir kimlik bilgisi seti altında erişimi birleştirmek için bu özelliği özellikle yararlı bulur.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="StaffInOut hangi dilleri destekliyor?">
+    StaffInOut tamamen üç dile çevrilmiştir:
+
+    | Dil | Yerel Kodu |
+    |---|---|
+    | Türkçe | `tr` (varsayılan) |
+    | İngilizce | `en` |
+    | Almanca | `de` |
+
+    Arayüz dilinizi istediğiniz zaman **Profil → Dil Tercihi** menüsünden değiştirebilirsiniz. Değişiklik, sayfa yeniden yüklenmeden hemen etkinleşir. Dil kullanıcı başına ayarlanır, böylece ekibinizin farklı üyeleri aynı organizasyonda tercih ettikleri dili kullanabilir.
+  </Accordion>
+
+  <Accordion title="Çalışanlar nasıl giriş yapar?">
+    Bir çalışan için kullanılabilir giriş yöntemi, giriş yaptığı lokasyon grubu için hangi **giriş stratejilerinin** yapılandırıldığına bağlıdır. Dört seçenek vardır:
+
+    1. **Dinamik QR** — Çalışan mobil kamerasını (veya StaffInOut çalışan uygulamasını) açar ve lokasyonda veya eşleştirilmiş bir kiosk cihazında görüntülenen dönen bir QR kodunu tarar. Kod düzenli aralıklarla yenilenir, böylece ekran görüntüleri yeniden kullanılamaz.
+    2. **Statik QR** — Çalışan sabit bir QR kodunu tarar, örneğin girişte asılı basılı bir poster.
+    3. **PIN** — Çalışan kişisel PIN'ini paylaşılan bir kiosk tuş takımına yazar. Mobil cihaza gerek yoktur.
+    4. **Kimlik Bilgileri Formu** — Çalışan kullanıcı adını ve parolasını bir giriş formuna girer; uzaktan veya tarayıcı tabanlı girişler için uygundur.
+
+    Bir lokasyon grubu aynı anda birden fazla stratejiyi etkinleştirebilir ve çalışanlara en uygun yöntemi kullanma esnekliği sağlar.
+  </Accordion>
+
+  <Accordion title="StaffInOut'u tablet veya özel bir ekrandan kullanabilir miyim?">
+    Evet. StaffInOut, tarayıcı destekli herhangi bir tableti, monitörü veya bilgisayarı özel bir devam kiosku'na dönüştüren **Cihaz Eşleştirme** özelliğini destekler. Süreç şu şekilde işler:
+
+    1. Admin panelinde **Devam → Cihazlar** menüsüne gidin ve belirli bir lokasyon için bir eşleştirme QR kodu oluşturun.
+    2. Tabletinizde veya ekranınızda bir tarayıcı açın ve ekranda gösterilen kiosk URL'sini ziyaret edin.
+    3. Eşleştirme QR kodunu cihazın kamerasıyla tarayın. Cihaz artık eşleştirildi ve kiosk moduna girer.
+
+    Eşleştirildikten sonra, cihaz yapılandırılan giriş arayüzünü — dönen bir QR kodu, PIN tuş takımı veya giriş formunu — bir admin oturumunun aktif kalmasına gerek kalmadan sürekli görüntüler. Düşük maliyetli Android tabletler dahil, tarayıcı destekli herhangi bir cihaz çalışır.
+  </Accordion>
+
+  <Accordion title="Hangi rapor formatlarını dışa aktarabilirim?">
+    StaffInOut, raporları iki formatta dışa aktarmayı destekler:
+
+    - **XLSX** — Daha fazla analiz, filtreleme veya bordro sistemleriyle entegrasyon için ideal bir Microsoft Excel elektronik tablosu.
+    - **PDF** — Yazdırma, arşivleme veya paydaşlarla paylaşma için uygun biçimlendirilmiş bir belge.
+
+    Şu rapor türleri dışa aktarımı destekler: puantajlar, aktivite kayıtları, rota uyum turları ve izin özetleri. Tercih ettiğiniz formatı indirmek için herhangi bir rapor görünümünün sağ üst köşesindeki **Dışa Aktar** düğmesini arayın.
+  </Accordion>
+
+  <Accordion title="Coğrafi sınırlama nasıl çalışır?">
+    StaffInOut'taki her lokasyon bir dizi **GPS koordinatı** (enlem ve boylam) ve **metre cinsinden bir yarıçap** ile yapılandırılabilir. Bir lokasyon için coğrafi sınırlama etkinleştirildiğinde, platform giriş anında çalışanın cihaz konumunu kontrol eder.
+
+    Çalışanın koordinatları tanımlanan yarıçapın **dışına** düşerse, giriş denemesi `OUT_OF_GEOFENCE` hatasıyla reddedilir ve hiçbir erişim olayı kaydedilmez. Yarıçap içindeyseler, giriş normal şekilde ilerler.
+
+    <Info>
+      Coğrafi sınırlama, çalışanın cihazındaki tarayıcıya veya uygulamaya verilen konum izinlerine dayanır. Çalışan konum izinlerini reddetmişse, coğrafi sınırlamanın gerekli olduğu lokasyonlarda da giriş reddedilecektir.
+    </Info>
+
+    Coğrafi sınırlamayı yapılandırmak için **Devam → Lokasyonlar** menüsünde bir lokasyon açın, **Coğrafi Sınır** anahtarını etkinleştirin ve koordinatlar ile yarıçapı girin. Koordinatları görsel olarak ayarlamak için gömülü harita seçicisini kullanabilirsiniz.
+  </Accordion>
+
+  <Accordion title="Çalışanlar kendi programlarını ve izin durumlarını görebilir mi?">
+    Evet. Her çalışanın, admin panelinden ayrı bir oturum açan özel bir **Çalışan Portalı**'na erişimi vardır. Burada şunları yapabilirler:
+
+    - **Atanan vardiyalarını** ve çalışma saatleri programını görüntüleme
+    - **Atanan rotalarını** ve yaklaşan lokasyon ziyaretlerini kontrol etme
+    - Her izin türü için **izin bakiyelerini** görme
+    - Yeni **izin talepleri** gönderme ve bunların beklemede, onaylı veya reddedilmiş olup olmadığını takip etme
+    - Kişisel **devam geçmişlerini** ve giriş/çıkış saatlerini inceleme
+
+    Çalışanlar yalnızca kendi verilerini görür. Diğer çalışanların kayıtlarını göremez, lokasyonları yapılandıramaz veya herhangi bir yönetim ayarına erişemezler.
+  </Accordion>
+
+  <Accordion title="Rota nedir ve Vardiyadan nasıl farklıdır?">
+    Bir **Vardiya** ve bir **Rota** bir çalışanın işinin farklı boyutlarını izler ve birbirinden bağımsızdır:
+
+    | | Vardiya | Rota |
+    |---|---|---|
+    | **İzler** | Bir çalışanın *ne zaman* çalıştığını | Bir çalışanın *nereye* gittiğini |
+    | **Yapı** | Başlangıç saati, bitiş saati, haftanın günleri | Beklenen varış saatleriyle sıralı lokasyon listesi |
+    | **Çıktı** | Puantaj girişleri, mesai, eksik saatler | Puanlı rota uyum turu |
+    | **Tipik kullanım** | Ofis çalışanları, sabit programlı roller | Güvenlik görevlileri, müfettişler, saha teknisyenleri |
+
+    Bir çalışana aynı anda hem bir vardiya hem de bir rota atanabilir. Vardiyaları bordro puantajlarını yönetirken rotaları lokasyon uyum puanlarını yönetir. İki rapor birbirinden bağımsız olarak oluşturulur.
+  </Accordion>
+
+  <Accordion title="Abonelik faturalandırması nasıl yönetilir?">
+    StaffInOut'ta abonelik yönetimi bir talep-ve-inceleme süreciyle çalışır:
+
+    1. Admin panelinden **Ayarlar → Abonelik** menüsüne gidin ve ihtiyacınız olan planı veya sınırları belirterek bir abonelik talebi gönderin.
+    2. StaffInOut ekibi talebinizi inceler ve organizasyonunuz için uygun planı etkinleştirir.
+    3. Etkinleştirildikten sonra, abonelik ayrıntılarınız — kullanıcı, çalışan ve lokasyon sınırları dahil — Abonelik ayarları sayfasında görüntülenir.
+
+    Organizasyonunuz mevcut planınızın sınırlarını aşarsa, yeni çalışanlar veya lokasyonlar eklemeden önce bir yükseltme talebi gönderin. Plan sınırlarını aşma girişimleri, abonelik güncellenene kadar bir hatayla sonuçlanacaktır.
+
+    <Warning>
+      Abonelik değişiklikleri otomatik değildir. StaffInOut ekibinin talebinizi incelemesi ve etkinleştirmesi için zaman tanıyın. Acil değişiklikler için uygulama içi sohbet aracılığıyla doğrudan destekle iletişime geçin.
+    </Warning>
+  </Accordion>
+
+</AccordionGroup>

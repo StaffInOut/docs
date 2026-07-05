@@ -1,0 +1,70 @@
+---
+title: "StaffInOut: Biyometri Kullanmadan Devam Takibi"
+sidebarTitle: "Tanıtım"
+description: "StaffInOut, birden fazla lokasyon ve organizasyon genelinde QR, PIN ve form tabanlı girişleri destekleyen bir iş gücü devam takip platformudur."
+---
+
+StaffInOut, parmak izi, yüz taraması veya başka herhangi bir biyometrik veri toplamadan doğru ve güvenilir giriş takibine ihtiyaç duyan organizasyonlar için oluşturulmuş bulut tabanlı bir iş gücü devam takip platformudur. Çalışanlar, tanımlanmış lokasyonlarda — paylaşılan bir ofis tabletinden herhangi bir cihazdaki tarayıcıya kadar — QR kodları, PIN'ler veya basit bir kimlik bilgileri formu kullanarak giriş yapar. İK yöneticileri, sahada kimin olduğuna dair gerçek zamanlı bir görünüm elde ederken, güçlü raporlar devamdaki, mesaideki, izin kullanımındaki ve rota uyumundaki eğilimleri ortaya çıkarır.
+
+<Note>
+  StaffInOut asla biyometrik veri toplamaz veya işlemez. Tüm devam doğrulaması QR kodları, PIN'ler ve kullanıcı adı/parola kimlik bilgilerine dayanır — bu, organizasyonunuzu uyumlu tutar ve çalışanlarınızın kişisel verilerini korur.
+</Note>
+
+## StaffInOut Ne Yapar
+
+StaffInOut, iş gücü devam yönetiminin her katmanını tek bir bağlantılı platformda bir araya getirir. Aşağıdaki tablo, organizasyonunuzun kullanabileceği temel yetenekleri özetlemektedir.
+
+| Yetenek | Açıklama |
+|---|---|
+| **QR Girişi** | Çalışanlar, bir lokasyonda veya kiosk cihazında görüntülenen Dinamik veya Statik QR kodunu tarar. |
+| **PIN Girişi** | Çalışanlar, tam bir oturum açmaya gerek kalmadan paylaşılan bir kioskta kişisel PIN'lerini girer. |
+| **Kimlik Bilgileri Formu** | Çalışanlar kullanıcı adları ve parolalarıyla oturum açar; personelsiz veya uzak lokasyonlar için uygundur. |
+| **Coğrafi Sınırlı Lokasyonlar** | Her lokasyon GPS koordinatlarına ve bir yarıçapa sahip olabilir. Coğrafi sınırın dışından yapılan girişler otomatik olarak reddedilir. |
+| **Cihaz Kioskları** | Tarayıcı destekli herhangi bir tableti veya ekranı, QR kodlarını veya giriş formlarını gösteren özel bir kiosk olarak eşleştirin. |
+| **Vardiya Yönetimi** | Başlangıç ve bitiş saatlerine sahip haftalık vardiya programları tanımlayın ve çalışanları tek tek veya toplu olarak atayın. |
+| **Rota Uyumu** | Çalışanların ziyaret etmesi gereken sıralı lokasyon dizileri oluşturun. Her tur doğruluk açısından puanlanır. |
+| **İzin Yönetimi** | Çalışanlar izin talepleri gönderir; yöneticiler onaylar veya reddeder. İzin günleri puantajlara otomatik olarak yansıtılır. |
+| **Raporlama ve Dışa Aktarım** | Puantajlar, aktivite kayıtları ve uyum raporları oluşturun. XLSX veya PDF olarak dışa aktarın. |
+| **AI Rehber Asistanı** | Uygulama içi bir AI asistanı, platformla ilgili soruları yanıtlar ve kurulum görevlerinde size gerçek zamanlı olarak rehberlik eder. |
+
+## StaffInOut Kimler İçin
+
+StaffInOut, her biri kendi portalına ve araç setine sahip üç farklı kitle için tasarlanmıştır.
+
+<CardGroup cols={3}>
+  <Card title="İK Yöneticileri ve Adminler" icon="user-tie" href="/tr/getting-started/registration">
+    Organizasyonunuzu yapılandırın, lokasyonlar ve lokasyon grupları oluşturun, çalışanları yönetin, devam kayıtlarını inceleyin, izin taleplerini onaylayın ve raporları dışa aktarın. Her ayar üzerinde tam kontrole sahipsiniz.
+  </Card>
+  <Card title="Çalışanlar" icon="id-badge" href="/tr/workforce/employees">
+    Atanan vardiyanızı görüntüleyin, izin bakiyenizi kontrol edin, izin talepleri gönderin ve kişisel devam geçmişinizi inceleyin — hepsi admin erişimine gerek kalmadan özel bir çalışan portalından.
+  </Card>
+  <Card title="Geliştiriciler ve Entegratörler" icon="code" href="/tr/api/overview">
+    Çalışan tanımlamayı otomatikleştirmek, devam olaylarını kendi sistemlerinize çekmek, girişleri programatik olarak tetiklemek ve StaffInOut'u mevcut İK veya ERP yazılımınızla entegre etmek için REST API'yi kullanın.
+  </Card>
+</CardGroup>
+
+## Çoklu Organizasyon Desteği
+
+Tek bir StaffInOut kullanıcı hesabı birden fazla organizasyona ait olabilir ve bunlar arasında geçiş yapabilir. Bu, bir yöneticinin birkaç ayrı kuruluşu denetlediği danışmanlar, grup şirketleri veya franchise'lar için idealdir. Her organizasyonun kendine ait benzersiz bir slug'ı, saat dilimi, çalışan listesi ve abonelik planı vardır. Organizasyonlar arasında geçiş, üst gezinme çubuğunda tek bir tıklamayla yapılır.
+
+<Tip>
+  Birden fazla organizasyon yönetiyorsanız, aktif oturumunuzu istediğiniz zaman **Ayarlar → Organizasyon Değiştir** menüsünden veya hedef `organizationId` ile `POST /api/v1/org/switch` API uç noktasını kullanarak değiştirebilirsiniz.
+</Tip>
+
+## Çoklu Dil Desteği
+
+StaffInOut tamamen üç dile çevrilmiştir. Arayüz dili kullanıcı profil ayarlarında belirlenir ve sayfa yeniden yüklenmeden hemen etkinleşir.
+
+| Dil | Yerel Kodu |
+|---|---|
+| Türkçe | `tr` (varsayılan) |
+| İngilizce | `en` |
+| Almanca | `de` |
+
+## AI Destekli Uygulama İçi Rehber
+
+StaffInOut, platformla ilgili soruları yanıtlayan ve çalışırken kurulum adımlarında size rehberlik eden yerleşik bir AI asistanı içerir. "Yeni bir lokasyonu nasıl eklerim?" gibi sorulardan "Rota uyumu ne anlama gelir?" gibi sorulara kadar her şeyi sorabilirsiniz — asistan bu dokümantasyondan alınan bağlama duyarlı rehberlikle yanıt verecektir. Uygulamanın sağ alt köşesindeki **Rehber** düğmesini arayın.
+
+<Info>
+  AI rehber asistanı, abonelik planına bakılmaksızın tüm kullanıcılara açıktır. Organizasyonunuzun özel devam verilerine erişimi yoktur — yalnızca platform özellikleri ve yapılandırma hakkındaki soruları yanıtlar.
+</Info>

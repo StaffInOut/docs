@@ -1,0 +1,251 @@
+---
+title: "Cihazlar API'si: Eşleştirilmiş Kiosk Ekranlarını ve Tabletlerini Yönetin"
+sidebarTitle: "Cihazlar"
+description: "Kuruluşunuza kayıtlı kiosk cihazlarını listeleyin, inceleyin ve eşleştirmelerini kaldırın. Yönetici panosundan alınan kısa ömürlü bir belirteci kullanarak cihaz eşleştirmesini sonlandırın."
+---
+
+Cihazlar API'si, StaffInOut kuruluşunuza eşleştirilmiş kiosk tabletlerini ve özel ekranları yönetmenizi sağlar. Bir cihazı eşleştirmek, onu belirli bir konumla ilişkilendirir ve giriş arayüzünü görüntülemek ve erişim olaylarını kaydetmek için gerekli izinleri verir. Eşleştirilmiş tüm cihazları listeleyebilir, bir cihazın mevcut durumunu inceleyebilir, bir eşleştirme belirteci kullanarak yeni bir cihazın eşleştirmesini sonlandırabilir ve artık hizmette olmayan cihazların eşleştirmesini kaldırabilirsiniz. Tüm istekler geçerli bir `staffio_session` çerezi gerektirir.
+
+## Uç nokta özeti
+
+| Yöntem | Yol | Açıklama |
+|--------|------|-------------|
+| `GET` | `/api/v1/devices` | Tüm eşleştirilmiş cihazları listele |
+| `GET` | `/api/v1/devices/:deviceId` | Tek bir cihazı al |
+| `DELETE` | `/api/v1/devices/:deviceId/pairing` | Bir cihazın eşleştirmesini kaldır |
+| `POST` | `/api/v1/devices/pairing/finalize` | Cihaz eşleştirmesini sonlandır |
+
+---
+
+## Cihazları listele
+
+<br />
+
+**`GET /api/v1/devices`**
+
+Kuruluşunuza şu anda eşleştirilmiş tüm cihazların sayfalanmış bir listesini döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="page" type="number">
+  Sayfa numarası (1 tabanlı). Varsayılan `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Sayfa başına kayıt. Varsayılan `20`.
+</ParamField>
+
+<ParamField query="locationId" type="string">
+  Belirli bir konuma atanan cihazları filtrele.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "dev_01uvw",
+      "organizationId": "org_abc123",
+      "locationId": "loc_01abc",
+      "locationName": "Head Office - Main Entrance",
+      "displayName": "Lobby Kiosk",
+      "platform": "android",
+      "appVersion": "3.2.1",
+      "lastSeenAt": "2024-06-01T08:45:00Z",
+      "pairedAt": "2024-01-20T14:00:00Z",
+      "isPaired": true
+    }
+  ],
+  "meta": {
+    "total": 4,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/devices" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir cihazı al
+
+<br />
+
+**`GET /api/v1/devices/:deviceId`**
+
+Tek bir eşleştirilmiş cihaz hakkındaki ayrıntıları alır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="deviceId" type="string" required>
+  Cihazın benzersiz kimliği.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "dev_01uvw",
+    "organizationId": "org_abc123",
+    "locationId": "loc_01abc",
+    "locationName": "Head Office - Main Entrance",
+    "displayName": "Lobby Kiosk",
+    "platform": "android",
+    "appVersion": "3.2.1",
+    "lastSeenAt": "2024-06-01T08:45:00Z",
+    "pairedAt": "2024-01-20T14:00:00Z",
+    "isPaired": true
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/devices/dev_01uvw" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir cihazın eşleştirmesini kaldır
+
+<br />
+
+**`DELETE /api/v1/devices/:deviceId/pairing`**
+
+Kuruluşunuz ile bir cihaz arasındaki eşleştirmeyi kaldırır. Cihaz, kiosk uygulamasından çıkış yapacak ve yeniden eşleştirilene kadar erişim olaylarını kaydedemeyecek.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+<Warning>
+  Bir cihazın eşleştirmesini kaldırmak hemen yürürlüğe girer. Cihaz bir konumda aktif olarak kullanılıyorsa, yedek bir cihaz eşleştirilene veya başka bir giriş yöntemi kullanılabilir olana kadar çalışanlar giriş yapamayacaktır.
+</Warning>
+
+### Yol parametreleri
+
+<ParamField path="deviceId" type="string" required>
+  Eşleştirmesi kaldırılacak cihazın benzersiz kimliği.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "success": true
+  }
+}
+```
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/devices/dev_01uvw/pairing" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Cihaz eşleştirmesini sonlandır
+
+<br />
+
+**`POST /api/v1/devices/pairing/finalize`**
+
+Yeni bir kiosk cihazının eşleştirmesini tamamlar. Bir cihazı eşleştirmek için önce StaffInOut yönetici panosundan bir eşleştirme belirteci oluşturun, ardından eşleştirmeyi başlatmak için o belirteci cihazda girin veya tarayın. Ardından cihaz, bağlantıyı sonlandırmak için belirteçle bu uç noktayı çağırır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+<Note>
+  Eşleştirme belirteci kısa ömürlü ve tek kullanımlıktır. Cihazı eşleştirmeden hemen önce yönetici panonuzun **Cihazlar** bölümünden oluşturun.
+</Note>
+
+### İstek gövdesi
+
+<ParamField body="pairingToken" type="string" required>
+  StaffInOut yönetici panosundan oluşturulan eşleştirme belirteci. Genellikle panoda QR kodu veya sayısal kod olarak görüntülenen kısa bir alfasayısal dize.
+</ParamField>
+
+### Yanıt
+
+Yeni eşleştirilmiş cihaz kaydını döndürür.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "dev_02xyz",
+    "organizationId": "org_abc123",
+    "locationId": "loc_02def",
+    "locationName": "Warehouse - Loading Bay",
+    "displayName": "Loading Bay Kiosk",
+    "platform": "ios",
+    "appVersion": "3.2.1",
+    "lastSeenAt": "2024-06-05T07:30:00Z",
+    "pairedAt": "2024-06-05T07:30:00Z",
+    "isPaired": true
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/devices/pairing/finalize" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"pairingToken": "A7K2NP"}'
+```
+
+---
+
+## Cihaz nesne referansı
+
+<ResponseField name="id" type="string">
+  Cihaz için benzersiz tanımlayıcı.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  Bu cihazın eşleştirildiği kuruluş.
+</ResponseField>
+
+<ResponseField name="locationId" type="string">
+  Bu cihazın atandığı konumun kimliği.
+</ResponseField>
+
+<ResponseField name="locationName" type="string">
+  Atanan konumun görünen adı.
+</ResponseField>
+
+<ResponseField name="displayName" type="string">
+  Cihaz için insan tarafından okunabilir ad (ör. `"Lobby Kiosk"`).
+</ResponseField>
+
+<ResponseField name="platform" type="string">
+  Cihazın işletim sistemi: `"android"` veya `"ios"`.
+</ResponseField>
+
+<ResponseField name="appVersion" type="string">
+  Cihaza yüklenmiş StaffInOut kiosk uygulamasının sürümü.
+</ResponseField>
+
+<ResponseField name="lastSeenAt" type="string">
+  Cihazdan gelen en son sinyalin veya etkinliğin ISO 8601 zaman damgası.
+</ResponseField>
+
+<ResponseField name="pairedAt" type="string">
+  Cihazın eşleştirildiği ISO 8601 zaman damgası.
+</ResponseField>
+
+<ResponseField name="isPaired" type="boolean">
+  Cihazın şu anda eşleştirilmiş ve aktif olup olmadığı.
+</ResponseField>
