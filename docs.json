@@ -24,156 +24,319 @@
     }
   },
   "navigation": {
-    "tabs": [
+    "languages": [
       {
-        "tab": "Documentation",
-        "groups": [
+        "language": "en",
+        "tabs": [
           {
-            "group": "Overview",
-            "pages": [
-              "introduction",
-              "key-concepts",
-              "faq"
+            "tab": "Documentation",
+            "groups": [
+              {
+                "group": "Overview",
+                "pages": [
+                  "introduction",
+                  "key-concepts",
+                  "faq"
+                ]
+              },
+              {
+                "group": "Get Started",
+                "pages": [
+                  "getting-started/registration",
+                  "getting-started/organization-setup",
+                  "getting-started/inviting-team-members"
+                ]
+              },
+              {
+                "group": "Attendance",
+                "pages": [
+                  "attendance/locations",
+                  "attendance/login-strategies",
+                  "attendance/device-management",
+                  "attendance/visitor-access"
+                ]
+              },
+              {
+                "group": "Workforce",
+                "pages": [
+                  "workforce/employees",
+                  "workforce/shifts",
+                  "workforce/routes",
+                  "workforce/leave-management"
+                ]
+              },
+              {
+                "group": "Reports",
+                "pages": [
+                  "reports/activity-log",
+                  "reports/timesheet",
+                  "reports/route-compliance",
+                  "reports/leave-balance"
+                ]
+              },
+              {
+                "group": "Organization",
+                "pages": [
+                  "organization/settings",
+                  "organization/billing",
+                  "organization/subscriptions",
+                  "organization/members"
+                ]
+              }
             ]
           },
           {
-            "group": "Get Started",
-            "pages": [
-              "getting-started/registration",
-              "getting-started/organization-setup",
-              "getting-started/inviting-team-members"
+            "tab": "API Reference",
+            "groups": [
+              {
+                "group": "Introduction",
+                "pages": [
+                  "api/overview",
+                  "api/authentication",
+                  "api/errors",
+                  "api/pagination"
+                ]
+              },
+              {
+                "group": "Auth",
+                "pages": [
+                  "api/auth/sign-in",
+                  "api/auth/sign-up",
+                  "api/auth/employee-auth"
+                ]
+              },
+              {
+                "group": "Core Resources",
+                "pages": [
+                  "api/employees",
+                  "api/locations",
+                  "api/shifts",
+                  "api/routes",
+                  "api/visitors"
+                ]
+              },
+              {
+                "group": "Access & Reporting",
+                "pages": [
+                  "api/access",
+                  "api/leave-requests",
+                  "api/reports",
+                  "api/devices"
+                ]
+              }
             ]
           },
           {
-            "group": "Attendance",
-            "pages": [
-              "attendance/locations",
-              "attendance/login-strategies",
-              "attendance/device-management",
-              "attendance/visitor-access"
+            "tab": "Technical",
+            "groups": [
+              {
+                "group": "Architecture",
+                "pages": [
+                  "technical/architecture",
+                  "technical/data-model",
+                  "technical/environment-variables",
+                  "technical/deployment"
+                ]
+              },
+              {
+                "group": "Security",
+                "pages": [
+                  "technical/security-overview",
+                  "technical/authentication-security",
+                  "technical/authorization-model"
+                ]
+              }
             ]
           },
           {
-            "group": "Workforce",
-            "pages": [
-              "workforce/employees",
-              "workforce/shifts",
-              "workforce/routes",
-              "workforce/leave-management"
-            ]
-          },
-          {
-            "group": "Reports",
-            "pages": [
-              "reports/activity-log",
-              "reports/timesheet",
-              "reports/route-compliance",
-              "reports/leave-balance"
-            ]
-          },
-          {
-            "group": "Organization",
-            "pages": [
-              "organization/settings",
-              "organization/billing",
-              "organization/subscriptions",
-              "organization/members"
+            "tab": "Legal",
+            "groups": [
+              {
+                "group": "Legal Overview",
+                "pages": [
+                  "legal/overview",
+                  "legal/privacy-policy",
+                  "legal/cookie-policy",
+                  "legal/terms-of-use"
+                ]
+              },
+              {
+                "group": "Data & Compliance",
+                "pages": [
+                  "legal/data-processing",
+                  "legal/gdpr",
+                  "legal/kvkk",
+                  "legal/data-subject-rights",
+                  "legal/data-retention",
+                  "legal/subprocessors"
+                ]
+              },
+              {
+                "group": "Security & Incidents",
+                "pages": [
+                  "legal/security-measures",
+                  "legal/incident-response",
+                  "legal/documentation-audit"
+                ]
+              }
             ]
           }
         ]
       },
       {
-        "tab": "API Reference",
-        "groups": [
+        "language": "tr",
+        "tabs": [
           {
-            "group": "Introduction",
-            "pages": [
-              "api/overview",
-              "api/authentication",
-              "api/errors",
-              "api/pagination"
+            "tab": "Dokümantasyon",
+            "groups": [
+              {
+                "group": "Genel Bakış",
+                "pages": [
+                  "tr/introduction",
+                  "tr/key-concepts",
+                  "tr/faq"
+                ]
+              },
+              {
+                "group": "Başlarken",
+                "pages": [
+                  "tr/getting-started/registration",
+                  "tr/getting-started/organization-setup",
+                  "tr/getting-started/inviting-team-members"
+                ]
+              },
+              {
+                "group": "Devam Takibi",
+                "pages": [
+                  "tr/attendance/locations",
+                  "tr/attendance/login-strategies",
+                  "tr/attendance/device-management",
+                  "tr/attendance/visitor-access"
+                ]
+              },
+              {
+                "group": "İş Gücü",
+                "pages": [
+                  "tr/workforce/employees",
+                  "tr/workforce/shifts",
+                  "tr/workforce/routes",
+                  "tr/workforce/leave-management"
+                ]
+              },
+              {
+                "group": "Raporlar",
+                "pages": [
+                  "tr/reports/activity-log",
+                  "tr/reports/timesheet",
+                  "tr/reports/route-compliance",
+                  "tr/reports/leave-balance"
+                ]
+              },
+              {
+                "group": "Organizasyon",
+                "pages": [
+                  "tr/organization/settings",
+                  "tr/organization/billing",
+                  "tr/organization/subscriptions",
+                  "tr/organization/members"
+                ]
+              }
             ]
           },
           {
-            "group": "Auth",
-            "pages": [
-              "api/auth/sign-in",
-              "api/auth/sign-up",
-              "api/auth/employee-auth"
+            "tab": "API Referansı",
+            "groups": [
+              {
+                "group": "Giriş",
+                "pages": [
+                  "tr/api/overview",
+                  "tr/api/authentication",
+                  "tr/api/errors",
+                  "tr/api/pagination"
+                ]
+              },
+              {
+                "group": "Kimlik Doğrulama",
+                "pages": [
+                  "tr/api/auth/sign-in",
+                  "tr/api/auth/sign-up",
+                  "tr/api/auth/employee-auth"
+                ]
+              },
+              {
+                "group": "Temel Kaynaklar",
+                "pages": [
+                  "tr/api/employees",
+                  "tr/api/locations",
+                  "tr/api/shifts",
+                  "tr/api/routes",
+                  "tr/api/visitors"
+                ]
+              },
+              {
+                "group": "Erişim ve Raporlama",
+                "pages": [
+                  "tr/api/access",
+                  "tr/api/leave-requests",
+                  "tr/api/reports",
+                  "tr/api/devices"
+                ]
+              }
             ]
           },
           {
-            "group": "Core Resources",
-            "pages": [
-              "api/employees",
-              "api/locations",
-              "api/shifts",
-              "api/routes",
-              "api/visitors"
+            "tab": "Teknik",
+            "groups": [
+              {
+                "group": "Mimari",
+                "pages": [
+                  "tr/technical/architecture",
+                  "tr/technical/data-model",
+                  "tr/technical/environment-variables",
+                  "tr/technical/deployment"
+                ]
+              },
+              {
+                "group": "Güvenlik",
+                "pages": [
+                  "tr/technical/security-overview",
+                  "tr/technical/authentication-security",
+                  "tr/technical/authorization-model"
+                ]
+              }
             ]
           },
           {
-            "group": "Access & Reporting",
-            "pages": [
-              "api/access",
-              "api/leave-requests",
-              "api/reports",
-              "api/devices"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "Technical",
-        "groups": [
-          {
-            "group": "Architecture",
-            "pages": [
-              "technical/architecture",
-              "technical/data-model",
-              "technical/environment-variables",
-              "technical/deployment"
-            ]
-          },
-          {
-            "group": "Security",
-            "pages": [
-              "technical/security-overview",
-              "technical/authentication-security",
-              "technical/authorization-model"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "Legal",
-        "groups": [
-          {
-            "group": "Legal Overview",
-            "pages": [
-              "legal/overview",
-              "legal/privacy-policy",
-              "legal/cookie-policy",
-              "legal/terms-of-use"
-            ]
-          },
-          {
-            "group": "Data & Compliance",
-            "pages": [
-              "legal/data-processing",
-              "legal/gdpr",
-              "legal/kvkk",
-              "legal/data-subject-rights",
-              "legal/data-retention",
-              "legal/subprocessors"
-            ]
-          },
-          {
-            "group": "Security & Incidents",
-            "pages": [
-              "legal/security-measures",
-              "legal/incident-response",
-              "legal/documentation-audit"
+            "tab": "Yasal",
+            "groups": [
+              {
+                "group": "Yasal Genel Bakış",
+                "pages": [
+                  "tr/legal/overview",
+                  "tr/legal/privacy-policy",
+                  "tr/legal/cookie-policy",
+                  "tr/legal/terms-of-use"
+                ]
+              },
+              {
+                "group": "Veri ve Uyumluluk",
+                "pages": [
+                  "tr/legal/data-processing",
+                  "tr/legal/gdpr",
+                  "tr/legal/kvkk",
+                  "tr/legal/data-subject-rights",
+                  "tr/legal/data-retention",
+                  "tr/legal/subprocessors"
+                ]
+              },
+              {
+                "group": "Güvenlik ve Olaylar",
+                "pages": [
+                  "tr/legal/security-measures",
+                  "tr/legal/incident-response",
+                  "tr/legal/documentation-audit"
+                ]
+              }
             ]
           }
         ]

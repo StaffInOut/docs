@@ -1,0 +1,164 @@
+---
+title: "POST /api/v1/auth/sign-up — Hesap ve Kuruluş Oluştur"
+sidebarTitle: "Kaydol"
+description: "Tek bir istekte yeni bir StaffInOut kullanıcı hesabı ve kuruluş oluşturun. Sizi otomatik olarak oturumunuzu açar ve yeni kuruluşta 14 günlük ücretsiz deneme başlatır."
+---
+
+Tek bir istekte yeni bir StaffInOut kullanıcı hesabı ve kuruluşu oluşturmak için bu uç noktayı kullanın. Kayıt başarılı olduğunda, API sizi otomatik olarak oturumunuzu açar, `staffio_session` çerezini ayarlar ve yeni kuruluş için **14 günlük ücretsiz deneme** aboneliği başlatır. Size kuruluşun `owner`'ı olarak atanır.
+
+<Note>
+  Bu uç nokta yalnızca platformda doğrudan self servis kayıt etkinleştirildiğinde kullanılabilir. Kurulumunuz yalnızca davet ile onboarding kullanıyorsa, bu uç nokta `403 FORBIDDEN` döndürür. Self kaydın kullanılabilir olup olmadığını onaylamak için platform yöneticinizle iletişime geçin.
+</Note>
+
+## Uç nokta
+
+```
+POST /api/v1/auth/sign-up
+```
+
+## İstek gövdesi
+
+<ParamField body="email" type="string" required>
+  Yeni hesap için e-posta adresi. Geçerli bir e-posta biçiminde olmalı ve önceden kayıtlı olmamalıdır.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Yeni hesabın parolası. En az 8 karakter olmalıdır.
+</ParamField>
+
+<ParamField body="firstName" type="string" required>
+  Kullanıcının adı.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  Kullanıcının soyadı.
+</ParamField>
+
+<ParamField body="orgName" type="string" required>
+  Yeni kuruluşun görünen adı (ör. `"Acme Corp"`). URL dostu bir kısaltma bu addan otomatik olarak türetilir ve kuruluş kapsamlı API yollarında kullanılır.
+</ParamField>
+
+## Yanıt
+
+Başarılı olduğunda API, HTTP `201` döndürür, `staffio_session` çerezini ayarlar ve yeni oluşturulan hesabın kimliği doğrulanmış principal'ını döndürür.
+
+<ResponseField name="ok" type="boolean" required>
+  Başarılı olduğunda `true`.
+</ResponseField>
+
+<ResponseField name="data" type="object" required>
+  Yeni hesap için kimliği doğrulanmış oturum principal'ı.
+
+  <Expandable title="data alanları">
+    <ResponseField name="id" type="string" required>
+      Yeni oluşturulan kullanıcının benzersiz kimliği.
+    </ResponseField>
+    <ResponseField name="saasRole" type="string" required>
+      Yeni kayıtlı hesaplar için her zaman `"user"`.
+    </ResponseField>
+    <ResponseField name="orgRole" type="string" required>
+      Yeni bir kuruluşun oluşturucusu için her zaman `"owner"`.
+    </ResponseField>
+    <ResponseField name="organizationId" type="string" required>
+      Yeni oluşturulan kuruluşun benzersiz kimliği.
+    </ResponseField>
+    <ResponseField name="organizationSlug" type="string" required>
+      `orgName`'den türetilen URL dostu kısaltma. Bunu kuruluş kapsamlı API yollarında kullanacaksınız.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Yan etkiler
+
+Bir kayıt başarılı olduğunda, aşağıdaki kaynaklar otomatik olarak oluşturulur:
+
+- Sağlanan e-posta adresine bağlı yeni bir **kullanıcı hesabı**.
+- `orgName`'den türetilen bir kısaltmaya sahip yeni bir **kuruluş**.
+- Deneme limitleri dahilinde platformun özelliklerine tam erişim sağlayan yeni kuruluş üzerinde **14 günlük ücretsiz deneme** aboneliği.
+- Yeni kullanıcı kuruluşun **sahibi** olarak atanır.
+
+## Hatalar
+
+| Kod | HTTP Durumu | Ne zaman oluşur |
+|---|---|---|
+| `CONFLICT` | 409 | Bu e-posta adresiyle bir hesap zaten var. |
+| `VALIDATION_ERROR` | 400 | Bir veya daha fazla gerekli alan eksik veya doğrulamayı geçemedi. |
+
+## Örnekler
+
+<CodeGroup>
+
+```bash cURL
+curl -i -X POST https://app.staffinout.com/api/v1/auth/sign-up \
+  -H "Content-Type: application/json" \
+  -c cookies.txt \
+  -d '{
+    "email": "jordan@example.com",
+    "password": "strong-password-123",
+    "firstName": "Jordan",
+    "lastName": "Rivera",
+    "orgName": "Acme Corp"
+  }'
+```
+
+```typescript TypeScript
+const res = await fetch("https://app.staffinout.com/api/v1/auth/sign-up", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    email: "jordan@example.com",
+    password: "strong-password-123",
+    firstName: "Jordan",
+    lastName: "Rivera",
+    orgName: "Acme Corp",
+  }),
+});
+
+const body = await res.json();
+
+if (!body.ok) {
+  if (body.error.code === "CONFLICT") {
+    console.error("An account with this email already exists.");
+  }
+  throw new Error(body.error.message);
+}
+
+// The user is now signed in. Proceed to the dashboard.
+console.log("Organization slug:", body.data.organizationSlug);
+```
+
+</CodeGroup>
+
+### Başarı yanıtı
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "usr_01hx9z3k4m",
+    "saasRole": "user",
+    "orgRole": "owner",
+    "organizationId": "org_01hx9z3k4n",
+    "organizationSlug": "acme-corp"
+  }
+}
+```
+
+### E-posta zaten kayıtlı yanıtı
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "CONFLICT",
+    "message": "An account with this email address already exists.",
+    "i18nKey": "errors.conflict"
+  },
+  "requestId": "req_01hx9zabc2"
+}
+```
+
+<Note>
+  Kayıttan sonra, deneme abonelik ayrıntıları ve plan limitleri dahil tam oturum özetini almak için `GET /api/v1/auth/session` çağırın.
+</Note>

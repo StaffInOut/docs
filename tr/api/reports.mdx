@@ -1,0 +1,502 @@
+---
+title: "Raporlar API'si: Etkinlik Günlükleri, Zaman Çizelgeleri ve Dışa Aktarmalar"
+sidebarTitle: "Raporlar"
+description: "Etkinlik günlüğü, zaman çizelgesi, rota uyumu ve izin bakiyesi raporlarını sayfalanmış JSON veya indirilebilir XLSX ve PDF dışa aktarmaları olarak alın."
+---
+
+Raporlar API'si, kuruluşunuzun devam ve uyum verilerine yapılandırılmış erişim sağlar. Dört rapor türü vardır: etkinlik günlüğü bireysel giriş ve çıkış olaylarını yakalar, zaman çizelgesi çalışan başına günlük saatleri toplar, rota uyumu çalışanların atanan devriye veya saha rotası adımlarını zamanında tamamlayıp tamamlamadıklarını izler ve izin bakiyeleri çalışan başına izin kullanımını özetler. Her rapor, sayfalanmış bir JSON yanıtı ve indirilebilir bir XLSX dosyası olarak mevcuttur. Tüm istekler geçerli bir `staffio_session` çerezi gerektirir.
+
+## Uç nokta özeti
+
+| Yöntem | Yol | Açıklama |
+|--------|------|-------------|
+| `GET` | `/api/v1/reports/activity-log` | Etkinlik günlüğü (sayfalanmış JSON) |
+| `GET` | `/api/v1/reports/activity-log/export` | Etkinlik günlüğünü XLSX olarak dışa aktar |
+| `GET` | `/api/v1/reports/timesheet` | Zaman çizelgesi raporu (sayfalanmış JSON) |
+| `GET` | `/api/v1/reports/timesheet/export` | Zaman çizelgesini XLSX olarak dışa aktar |
+| `GET` | `/api/v1/reports/route-compliance` | Rota uyum raporu (sayfalanmış JSON) |
+| `GET` | `/api/v1/reports/route-compliance/export` | Rota uyumunu XLSX olarak dışa aktar |
+| `GET` | `/api/v1/reports/leave-balances` | İzin bakiyeleri raporu (sayfalanmış JSON) |
+| `GET` | `/api/v1/reports/leave-balances/export` | İzin bakiyelerini XLSX olarak dışa aktar |
+
+<Note>
+  Tüm dışa aktarma uç noktaları, `data.url` içinde geçici bir önceden imzalanmış indirme URL'si döndürür. URL kısa bir süre için geçerlidir — yanıtı aldıktan sonra dosyayı hemen indirin. Hem `"xlsx"` hem de `"pdf"` biçimleri desteklenir.
+</Note>
+
+---
+
+## Etkinlik günlüğü
+
+<br />
+
+**`GET /api/v1/reports/activity-log`**
+
+Erişim olaylarının sayfalanmış bir listesini döndürür — tüm konumlarınız arasındaki her giriş ve çıkış, ters kronolojik sırayla.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="page" type="number">
+  Sayfa numarası (1 tabanlı). Varsayılan `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Sayfa başına kayıt. Varsayılan `50`.
+</ParamField>
+
+<ParamField query="from" type="string">
+  `YYYY-MM-DD` biçiminde tarih aralığı başlangıcı (dahil).
+</ParamField>
+
+<ParamField query="to" type="string">
+  `YYYY-MM-DD` biçiminde tarih aralığı bitişi (dahil).
+</ParamField>
+
+<ParamField query="employeeId" type="string">
+  Belirli bir çalışan için olayları filtrele.
+</ParamField>
+
+<ParamField query="locationId" type="string">
+  Belirli bir konum için olayları filtrele.
+</ParamField>
+
+<ParamField query="eventType" type="string">
+  Olay türüne göre filtrele: `"entry"`, `"exit"` veya `"check"`.
+</ParamField>
+
+<ParamField query="actorType" type="string">
+  Aktör türüne göre filtrele: `"employee"`, `"user"` veya `"visitor"`.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "evt_01qrs",
+      "actorType": "employee",
+      "actorId": "emp_01hx9z",
+      "actorName": "Jane Smith",
+      "locationId": "loc_01abc",
+      "locationName": "Head Office - Main Entrance",
+      "eventType": "entry",
+      "loginStrategy": "dynamicQr",
+      "occurredAt": "2024-06-01T08:02:33Z"
+    }
+  ],
+  "meta": {
+    "total": 340,
+    "page": 1,
+    "pageSize": 50,
+    "totalPages": 7
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/activity-log?from=2024-06-01&to=2024-06-30&employeeId=emp_01hx9z" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Etkinlik günlüğünü dışa aktar
+
+<br />
+
+**`GET /api/v1/reports/activity-log/export`**
+
+Etkinlik günlüğünün bir XLSX dışa aktarımını oluşturur ve geçici bir indirme URL'si döndürür. Sayfalanmış uç nokta ile aynı filtre parametrelerini kabul eder.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="format" type="string" required>
+  Dışa aktarma biçimi: `"xlsx"` veya `"pdf"`.
+</ParamField>
+
+<ParamField query="from" type="string">
+  `YYYY-MM-DD` biçiminde tarih aralığı başlangıcı.
+</ParamField>
+
+<ParamField query="to" type="string">
+  `YYYY-MM-DD` biçiminde tarih aralığı bitişi.
+</ParamField>
+
+<ParamField query="employeeId" type="string">
+  Dışa aktarmayı belirli bir çalışanla sınırlandır.
+</ParamField>
+
+<ParamField query="locationId" type="string">
+  Dışa aktarmayı belirli bir konumla sınırlandır.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://exports.staffinout.com/files/activity-log-2024-06.xlsx?token=abc123&expires=1719878400"
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/activity-log/export?format=xlsx&from=2024-06-01&to=2024-06-30" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Zaman çizelgesi
+
+<br />
+
+**`GET /api/v1/reports/timesheet`**
+
+Belirli bir raporlama ayı için her çalışanın günlük çalışma saatlerini gösteren bir zaman çizelgesi raporu döndürür. Her kayıt, günlük ayrıntıları ve çalışılan, fazla mesai, eksik mesai, izin ve devamsızlık saatleri için toplu toplamları içerir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="reportDate" type="string">
+  `YYYY-MM-DD` biçiminde rapor döneminin referans tarihi. API, bu tarihi içeren takvim ayı için zaman çizelgesi verilerini döndürür. Varsayılan olarak mevcut ay kullanılır.
+</ParamField>
+
+<ParamField query="employeeId[]" type="string[]">
+  Zaman çizelgesini belirli çalışanlara filtrele. Birden çok değer için köşeli parantez gösterimi kullanın: `?employeeId[]=emp_01&employeeId[]=emp_02`.
+</ParamField>
+
+<ParamField query="isActive[]" type="boolean[]">
+  Çalışan aktif durumuna göre filtrele.
+</ParamField>
+
+<ParamField query="search" type="string">
+  Çalışanları ada veya kullanıcı adına göre ara.
+</ParamField>
+
+<ParamField query="sortBy" type="string">Sıralama alanı.</ParamField>
+<ParamField query="sortDir" type="string">Sıralama yönü: `asc` veya `desc`.</ParamField>
+
+<Note>
+  Zaman çizelgesi uç noktası, eşleşen tüm çalışanları tek bir yanıtta döndürür — page/pageSize sayfalaması kullanmaz. Büyük sonuç kümelerini daraltmak için `employeeId[]` filtreleri veya `search` kullanın.
+</Note>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "employeeId": "emp_01hx9z",
+      "employeeFullName": "Jane Smith",
+      "days": [
+        { "day": 1, "type": "default", "value": 480 },
+        { "day": 2, "type": "offDay" }
+      ],
+      "expectedTotalWorkHours": 168,
+      "calculatedTotalWorkHours": 162,
+      "overtimeWorkHours": 0,
+      "overtimeWorkHoursInHoliday": 0,
+      "undertimeWorkHours": 6,
+      "absentWorkHours": 0,
+      "offDayWorkHours": 0,
+      "holidayWorkHours": 0,
+      "yearlyLeaveWorkHours": 0,
+      "medicalLeaveWorkHours": 0,
+      "otherLeaveWorkHours": 0,
+      "expectedTotalDays": 21,
+      "calculatedTotalDays": 20,
+      "overtimeDays": 0,
+      "overtimeDaysInHoliday": 0,
+      "undertimeDays": 1,
+      "absentDays": 0,
+      "offDayDays": 0,
+      "holidayDays": 0,
+      "yearlyLeaveDays": 0,
+      "medicalLeaveDays": 0,
+      "otherLeaveDays": 0,
+      "unpaidLeaveDays": 0
+    }
+  ]
+}
+```
+
+`days` dizisi, raporlama ayındaki her takvim günü için bir girdi içerir. Her girdi şunları içerir:
+- `day` — gün numarası (1–31).
+- `type` — `default`, `holiday`, `yearlyLeave`, `medicalLeave`, `otherLeave`, `offDay`, `unpaidLeave`, `absent` veya `uncalculated` değerlerinden biri.
+- `value` — o gün çalışılan dakika, `default` gün türleri için mevcuttur.
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/timesheet?reportDate=2024-06-01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Zaman çizelgesini dışa aktar
+
+<br />
+
+**`GET /api/v1/reports/timesheet/export`**
+
+Zaman çizelgesinin bir XLSX veya PDF dışa aktarımını oluşturur ve geçici bir indirme URL'si döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="format" type="string" required>
+  Dışa aktarma biçimi: `"xlsx"` veya `"pdf"`.
+</ParamField>
+
+<ParamField query="reportDate" type="string">Raporlama ayının referans tarihi.</ParamField>
+<ParamField query="employeeId[]" type="string[]">Belirli çalışanlarla sınırlandır.</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/timesheet/export?format=xlsx&reportDate=2024-06-01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://exports.staffinout.com/files/timesheet-2024-06.xlsx?token=def456&expires=1719878400"
+  }
+}
+```
+
+---
+
+## Rota uyumu
+
+<br />
+
+**`GET /api/v1/reports/route-compliance`**
+
+Çalışanların atanan rotalarını ne kadar iyi tamamladıklarını gösteren rota çalıştırma kayıtlarının sayfalanmış bir raporunu döndürür. Her kayıt tek bir rota çalıştırmayı temsil eder ve adım tamamlama sayılarını, uyum puanını ve çalıştırma durumunu içerir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="page" type="number">Sayfa numarası (1 tabanlı). Varsayılan `1`.</ParamField>
+<ParamField query="pageSize" type="number">Sayfa başına kayıt. Varsayılan `50`.</ParamField>
+
+<ParamField query="reportDate" type="string">
+  `YYYY-MM-DD` biçiminde referans tarihi. Bu tarihi içeren takvim ayı için çalıştırmaları döndürür.
+</ParamField>
+
+<ParamField query="employeeId[]" type="string[]">
+  Bir veya daha fazla çalışan kimliğine göre filtrele.
+</ParamField>
+
+<ParamField query="routeId[]" type="string[]">
+  Bir veya daha fazla rota kimliğine göre filtrele.
+</ParamField>
+
+<ParamField query="status[]" type="string[]">
+  Çalıştırma durumuna göre filtrele. Kabul edilen değerler: `"in_progress"`, `"completed"`, `"abandoned"`, `"abandoned_timeout"`, `"canceled"`.
+</ParamField>
+
+<ParamField query="isActive[]" type="boolean[]">
+  Çalışan aktif durumuna göre filtrele.
+</ParamField>
+
+<ParamField query="search" type="string">Çalışan adına göre ara.</ParamField>
+<ParamField query="sortBy" type="string">Sıralama alanı.</ParamField>
+<ParamField query="sortDir" type="string">Sıralama yönü: `asc` veya `desc`.</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "runId": "run_01abc",
+      "employeeId": "emp_01hx9z",
+      "employeeName": "Jane Smith",
+      "routeId": "route_01",
+      "routeName": "North Campus Patrol",
+      "status": "completed",
+      "expectedStepCount": 3,
+      "matchedStepCount": 3,
+      "revisitCount": 0,
+      "outOfOrderCount": 0,
+      "missedStepCount": 0,
+      "complianceScore": 100,
+      "startedAt": "2024-06-03T09:00:00Z",
+      "endedAt": "2024-06-03T10:05:00Z"
+    }
+  ],
+  "meta": {
+    "total": 62,
+    "page": 1,
+    "pageSize": 50,
+    "totalPages": 2,
+    "appliedFilters": {}
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/route-compliance?reportDate=2024-06-01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Rota uyumunu dışa aktar
+
+<br />
+
+**`GET /api/v1/reports/route-compliance/export`**
+
+Rota uyum raporunun bir XLSX veya PDF dışa aktarımını oluşturur.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="format" type="string" required>Dışa aktarma biçimi: `"xlsx"` veya `"pdf"`.</ParamField>
+<ParamField query="reportDate" type="string">Raporlama ayının referans tarihi.</ParamField>
+<ParamField query="routeId[]" type="string[]">Belirli rotalarla sınırlandır.</ParamField>
+<ParamField query="employeeId[]" type="string[]">Belirli çalışanlarla sınırlandır.</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/route-compliance/export?format=xlsx&reportDate=2024-06-01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://exports.staffinout.com/files/route-compliance-2024-06.xlsx?token=ghi789&expires=1719878400"
+  }
+}
+```
+
+---
+
+## İzin bakiyeleri
+
+<br />
+
+**`GET /api/v1/reports/leave-balances`**
+
+Çalışan başına izin miktarlarının ve kullanımlarının sayfalanmış bir özetini döndürür. Bakiyeler, `reportDate` içeren dönem için onaylanmış izin günlerini yansıtır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="page" type="number">Sayfa numarası (1 tabanlı). Varsayılan `1`.</ParamField>
+<ParamField query="pageSize" type="number">Sayfa başına kayıt. Varsayılan `50`.</ParamField>
+
+<ParamField query="reportDate" type="string">
+  `YYYY-MM-DD` biçiminde referans tarihi. Bakiyeler bu tarihi içeren yıl için hesaplanır. Varsayılan olarak mevcut tarih kullanılır.
+</ParamField>
+
+<ParamField query="employeeId[]" type="string[]">
+  Belirli çalışanlara filtrele.
+</ParamField>
+
+<ParamField query="search" type="string">Çalışan adına göre ara.</ParamField>
+<ParamField query="sortBy" type="string">Sıralama alanı.</ParamField>
+<ParamField query="sortDir" type="string">Sıralama yönü: `asc` veya `desc`.</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "employeeId": "emp_01hx9z",
+      "employeeName": "Jane Smith",
+      "yearlyAllowanceDays": 20,
+      "medicalAllowanceDays": 10,
+      "otherAllowanceDays": 5,
+      "yearlyUsedDays": 5,
+      "medicalUsedDays": 2,
+      "otherUsedDays": 1,
+      "totalAllowanceDays": 35,
+      "totalUsedDays": 8
+    }
+  ],
+  "meta": {
+    "total": 42,
+    "page": 1,
+    "pageSize": 50,
+    "totalPages": 1,
+    "appliedFilters": {}
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/leave-balances?reportDate=2024-06-01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## İzin bakiyelerini dışa aktar
+
+<br />
+
+**`GET /api/v1/reports/leave-balances/export`**
+
+İzin bakiyeleri raporunun bir XLSX veya PDF dışa aktarımını oluşturur.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="format" type="string" required>Dışa aktarma biçimi: `"xlsx"` veya `"pdf"`.</ParamField>
+<ParamField query="reportDate" type="string">Raporlama döneminin referans tarihi.</ParamField>
+<ParamField query="employeeId[]" type="string[]">Belirli çalışanlarla sınırlandır.</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/leave-balances/export?format=xlsx&reportDate=2024-06-01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://exports.staffinout.com/files/leave-balances-2024.xlsx?token=jkl012&expires=1719878400"
+  }
+}
+```
+
+---
+
+## Dışa aktarma yanıt referansı
+
+Tüm dışa aktarma uç noktaları aynı yanıt yapısını döndürür:
+
+<ResponseField name="ok" type="boolean">
+  Başarılı olduğunda `true`.
+</ResponseField>
+
+<ResponseField name="data.url" type="string">
+  XLSX dosyasını indirmek için geçici, önceden imzalanmış bir URL. Oluşturulduktan sonra kısa bir süre için geçerlidir — dosyayı hemen indirin.
+</ResponseField>

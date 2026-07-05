@@ -1,0 +1,139 @@
+---
+title: "StaffInOut için Ortam Değişkenleri Yapılandırma Referansı"
+sidebarTitle: "Ortam Değişkenleri"
+description: "Veritabanı, Redis, e-posta ve AI hizmeti yapılandırması dahil olmak üzere StaffInOut'u üretimde çalıştırmak için gerekli ve isteğe bağlı ortam değişkenleri."
+---
+
+StaffInOut tamamen ortam değişkenleri aracılığıyla yapılandırılır ve [12-faktörlü uygulama](https://12factor.net/config) metodolojisini izler. Tüm hassas değerler — API anahtarları, veritabanı kimlik bilgileri, gizli anahtarlar — çalışma zamanında sağlanmalı ve **asla** kaynak kontrolüne dahil edilmemelidir. Depodaki bir `.env.example` dosyası, başlangıç şablonu olarak tanınan tüm değişkenleri boş değerlerle listeler.
+
+<Warning>
+  Gerçek kimlik bilgilerini `.env` dosyanıza asla sürüm kontrolüne aktarmayın. Bu değerleri çalışma zamanında enjekte etmek için dağıtım platformunuzun gizli anahtar yönetimi özelliklerini (örneğin, Docker secrets, Kubernetes secrets veya bir vault hizmeti) kullanın.
+</Warning>
+
+## Hızlı Referans
+
+Uygulamayı çalıştırmadan önce `.env.example` dosyasını `.env` olarak kopyalayın ve her değeri doldurun:
+
+```bash
+cp .env.example .env
+```
+
+---
+
+## Değişken Referansı
+
+### Uygulama
+
+| Değişken | Gerekli | Açıklama | Örnek |
+|----------|---------|----------|-------|
+| `BASE_URL` | ✅ Gerekli | E-postalarda ve QR kodlarında mutlak bağlantılar oluşturmak için kullanılan uygulamanın herkese açık temel URL'si. Sonunda eğik çizgi olmamalıdır. | `https://app.staffinout.com` |
+
+---
+
+### Veritabanı (PostgreSQL)
+
+| Değişken | Gerekli | Açıklama | Örnek |
+|----------|---------|----------|-------|
+| `POSTGRES_URL` | ✅ Gerekli | Host, port, kullanıcı ve parola dahil tam PostgreSQL bağlantı dizesi. | `postgresql://user:password@localhost:5432/staffinout` |
+| `DATABASE_NAME` | ✅ Gerekli | Bağlanılacak PostgreSQL veritabanının adı. Bu, `POSTGRES_URL` içindeki veritabanı adıyla eşleşmelidir. | `staffinout` |
+
+<Note>
+  Uygulamayı ilk kez çalıştırmadan önce, tüm veritabanı göçlerini uygulayın:
+  ```bash
+  pnpm db:migrate
+  ```
+  Bu komut, bekleyen tüm şema değişikliklerini uygulamak için Drizzle ORM'nin göç çalıştırıcısını kullanır.
+</Note>
+
+---
+
+### Önbellek ve Oturumlar (Redis)
+
+| Değişken | Gerekli | Açıklama | Örnek |
+|----------|---------|----------|-------|
+| `REDIS_HOST` | ✅ Gerekli | Redis sunucusunun ana bilgisayar adı veya IP adresi. | `localhost` veya `redis` (Docker servis adı) |
+| `REDIS_PORT` | ✅ Gerekli | Redis'in dinlediği port. Varsayılan olarak standart Redis portunu kullanır. | `6379` |
+| `REDIS_PASSWORD` | ⚠️ Önerilir | Redis kimlik doğrulaması için parola. Yalnızca Redis örneğinizin harici erişimi olmayan güvenli bir özel ağda olması durumunda boş bırakın. | `your-redis-password` |
+
+<Warning>
+  Redis, tüm kimlik doğrulaması yapılmış kullanıcılar, çalışanlar ve cihazlar için aktif oturum verilerini saklar. Herhangi bir üretim ortamında Redis örneğinizin herkese açık olarak erişilebilir olmadığından ve güçlü bir parolayla korunduğundan emin olun.
+</Warning>
+
+---
+
+### E-posta (Resend)
+
+| Değişken | Gerekli | Açıklama | Örnek |
+|----------|---------|----------|-------|
+| `RESEND_API_KEY` | ✅ Gerekli | [Resend](https://resend.com) hesabınızdan API anahtarı. Tüm işlemsel e-postalar (doğrulama, parola sıfırlama, davetler) için gereklidir. | `re_xxxxxxxxxxxxxxxxxx` |
+| `MAIL_FROM_ADDRESS` | ✅ Gerekli | İşlemsel e-postalar gönderilirken kullanılan "Kimden" e-posta adresi. Resend hesabınızda doğrulanmış bir gönderen alan adı olmalıdır. | `noreply@staffinout.com` |
+
+---
+
+### AI Rehber (OpenRouter)
+
+| Değişken | Gerekli | Açıklama | Örnek |
+|----------|---------|----------|-------|
+| `NUXT_OPEN_ROUTER_API_KEY` | ✅ Gerekli (AI etkinse) | [OpenRouter](https://openrouter.ai) hesabınızdan API anahtarı. AI rehber asistan özelliği için gereklidir. | `sk-or-v1-xxxxxxxxxxxx` |
+| `NUXT_OPEN_ROUTER_APP_TITLE` | İsteğe bağlı | Atıf ve faturalama panelleri için OpenRouter API isteklerinde gönderilen uygulama başlığı. | `StaffInOut` |
+| `NUXT_OPEN_ROUTER_HTTP_REFERER` | İsteğe bağlı | OpenRouter API istekleriyle gönderilen HTTP Referer başlığı değeri. Uygulamanızın herkese açık URL'si ile eşleşmelidir. | `https://app.staffinout.com` |
+| `NUXT_OPEN_ROUTER_MODEL_PRIMARY` | ✅ Gerekli (AI etkinse) | AI rehber istekleri için kullanılacak birincil LLM model tanımlayıcısı. Mevcut seçenekler için [OpenRouter model listesine](https://openrouter.ai/models) bakın. | `openai/gpt-4o` |
+| `NUXT_OPEN_ROUTER_MODEL_FALLBACK` | İsteğe bağlı | Birincil model kullanılamadığında veya hız sınırına ulaşıldığında kullanılacak yedek LLM modeli. | `anthropic/claude-3-haiku` |
+
+---
+
+## Tam `.env.example`
+
+Aşağıda, StaffInOut deposuyla dağıtılan kanonik örnek dosya yer almaktadır:
+
+```bash
+# AI Guide (OpenRouter)
+NUXT_OPEN_ROUTER_API_KEY=
+NUXT_OPEN_ROUTER_APP_TITLE=StaffInOut
+NUXT_OPEN_ROUTER_HTTP_REFERER=https://app.staffinout.com
+NUXT_OPEN_ROUTER_MODEL_PRIMARY=
+NUXT_OPEN_ROUTER_MODEL_FALLBACK=
+
+# Transactional Email (Resend)
+MAIL_FROM_ADDRESS=
+RESEND_API_KEY=
+
+# Database (PostgreSQL)
+POSTGRES_URL=
+DATABASE_NAME=
+
+# Cache & Sessions (Redis)
+REDIS_HOST=
+REDIS_PORT=6379
+REDIS_PASSWORD=
+
+# Application
+BASE_URL=
+```
+
+---
+
+## Ortam Değişkeni Kontrol Listesi
+
+Yayına almadan önce bu kontrol listesini kullanın:
+
+<Steps>
+  <Step title="BASE_URL'yi ayarlayın">
+    `BASE_URL`'nin kullanıcılarınızın erişeceği tam URL ile eşleştiğini (dahil `https://` ve sonunda eğik çizgi olmadan) doğrulayın.
+  </Step>
+  <Step title="PostgreSQL yapılandırın">
+    `POSTGRES_URL` ve `DATABASE_NAME`'in çalışan bir PostgreSQL örneğine işaret ettiğinden emin olun. Şemayı uygulamak için `pnpm db:migrate` komutunu çalıştırın.
+  </Step>
+  <Step title="Redis yapılandırın">
+    `REDIS_HOST`, `REDIS_PORT` ve `REDIS_PASSWORD`'un ayarlandığından ve Redis örneğinin uygulama konteynerinden erişilebilir olduğundan emin olun.
+  </Step>
+  <Step title="E-posta yapılandırın">
+    `RESEND_API_KEY` ve `MAIL_FROM_ADDRESS`'i ayarlayın. Resend panelinizde gönderen alan adını doğrulayın ve ardından bir test e-postası gönderin.
+  </Step>
+  <Step title="AI yapılandırın (isteğe bağlı)">
+    AI rehber özelliğini kullanıyorsanız `NUXT_OPEN_ROUTER_API_KEY`, `NUXT_OPEN_ROUTER_MODEL_PRIMARY` ve isteğe bağlı olarak `NUXT_OPEN_ROUTER_MODEL_FALLBACK`'i ayarlayın.
+  </Step>
+  <Step title="Güvenliği gözden geçirin">
+    Sürüm kontrolüne hiçbir gizli bilginin dahil edilmediğini doğrulayın. Dağıtım platformunuzun gizli anahtar enjeksiyon mekanizmasını kullanın.
+  </Step>
+</Steps>

@@ -1,0 +1,427 @@
+---
+title: "Konumlar API'si: Devam Giriş Noktalarını Yapılandırın"
+sidebarTitle: "Konumlar"
+description: "Devam takibi için konumlar oluşturun ve yönetin. GPS coğrafi çit, giriş stratejileri, konum grupları ve kiosk ekran ayarlarını yapılandırın."
+---
+
+Konumlar, çalışanların ve ziyaretçilerin giriş veya çıkış yaptığı fiziksel veya mantıksal noktalardır. Her konum, coğrafi çit uygulaması için GPS koordinatlarına bağlanabilir, organizasyonel netlik için bir gruba atanabilir ve bir veya daha fazla oturum açma stratejisi (QR kodu, PIN, kimlik bilgileri vb.) ile yapılandırılabilir. Tüm istekler geçerli bir `staffio_session` çerezi gerektirir.
+
+## Uç nokta özeti
+
+| Yöntem | Yol | Açıklama |
+|--------|------|-------------|
+| `GET` | `/api/v1/locations` | Tüm konumları listele |
+| `POST` | `/api/v1/locations` | Bir konum oluştur |
+| `GET` | `/api/v1/locations/:locationId` | Tek bir konumu al |
+| `PATCH` | `/api/v1/locations/:locationId` | Bir konumu güncelle |
+| `DELETE` | `/api/v1/locations/:locationId` | Bir konumu yumuşak sil |
+| `PATCH` | `/api/v1/locations/:locationId/entry-types` | Oturum açma stratejilerini güncelle |
+| `PATCH` | `/api/v1/locations/:locationId/group` | Konumun grubunu değiştir |
+| `GET` | `/api/v1/locations/:locationId/display` | Kiosk ekran bilgilerini al |
+| `GET` | `/api/v1/location-groups` | Tüm konum gruplarını listele |
+
+---
+
+## Konumları listele
+
+<br />
+
+**`GET /api/v1/locations`**
+
+Kuruluşunuzdaki tüm konumların sayfalanmış bir listesini döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="page" type="number">
+  Sayfa numarası (1 tabanlı). Varsayılan `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Sayfa başına kayıt. Varsayılan `20`.
+</ParamField>
+
+<ParamField query="groupId" type="string">
+  Konumları belirli bir grup kimliğine göre filtrele.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "loc_01abc",
+      "organizationId": "org_abc123",
+      "displayName": "Head Office - Main Entrance",
+      "latitude": "37.7749",
+      "longitude": "-122.4194",
+      "radiusMeters": 50,
+      "locationGroupId": "grp_01",
+      "loginStrategiesMask": 7,
+      "isDeleted": false,
+      "createdAt": "2024-01-10T09:00:00Z",
+      "updatedAt": "2024-05-20T14:00:00Z"
+    }
+  ],
+  "meta": {
+    "total": 8,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/locations" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir konum oluştur
+
+<br />
+
+**`POST /api/v1/locations`**
+
+Yeni bir devam konumu oluşturur. Bunu mevcut bir gruba atayabilir veya aynı istekte yeni bir grup oluşturabilirsiniz.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### İstek gövdesi
+
+<ParamField body="displayName" type="string" required>
+  Konum için insan tarafından okunabilir bir ad (ör. `"Head Office - Main Entrance"`).
+</ParamField>
+
+<ParamField body="locationGroupId" type="string">
+  Bu konumun atanacağı mevcut bir konum grubunun kimliği. `newLocationGroupName` ile birlikte kullanılamaz.
+</ParamField>
+
+<ParamField body="newLocationGroupName" type="string">
+  Bu adla yeni bir grup oluşturur ve konumu ona atar. `locationGroupId` ile birlikte kullanılamaz.
+</ParamField>
+
+<ParamField body="latitude" type="string">
+  Coğrafi çit uygulaması için konumun enlemi (ör. `"37.7749"`).
+</ParamField>
+
+<ParamField body="longitude" type="string">
+  Coğrafi çit uygulaması için konumun boylamı (ör. `"-122.4194"`).
+</ParamField>
+
+<ParamField body="radiusMeters" type="number">
+  Metre cinsinden coğrafi çit yarıçapı. Çalışanların giriş yapabilmesi için bu yarıçap içinde olmaları gerekir. Yalnızca enlem ve boylam ayarlandığında geçerlidir.
+</ParamField>
+
+<Note>
+  `latitude` ve `longitude`'ı atlarsanız, bu konum için coğrafi çit uygulaması devre dışı bırakılır ve çalışanlar her yerden giriş yapabilir.
+</Note>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "loc_01abc",
+    "organizationId": "org_abc123",
+    "displayName": "Head Office - Main Entrance",
+    "latitude": "37.7749",
+    "longitude": "-122.4194",
+    "radiusMeters": 50,
+    "locationGroupId": "grp_01",
+    "loginStrategiesMask": 0,
+    "isDeleted": false,
+    "createdAt": "2024-06-01T08:00:00Z",
+    "updatedAt": "2024-06-01T08:00:00Z"
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/locations" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "Head Office - Main Entrance",
+    "newLocationGroupName": "San Francisco Campus",
+    "latitude": "37.7749",
+    "longitude": "-122.4194",
+    "radiusMeters": 50
+  }'
+```
+
+---
+
+## Bir konumu al
+
+<br />
+
+**`GET /api/v1/locations/:locationId`**
+
+Kimliğine göre tek bir konumu alır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="locationId" type="string" required>
+  Konumun benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/locations/loc_01abc" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir konumu güncelle
+
+<br />
+
+**`PATCH /api/v1/locations/:locationId`**
+
+Mevcut bir konumdaki bir veya daha fazla alanı günceller. Yalnızca istek gövdesine dahil edilen alanlar değiştirilir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="locationId" type="string" required>
+  Güncellenecek konumun benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+Tüm alanlar isteğe bağlıdır.
+
+<ParamField body="displayName" type="string">Güncellenmiş görünen ad.</ParamField>
+<ParamField body="latitude" type="string">Güncellenmiş enlem.</ParamField>
+<ParamField body="longitude" type="string">Güncellenmiş boylam.</ParamField>
+<ParamField body="radiusMeters" type="number">Metre cinsinden güncellenmiş coğrafi çit yarıçapı.</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/locations/loc_01abc" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"displayName": "Head Office - Side Entrance", "radiusMeters": 75}'
+```
+
+---
+
+## Bir konumu sil
+
+<br />
+
+**`DELETE /api/v1/locations/:locationId`**
+
+Bir konumu yumuşak siler. Kayıt veritabanında korunur ve geçmiş erişim günlüklerinde görünmeye devam eder, ancak konum artık yeni girişleri kabul etmez.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="locationId" type="string" required>
+  Silinecek konumun benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/locations/loc_01abc" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Oturum açma stratejilerini güncelle
+
+<br />
+
+**`PATCH /api/v1/locations/:locationId/entry-types`**
+
+Bir bit maskesi kullanarak bir konum için hangi giriş yöntemlerinin etkinleştirildiğini ayarlar. Her bit konumu bir oturum açma stratejisine karşılık gelir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="locationId" type="string" required>
+  Konumun benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+<ParamField body="loginStrategiesMask" type="number" required>
+  Etkinleştirilen oturum açma stratejilerinin bit maskesi. Değerleri bit düzeyinde OR kullanarak birleştirin:
+
+  | Bit | Değer | Strateji |
+  |-----|-------|----------|
+  | 0 | `1` | Dinamik QR |
+  | 1 | `2` | Statik QR |
+  | 2 | `4` | PIN |
+  | 3 | `8` | Kullanıcı adı + parola |
+
+  Örneğin, Dinamik QR ve PIN'i etkinleştirmek için `loginStrategiesMask`'ı `5` olarak ayarlayın (`1 | 4`).
+</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/locations/loc_01abc/entry-types" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"loginStrategiesMask": 5}'
+```
+
+---
+
+## Konum grubunu değiştir
+
+<br />
+
+**`PATCH /api/v1/locations/:locationId/group`**
+
+Bir konumu farklı bir gruba taşır veya yeni bir grup oluşturur ve konumu ona atar.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="locationId" type="string" required>
+  Konumun benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+<ParamField body="locationGroupId" type="string">
+  Bu konumun taşınacağı mevcut bir grubun kimliği. `newLocationGroupName` ile birlikte kullanılamaz.
+</ParamField>
+
+<ParamField body="newLocationGroupName" type="string">
+  Bu adla yeni bir grup oluşturur ve konumu ona taşır. `locationGroupId` ile birlikte kullanılamaz.
+</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/locations/loc_01abc/group" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"locationGroupId": "grp_02"}'
+```
+
+---
+
+## Kiosk ekran bilgilerini al
+
+<br />
+
+**`GET /api/v1/locations/:locationId/display`**
+
+Belirli bir konumdaki bir kiosk cihazı için, konum adı, etkinleştirilen oturum açma stratejileri ve etkin bir QR belirteci dahil ekran yapılandırmasını döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="locationId" type="string" required>
+  Konumun benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/locations/loc_01abc/display" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "locationId": "loc_01abc",
+    "displayName": "Head Office - Main Entrance",
+    "loginStrategiesMask": 7,
+    "qrToken": "eyJhbGciOiJIUzI1NiJ9...",
+    "qrExpiresAt": "2024-06-01T09:05:00Z"
+  }
+}
+```
+
+---
+
+## Konum gruplarını listele
+
+<br />
+
+**`GET /api/v1/location-groups`**
+
+Kuruluşunuz için tüm konum gruplarını döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    { "id": "grp_01", "displayName": "San Francisco Campus", "locationCount": 3 },
+    { "id": "grp_02", "displayName": "New York Office", "locationCount": 2 }
+  ]
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/location-groups" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Konum nesne referansı
+
+<ResponseField name="id" type="string">
+  Konum için benzersiz tanımlayıcı.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  Bu konumun ait olduğu kuruluş.
+</ResponseField>
+
+<ResponseField name="displayName" type="string">
+  Konum için insan tarafından okunabilir ad.
+</ResponseField>
+
+<ResponseField name="latitude" type="string">
+  Ayarlanmışsa, coğrafi çit için kullanılan enlem koordinatı.
+</ResponseField>
+
+<ResponseField name="longitude" type="string">
+  Ayarlanmışsa, coğrafi çit için kullanılan boylam koordinatı.
+</ResponseField>
+
+<ResponseField name="radiusMeters" type="number">
+  Coğrafi çit yapılandırıldıysa, metre cinsinden coğrafi çit yarıçapı.
+</ResponseField>
+
+<ResponseField name="locationGroupId" type="string">
+  Bu konumun ait olduğu grubun kimliği, varsa.
+</ResponseField>
+
+<ResponseField name="loginStrategiesMask" type="number">
+  Hangi giriş yöntemlerinin etkinleştirildiğini gösteren bit maskesi.
+</ResponseField>
+
+<ResponseField name="isDeleted" type="boolean">
+  Konumun yumuşak silinmiş olup olmadığı.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Konumun oluşturulduğu ISO 8601 zaman damgası.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  En son güncellemenin ISO 8601 zaman damgası.
+</ResponseField>

@@ -1,0 +1,306 @@
+---
+title: "StaffInOut Hesabınızda Çalışanları Ekleyin ve Yönetin"
+sidebarTitle: "Çalışanlar"
+description: "Çalışan kayıtları oluşturun, departmanlar atayın, giriş kimlik bilgileri ve PIN'ler ayarlayın ve StaffInOut'ta aktif çalışma durumunu yönetin."
+---
+
+Çalışanlar, StaffInOut'ta yoklamalarını takip ettiğiniz kişilerdir. Her çalışan; kendi giriş kimlik bilgileri, isteğe bağlı bir PIN'i ve isteğe bağlı iletişim ve departman ayrıntıları içeren kendi kaydına sahip olur. Bu, yönetici veya müdür hesaplarınızdan ayrıdır — çalışanlar özel bir kimlik doğrulama portalı kullanır ve yönetim panosuna erişimleri yoktur.
+
+<Note>
+  Çalışanlar, yönetici ve müdür kullanıcılarından tamamen ayrı bir kimlik doğrulama sistemi kullanır. Bir çalışan giriş yaptığında, oturumu tamamen organizasyonunuza sınırlıdır ve herhangi bir yönetim özelliğine erişim vermez.
+</Note>
+
+## Çalışanlar ve Kullanıcılar
+
+| | Çalışan | Kullanıcı (Yönetici / Müdür) |
+|---|---|---|
+| **Amaç** | Giriş-çıkış yapma, QR kod tarama | Ayarları yapılandırma, raporları görüntüleme, kayıtları yönetme |
+| **Giriş portalı** | `/{lang}/org/{slug}/auth/sign-in` | `/sign-in` |
+| **Pano erişimi** | Yok | Var |
+| **Vardiyalara / rotalara atanır** | Evet | Hayır |
+
+## Çalışan kaydı alanları
+
+Her çalışan kaydı, gerekli ve isteğe bağlı alanlardan oluşan bir set içerir.
+
+### Gerekli alanlar
+
+<ParamField body="firstName" type="string" required>
+  Çalışanın adı.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  Çalışanın soyadı.
+</ParamField>
+
+<ParamField body="username" type="string" required>
+  Çalışanın çalışan portalına giriş yapmak için kullandığı benzersiz bir kullanıcı adı. Otomatik öneri yardımcısı için [Kullanıcı adı oluşturma](#generating-a-username) bölümüne bakın.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Çalışanın giriş şifresi. Güvenli bir şekilde saklanır ve API yanıtlarında asla döndürülmez.
+</ParamField>
+
+### İsteğe bağlı alanlar
+
+<ParamField body="pin" type="string">
+  Hızlı kiyosk girişleri için kullanılan sayısal bir PIN. Organizasyonunuzda benzersiz olmalıdır. PIN tabanlı yoklama kullanmıyorsanız boş bırakın.
+</ParamField>
+
+<ParamField body="email" type="string">
+  Çalışanın e-posta adresi. Etkinleştirildiğinde bildirimler için kullanılır.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Çalışanın telefon numarası.
+</ParamField>
+
+<ParamField body="department" type="string">
+  Serbest metin departman etiketi (örneğin, `"Warehouse"` veya `"Front Desk"`). Filtreleme ve raporlama için kullanılır.
+</ParamField>
+
+## Çalışan oluşturma
+
+### Panodan
+
+<Steps>
+  <Step title="Çalışanlar sayfasını açın">
+    Kenar çubuğunda **İşgücü → Çalışanlar** bölümüne gidin, ardından **Çalışan Ekle**'ye tıklayın.
+  </Step>
+  <Step title="Gerekli alanları doldurun">
+    Çalışanın adını, soyadını, kullanıcı adını ve geçici bir şifreyi girin. Hangi formatı kullanacağınızdan emin değilseniz kullanıcı adı önerme aracını kullanın (aşağıya bakın).
+  </Step>
+  <Step title="İsteğe bağlı ayrıntıları ekleyin">
+    İsteğe bağlı olarak bir PIN, e-posta adresi, telefon numarası ve departman ayarlayın.
+  </Step>
+  <Step title="Kaydı kaydedin">
+    **Çalışan Oluştur**'a tıklayın. Kayıt anında oluşturulur ve çalışan hemen giriş yapabilir.
+  </Step>
+</Steps>
+
+### API üzerinden
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/employees \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "username": "jane.smith",
+    "password": "Temp@1234",
+    "pin": "7291",
+    "email": "jane.smith@example.com",
+    "department": "Warehouse"
+  }'
+```
+
+Başarılı bir yanıt, sistem tarafından atanan `id` ve `organizationId` dahil olmak üzere tam `EmployeeRecord` nesnesini döndürür.
+
+## Kullanıcı adı oluşturma
+
+StaffInOut, manuel olarak yazmanıza gerek kalmaması için çalışanın tam adına dayalı olarak bir kullanıcı adı önerebilir.
+
+```bash
+GET /api/v1/employees/generate-username?fullname=Jane+Smith
+```
+
+Uç nokta, çağrı anında organizasyonunuzda kullanılabilir olduğu garanti edilen `jane.smith` veya `jsmith` gibi biçimlendirilmiş bir öneri döndürür.
+
+Oluşturma formunu göndermeden önce belirli bir kullanıcı adını veya PIN'i de doğrulayabilirsiniz:
+
+```bash
+# Kullanıcı adının zaten alınıp alınmadığını kontrol edin
+GET /api/v1/employees/check-username?username=jane.smith
+
+# Bir PIN'in zaten kullanımda olup olmadığını kontrol edin
+GET /api/v1/employees/check-pin?pin=7291
+```
+
+Her iki uç nokta da bir boolean `isAvailable` alanı döndürür.
+
+## Çalışan giriş portalı
+
+Çalışanlar şu adresten giriş yapar:
+
+```
+https://app.staffinout.com/{lang}/org/{slug}/auth/sign-in
+```
+
+`{lang}` yerine yerel ayar kodunu (örneğin, `en`) ve `{slug}` yerine organizasyonunuzun benzersiz slug'ını yazın. Organizasyon slug'ınızı **Ayarlar → Organizasyon**'da bulabilirsiniz.
+
+<Warning>
+  Çalışanların QR kodlarını tarayabilmesi için önce çalışan portalına giriş yapması gerekir. Aktif bir oturum olmadan bir QR kodu taramak, çalışanı önce giriş yapması için yönlendirir.
+</Warning>
+
+## Çalışanları toplu içe aktarma
+
+Büyük bir ekibi işe alıyorsanız, bir XLSX dosyası yükleyerek aynı anda birden fazla çalışan kaydı oluşturabilirsiniz.
+
+<Steps>
+  <Step title="Şablonu indirin">
+    **Çalışanlar** sayfasında **İçe Aktar**'a ve ardından **Şablonu İndir**'e tıklayarak doğru biçimlendirilmiş elektronik tabloyu alın.
+  </Step>
+  <Step title="Elektronik tabloyu doldurun">
+    Her satır bir çalışanı temsil eder. En azından gerekli sütunları doldurun: `firstName`, `lastName`, `username` ve `password`.
+  </Step>
+  <Step title="Dosyayı yükleyin">
+    **İçe Aktar**'a tıklayın, tamamlanmış XLSX dosyanızı seçin ve **Yükle**'ye tıklayın. StaffInOut her satırı doğrular ve içe aktarmayı yürütmeden önce herhangi bir hatayı bildirir.
+  </Step>
+</Steps>
+
+<Note>
+  Doğrulama hatası olan satırlar atlanır. İçe aktarma raporu, hangi satırların hangi nedenle başarısız olduğunu tam olarak gösterir, böylece bunları düzeltip yalnızca başarısız satırları yeniden yükleyebilirsiniz.
+</Note>
+
+## Çalışan verilerini dışa aktarma
+
+Çalışan listenizi dışa aktarmak için Çalışanlar sayfasında **Dışa Aktar**'a tıklayın. StaffInOut, mevcut filtrelerinize göre görünen tüm kayıtları içeren bir XLSX dosyası indirir.
+
+## API üzerinden çalışanları listeleme ve getirme
+
+Tüm çalışanların sayfalanmış bir listesini getirin:
+
+```bash
+GET /api/v1/employees
+```
+
+Kimliğe göre tek bir çalışan kaydı getirin:
+
+```bash
+GET /api/v1/employees/:employeeId
+```
+
+## Çalışanları filtreleme ve arama
+
+Çalışan listesini daraltmak için filtre çubuğunu kullanın:
+
+| Filtre | Açıklama |
+|---|---|
+| **Durum** | Yalnızca aktif veya pasif çalışanları göster (`isActive`) |
+| **Departman** | Bir veya daha fazla departman etiketine göre filtrele |
+| **Oluşturulma tarihinden itibaren** | Bu tarihte veya sonrasında oluşturulan çalışanları göster (`createdAtFrom`) |
+| **Oluşturulma tarihine kadar** | Bu tarihte veya öncesinde oluşturulan çalışanları göster (`createdAtTo`) |
+
+Birden fazla filtreyi birleştirebilirsiniz ve sonuçlar gerçek zamanlı olarak güncellenir.
+
+## Çalışanları aktif ve pasif hale getirme
+
+Bir çalışanı pasif hale getirmek, kayıtlarını veya geçmişini kalıcı olarak silmeden giriş yapmasını ve tarama yapmasını engeller.
+
+<Steps>
+  <Step title="Çalışan kaydını açın">
+    Çalışanlar sayfasındaki çalışanın adına tıklayın.
+  </Step>
+  <Step title="Durumunu değiştirin">
+    Kaydın sağ üst köşesindeki **Aktif / Pasif** anahtarını kullanın, ardından değişikliği onaylayın.
+  </Step>
+</Steps>
+
+Bir çalışanı yeniden etkinleştirmek için **Pasif** ile filtreleyin, kaydını açın ve tekrar **Aktif** yapın.
+
+## Zaman atamalarını görüntüleme
+
+Her çalışan bir veya daha fazla [Vardiyaya](/tr/workforce/shifts) ve [Rotaya](/tr/workforce/routes) atanabilir. Belirli bir çalışan için mevcut tüm atamaları görmek için:
+
+```bash
+GET /api/v1/employees/:employeeId/time-assignments
+```
+
+Bu, çalışanın şu anda bağlı olduğu vardiyaların ve rotaların listesini döndürür; bunları çalışan detay sayfasının **Zaman Atamaları** sekmesinde de gözden geçirebilirsiniz.
+
+## Çalışan geçmişini görüntüleme
+
+StaffInOut, bir çalışan kaydında yapılan her değişikliğin — kim tarafından ne zaman yapıldığı da dahil — tam bir denetim izini tutar.
+
+```bash
+GET /api/v1/employees/:employeeId/history
+```
+
+Bu günlüğü çalışan detay sayfasının **Geçmiş** sekmesinde de görüntüleyebilirsiniz. Günlük, her güncellemede tam olarak neyin değiştiğini görebilmeniz için alan düzeyinde farkları gösterir.
+
+## Çalışan kaydını güncelleme
+
+Bir güncelleme isteğinde tüm alanlar isteğe bağlıdır, böylece yalnızca değişmesi gereken alanları yamalayabilirsiniz:
+
+```bash
+curl -X PATCH https://app.staffinout.com/api/v1/employees/:employeeId \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "department": "Front Desk",
+    "phone": "+1-555-0100"
+  }'
+```
+
+## API üzerinden çalışanları aktif ve pasif hale getirme
+
+Bir çalışanın aktif durumunu doğrudan durum uç noktası aracılığıyla güncelleyebilirsiniz:
+
+```bash
+PATCH /api/v1/employees/:employeeId/status
+```
+
+```json
+{
+  "isActive": false
+}
+```
+
+Daha önce pasif hale getirilmiş bir çalışanı yeniden etkinleştirmek için `isActive` değerini `true` olarak ayarlayın.
+
+## Vardiya atama ve kaldırma
+
+Doğrudan çalışan kaydından bir çalışanı bir vardiyaya atamak için:
+
+```bash
+POST /api/v1/employees/:employeeId/shifts
+```
+
+```json
+{
+  "shiftId": "shift_01hx5a2c00"
+}
+```
+
+Belirli bir vardiya atamasını kaldırmak için:
+
+```bash
+DELETE /api/v1/employees/:employeeId/shifts/:shiftId
+```
+
+Vardiyaları oluşturma ve yönetme hakkında tüm ayrıntılar için [Vardiyalar](/tr/workforce/shifts) bölümüne bakın.
+
+## Rota atama ve kaldırma
+
+Doğrudan çalışan kaydından bir çalışanı bir rotaya atamak için:
+
+```bash
+POST /api/v1/employees/:employeeId/routes
+```
+
+```json
+{
+  "routeId": "route_01hx6b3d00"
+}
+```
+
+Belirli bir rota atamasını kaldırmak için:
+
+```bash
+DELETE /api/v1/employees/:employeeId/routes/:routeId
+```
+
+Rotaları oluşturma ve yönetme hakkında tüm ayrıntılar için [Rotalar](/tr/workforce/routes) bölümüne bakın.
+
+## Çalışan kaydını silme
+
+Bir çalışan kaydını şu şekilde kalıcı olarak silin:
+
+```bash
+DELETE /api/v1/employees/:employeeId
+```
+
+<Warning>
+  Bir çalışanı silmek geri alınamaz. İlişkili tüm yoklama kayıtları çalışan kimliğine atıfta bulunur ve denetim amacıyla saklanır, ancak çalışanın kişisel ayrıntıları kalıcı olarak kaldırılır. Daha sonra yeniden etkinleştirmeniz gerekebilecekse, bunun yerine çalışanı pasif hale getirmeyi düşünün.
+</Warning>

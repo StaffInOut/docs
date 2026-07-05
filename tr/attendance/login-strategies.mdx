@@ -1,0 +1,166 @@
+---
+title: "Yoklama Giriş Yöntemleri: QR Kodları, PIN ve Form Girişi"
+sidebarTitle: "Giriş Yöntemleri"
+description: "Çalışanların her lokasyonda nasıl giriş yapacağını yapılandırın. StaffInOut; dinamik QR kodları, statik QR kodları, PIN girişi ve kullanıcı adı-şifre formlarını destekler."
+---
+
+StaffInOut, çalışanların yoklamalarını kaydetmesi için dört yol sunar — bir kiyosk ekranında dönen QR kodlarından basit bir PIN paneline kadar. Bu giriş yöntemlerinden birini veya daha fazlasını her Lokasyon Grubunda etkinleştirebilir, donanım kurulumunuza ve güvenlik gereksinimlerinize uyacak şekilde bunları karıştırıp eşleştirebilirsiniz.
+
+<Note>
+  Giriş yöntemleri **Lokasyon Grubu** düzeyinde yapılandırılır. Aynı grup içindeki her lokasyon, aynı etkinleştirilmiş stratejiler setini paylaşır.
+</Note>
+
+## Giriş Yöntemlerinin Karşılaştırması
+
+| Strateji | Gerekli Donanım | Çalışan Eylemi | Notlar |
+|---|---|---|---|
+| Dinamik QR | Kiyosk ekranı | Telefonla QR tarar | En güvenli — kod periyodik olarak dönüşür |
+| Statik QR | Basılı veya sabit QR görseli | Telefonla QR tarar | Daha basit kurulum, ekran gerektirmez |
+| Form | Kiyosk veya kişisel cihaz | Kullanıcı adı + şifre girer | Akıllı telefon olmadan çalışır |
+| PIN | Kiyosk tuş takımı veya dokunmatik ekran | Kısa bir sayısal PIN girer | Organizasyon ayarlarında PIN girişinin etkin olmasını gerektirir |
+
+## Dinamik QR
+
+**Dinamik QR** kodu, bir kiyosk ekranında görüntülenir ve düzenli aralıklarla otomatik olarak yenilenir. Bir çalışan geldiğinde, StaffInOut mobil uygulamasını (veya kamerayı) açar, ekrandaki kodu tarar ve girişi anında kaydedilir.
+
+QR koduna gömülü belirteç döndüğü için, eski ekran görüntüleri veya tekrar oynatılan kodlar bir girişi taklit etmek için kullanılamaz — bu da onu paylaşılan kiyosk dağıtımları için en güvenli seçenek yapar.
+
+**Ne zaman kullanılmalı:** özel bir ekranın (tablet, TV, e-mürekkep ekran) sürekli çalışabileceği herhangi bir lokasyon. [Cihaz Yönetimi](/tr/attendance/device-management) ile iyi uyum sağlar.
+
+### Tarama nasıl çalışır
+
+Çalışanın cihazı, taranan belirteci mevcut GPS koordinatlarıyla birlikte gönderir (coğrafi çit etkinleştirilmişse):
+
+```bash
+POST /api/v1/access/scan
+```
+
+```json
+{
+  "locationId": "loc_01habc",
+  "qrToken": "<rotated-token>",
+  "qrType": "dynamicQr",
+  "latitude": 51.5074,
+  "longitude": -0.1278
+}
+```
+
+## Statik QR
+
+**Statik QR** kodu değişmez. Bir kez oluşturursunuz, sonra herhangi bir yere yazdırır veya sergilersiniz — bir posterde, bir kapı çıkartmasında veya kalıcı bir ekranda. Çalışanlar giriş yapmak için onu telefonlarıyla tararlar.
+
+**Ne zaman kullanılmalı:** açık hava sahaları, iş panosu kiyoskları veya ikincil girişler gibi güçlü bir ekran çalıştıramayacağınız lokasyonlar.
+
+<Warning>
+  Kod hiç dönüşmediği için, QR'nin bir ekran görüntüsü orijinali taramak kadar geçerlidir. Statik QR'ı yalnızca fiziksel erişimin koda kimin ulaşabileceğini zaten kontrol ettiği ortamlarda kullanın.
+</Warning>
+
+### Tarama nasıl çalışır
+
+```bash
+POST /api/v1/access/scan
+```
+
+```json
+{
+  "locationId": "loc_01habc",
+  "qrToken": "<static-token>",
+  "qrType": "staticQr",
+  "latitude": 51.5074,
+  "longitude": -0.1278
+}
+```
+
+## Form (Kullanıcı Adı ve Şifre)
+
+**Form** stratejisi, çalışanın yoklamayı kaydetmek için kullanıcı adını ve şifresini yazdığı bir giriş formu sunar — bu, paylaşılan bir kiyosk ekranında veya çalışanın kendi cihazında olabilir.
+
+**Ne zaman kullanılmalı:** çalışanların akıllı telefon taşımadığı lokasyonlarda veya bir telefon kamerası kullanılamadığında yedek olarak.
+
+```bash
+POST /api/v1/access/credentials
+```
+
+```json
+{
+  "locationId": "loc_01habc",
+  "username": "jane.doe",
+  "password": "••••••••"
+}
+```
+
+<Tip>
+  Çalışanların yalnızca fiziksel olarak lokasyonda olduklarında kimlik bilgilerini gönderebilmelerini sağlamak için Form stratejisini coğrafi çit ile birleştirin.
+</Tip>
+
+## PIN
+
+**PIN** stratejisi, bir çalışanın kiyosk tuş takımına veya dokunmatik ekrana kısa bir sayısal kod girmesine olanak tanır. Bu, fabrika zeminleri veya perakende depoları gibi yüksek geçiş noktalarında en hızlı seçenektir.
+
+**Ne zaman kullanılmalı:** hızın önemli olduğu ve tüm çalışanlara önceden atanmış bir PIN olan ortamlar.
+
+<Note>
+  PIN girişinin kiyoskta bir seçenek olarak görünmesi için önce **organizasyon düzeyinde etkinleştirilmesi** gerekir. Bir yönetici bunu **Ayarlar → Organizasyon → Çalışan PIN Girişi** bölümünden değiştirebilir.
+</Note>
+
+```bash
+POST /api/v1/access/pin
+```
+
+```json
+{
+  "locationId": "loc_01habc",
+  "pin": "7391"
+}
+```
+
+## Aktif Stratejileri Keşfetme — `/api/v1/access/prepare`
+
+Bir kiyosk veya cihaz, giriş arayüzünü oluşturmadan önce, bir lokasyon için o anda hangi giriş stratejilerinin etkinleştirildiğini öğrenmek için **prepare** uç noktasını çağırır:
+
+```bash
+GET /api/v1/access/prepare?locationId=loc_01habc
+```
+
+**Yanıt**
+
+```json
+{
+  "locationId": "loc_01habc",
+  "locationName": "Main Entrance",
+  "locationGroupId": "grp_01hxyz",
+  "locationGroupName": "Head Office",
+  "organizationName": "Acme Corp",
+  "organizationSlug": "acme-corp",
+  "organizationId": "org_01hdef",
+  "loginStrategies": {
+    "dynamicQr": true,
+    "staticQr": false,
+    "form": true,
+    "pin": false
+  },
+  "isPaired": true,
+  "deviceId": "dev_01hghi"
+}
+```
+
+Kiyosk, yalnızca ilgili sekmeleri veya düğmeleri göstermek için `loginStrategies` nesnesini kullanır — böylece çalışanlara asla devre dışı bırakılmış bir yöntem sunulmaz. `isPaired` bayrağı, bu cihazın [Cihaz Yönetimi](/tr/attendance/device-management) eşleştirme akışı aracılığıyla organizasyonunuza bağlanıp bağlanmadığını gösterir.
+
+## Bir Grupta Stratejileri Etkinleştirme veya Devre Dışı Bırakma
+
+Bir Lokasyon Grubu için aktif stratejileri entry-types uç noktası aracılığıyla güncelleyin:
+
+```bash
+PATCH /api/v1/locations/:locationId/entry-types
+```
+
+İstediğiniz strateji kombinasyonunu kodlayan `loginStrategiesMask` değerini iletin. Değişiklikler anında geçerli olur — o gruptaki tüm kiyosklar, `/api/v1/access/prepare` çağrısını bir sonraki yapışlarında yeni yapılandırmayı yansıtır.
+
+## Kaydedilen Diğer Giriş Türleri
+
+Yukarıdaki dört etkileşimli stratejinin yanı sıra, StaffInOut denetim amaçlı olarak etkinlik günlüğünde iki ek giriş türü daha kaydeder:
+
+- **credentials** — API üzerinden doğrudan yakalanan kullanıcı adı ve şifre gönderimi (kiyosk formundan farklıdır)
+- **manual** — bir yöneticinin veya müdürün bir çalışan adına kaydettiği giriş veya çıkış
+
+Bu türler erişim raporlarında görünür, ancak etkileşimli kiyosk stratejileri olarak ayarlanamaz.

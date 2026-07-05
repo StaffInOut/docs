@@ -1,0 +1,139 @@
+---
+title: "StaffInOut'ta Kuruluş Ayarlarınızı Yapılandırın"
+sidebarTitle: "Ayarlar"
+description: "Kuruluşunuzun saat dilimini, varsayılan izin haklarını ve cihaz eşleştirme ile çalışan PIN girişi dahil özellik bayraklarını yönetin."
+---
+
+Kuruluş Ayarları, StaffInOut çalışma alanınızın kontrol panelidir. Burada yapılandırdığınız değerler tüm kuruluşunuza global olarak uygulanır — devam sürelerinin nasıl yorumlanacağını, çalışanların hangi izinlere sahip olduğunu ve konumlarınızda hangi kimlik doğrulama yöntemlerinin kullanılabileceğini belirler. Bu ayarlarda yalnızca kuruluş sahipleri değişiklik yapabilir.
+
+## Ayar referansı
+
+Aşağıdaki tablo, mevcut her ayarı, türünü ve neyi kontrol ettiğini açıklar.
+
+| Ayar | Tür | Açıklama |
+|---|---|---|
+| `timezone` | dizgi (IANA) | Kuruluş genelindeki tüm zaman damgalarını ve devam kayıtlarını görüntülemek ve hesaplamak için kullanılan saat dilimi. |
+| `allowUserInvites` | boolean | Etkinleştirildiğinde, yalnızca sahipler değil, mevcut kuruluş üyeleri de yeni kullanıcılara e-posta davetleri gönderebilir. |
+| `devicePairingEnabled` | boolean | Etkinleştirildiğinde, devam olaylarını kaydetmek için fiziksel cihazlar konumlara eşleştirilebilir. |
+| `employeePinLoginEnabled` | boolean | Etkinleştirildiğinde, çalışanlar kiosk cihazlarında QR kod yerine sayısal PIN kullanarak kimlik doğrulayabilir. |
+| `yearlyLeaveDays` | sayı | Her izin döngüsünde her çalışana verilen varsayılan yıllık (tatil) izin hakkı (gün). |
+| `medicalLeaveDays` | sayı | Her izin döngüsünde her çalışana verilen varsayılan sağlık izni hakkı (gün). |
+| `otherLeaveDays` | sayı | Kuruluşunuz tarafından tanımlanan diğer izin kategorileri için varsayılan hak (gün). |
+
+## Ayar ayrıntıları
+
+### Saat dilimi
+
+Saat dilimi ayarı, tüm tarih ve saatlerin StaffInOut panelinde ve dışa aktarılan raporlarda nasıl görüntüleneceğini kontrol eder. Ayrıca vardiya eşleştirmesi, fazla mesai ve eksik mesai gibi devam hesaplamalarının nasıl yapılacağını da yönetir.
+
+<Warning>
+  Kuruluşunuzun saat dilimini değiştirmek, **ileride görüntülenen tüm tarih ve saatleri** etkiler. Geçmiş olay zaman damgaları UTC olarak saklanır ve kaydettikten hemen sonra yeni saat diliminde yeniden görüntülenir. Duvar saati zamanına göre tanımlanmış vardiyalar ve programlar (ör. "08:00 başlangıç") yeni saat dilimine göre yorumlanır. Herhangi bir saat dilimi değişikliğinden sonra vardiya ve program yapılandırmalarınızı gözden geçirin.
+</Warning>
+
+`America/New_York`, `Europe/London` veya `Asia/Kuala_Lumpur` gibi geçerli bir [IANA saat dilimi tanımlayıcısı](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) kullanın.
+
+### Kullanıcı davetlerine izin verme
+
+`allowUserInvites` `true` olduğunda, herhangi bir kuruluş üyesi [Üyeler](/tr/organization/members) sayfasından e-posta yoluyla yeni kullanıcılar davet edebilir. `false` olarak ayarlandığında, yalnızca kuruluş sahibi davet gönderebilir.
+
+<Tip>
+  Kuruluşunuzun merkezi bir BT veya İK işe alım süreci varsa, tüm yeni hesap oluşturma akışının tek bir rol üzerinden geçmesi için `allowUserInvites`'ı devre dışı bırakın.
+</Tip>
+
+### Cihaz eşleştirme
+
+`devicePairingEnabled`'ı `true` olarak ayarlamak, özel donanımı (tabletler, kiosklar veya diğer uyumlu cihazlar) belirli bir konuma eşleştirebilme özelliğini açar. Eşleştirilmiş cihazlar, o konuma atfedilen devam olaylarını otomatik olarak kaydeder.
+
+Bu ayarı devre dışı bırakmak mevcut cihaz eşleştirmelerini kaldırmaz ancak yeni eşleştirmelerin oluşturulmasını engeller.
+
+### Çalışan PIN girişi
+
+`employeePinLoginEnabled` `true` olduğunda, çalışanlar bir devam olayını kaydetmek için bir kiosk cihazında kişisel bir sayısal PIN girebilir. Bu, mobil QR taramanın pratik olmadığı ortamlarda kullanışlıdır.
+
+<Note>
+  PIN'ler her çalışan için ayrı ayrı belirlenir. Kuruluş genelinde PIN girişini etkinleştirmek otomatik olarak PIN atamaz — her çalışanın bu yöntemi kullanabilmesi için önceden bir PIN yapılandırılmış olmalıdır.
+</Note>
+
+### İzin hakları
+
+`yearlyLeaveDays`, `medicalLeaveDays` ve `otherLeaveDays` ayarları, bir izin döngüsünün başlangıcında her çalışana atanan varsayılan izin haklarını tanımlar. Bu değerler [İzin Bakiyesi raporunu](/tr/reports/leave-balance) doldurur ve izin talepleri onaylandığında düşülür.
+
+<Info>
+  Bireysel çalışan izin hakları çalışan bazında geçersiz kılınabilir. Kuruluş düzeyindeki ayarlar, özel geçersiz kılması olmayan çalışanlar için varsayılan olarak hizmet eder.
+</Info>
+
+## Ayarları güncelleme
+
+Aynı anda bir veya daha fazla ayarı güncellemek için bir `PATCH` isteği gönderin. Yalnızca değiştirmek istediğiniz alanları eklemeniz yeterlidir — atlanan alanlar mevcut değerlerini korur.
+
+```http
+PATCH /api/v1/org/settings
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+```
+
+**İstek gövdesi:**
+
+```json
+{
+  "timezone": "Asia/Kuala_Lumpur",
+  "yearlyLeaveDays": 14,
+  "medicalLeaveDays": 14,
+  "otherLeaveDays": 3,
+  "employeePinLoginEnabled": true,
+  "devicePairingEnabled": true,
+  "allowUserInvites": false
+}
+```
+
+**Başarılı yanıt (200 OK):**
+
+```json
+{
+  "timezone": "Asia/Kuala_Lumpur",
+  "allowUserInvites": false,
+  "devicePairingEnabled": true,
+  "employeePinLoginEnabled": true,
+  "yearlyLeaveDays": 14,
+  "medicalLeaveDays": 14,
+  "otherLeaveDays": 3
+}
+```
+
+### Kısmi güncelleme örneği
+
+Diğer ayarlara dokunmadan yalnızca izin haklarını güncellemek için:
+
+```http
+PATCH /api/v1/org/settings
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+
+{
+  "yearlyLeaveDays": 16,
+  "medicalLeaveDays": 12
+}
+```
+
+## Mevcut ayarları görüntüleme
+
+Mevcut kuruluş ayarlarını bir `GET` isteğiyle alın:
+
+```http
+GET /api/v1/org/settings
+Authorization: Bearer <your_api_token>
+```
+
+**Yanıt:**
+
+```json
+{
+  "timezone": "Asia/Kuala_Lumpur",
+  "allowUserInvites": false,
+  "devicePairingEnabled": true,
+  "employeePinLoginEnabled": true,
+  "yearlyLeaveDays": 16,
+  "medicalLeaveDays": 12,
+  "otherLeaveDays": 3
+}
+```

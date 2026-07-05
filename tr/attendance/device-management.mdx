@@ -1,0 +1,142 @@
+---
+title: "Yoklama Girişi için Kiyosk Cihazlarını Eşleştirin ve Yönetin"
+sidebarTitle: "Cihaz Yönetimi"
+description: "Tabletleri, PC'leri veya herhangi bir ekranı özel bir yoklama kiyoskuna dönüştürün. Cihazlar, çalışanların giriş yapması için QR kodları ve giriş formları gösterir."
+---
+
+StaffInOut'ta bir **cihaz**, yoklama giriş arayüzünü göstermek için ayırdığınız tarayıcı özellikli herhangi bir ekrandır — resepsiyonda monte edilmiş bir tablet, mola odasında bir PC, standda bir telefon veya hatta bir e-mürekkep ekran. Çalışanlar yaklaşır, QR kodunu tarar veya PIN'lerini girer ve girişleri o belirli cihaza karşı kaydedilir, böylece hangi kiyoskun kullanıldığına dair net bir denetim izi elde edersiniz.
+
+## Eşleştirme Nasıl Çalışır
+
+Bir cihaz organizasyonunuz tarafından güvenilir olarak kabul edilmeden önce tek seferlik bir **eşleştirme** sürecinden geçer. Eşleştirme, fiziksel ekranı StaffInOut hesabınıza bağlar, böylece ondan kaydedilen erişim olayları doğrulanmış bir cihaz kimliği taşır.
+
+<Steps>
+  <Step title="Cihazda QR ekran sayfasını açın">
+    Eşleştirmek istediğiniz cihazda, ilgili lokasyon için StaffInOut QR ekran URL'sine gidin:
+
+    ```
+    https://app.staffinout.com/display?locationId=loc_01habc
+    ```
+
+    Ekran giriş arayüzünü oluşturur ve aynı anda arka planda kendisini **eşleşmemiş bir cihaz** olarak kaydeder.
+  </Step>
+  <Step title="Yönetici panelinde cihazı bulun">
+    Ayrı bir tarayıcı penceresinde (yönetici olarak giriş yapmış olarak), **Yoklama → Cihazlar** bölümüne gidin. Yeni cihazı **Beklemede** durumuyla listelenmiş göreceksiniz — kullanıcı aracısı dizesinden algılanan tarayıcı adını, işletim sistemini ve cihaz türünü gösterir.
+  </Step>
+  <Step title="Cihazı eşleştirin">
+    Bekleyen cihazın yanındaki **Eşleştir**'e tıklayın. StaffInOut, cihazın eşleştirme belirtecini göndererek eşleştirmeyi tamamlar:
+
+    ```bash
+    POST /api/v1/devices/pairing/finalize
+    ```
+
+    ```json
+    {
+      "pairingToken": "<token-from-device>"
+    }
+    ```
+
+    Cihaz durumu **Finalized** olarak değişir ve kiyosk ekranı otomatik olarak yenilenir — cihazın kendisinde herhangi bir işlem yapmanız gerekmez.
+  </Step>
+  <Step title="Cihaza ad verin (isteğe bağlı)">
+    Cihaza tanınabilir bir **Görünen Ad** verin (örneğin, "Resepsiyon Tableti" veya "Depo Kiyoskusu 2"), böylece erişim raporlarında ve cihaz listesinde kolayca tanımlanabilir.
+  </Step>
+</Steps>
+
+<Note>
+  Eşleştirme akışı, bir yönetici eşleştirmeyi tamamladığı anda kiyosk ekranının otomatik olarak güncellenmesi için gerçek zamanlı bir bağlantı kullanır — cihazda manuel sayfa yenileme gerekmez.
+</Note>
+
+## Eşleştirme Durumları
+
+| Durum | Anlamı |
+|---|---|
+| `pending` | Cihaz ekran sayfasını açtı ve bir yönetici tarafından eşleştirilmeyi bekliyor |
+| `finalized` | Cihaz tam olarak eşleştirildi ve organizasyon tarafından güveniliyor |
+| `expired` | Bir yönetici eşleştirmeyi tamamlayamadan eşleştirme penceresi kapandı — yeniden başlatmak için ekran sayfasını tekrar açın |
+| `canceled` | Bir yönetici eşleştirme isteğini açıkça reddetti |
+
+## Eşleştirilmiş Cihazları Yönetme
+
+Organizasyonunuzla eşleştirilmiş her cihazı görmek için **Yoklama → Cihazlar** bölümüne gidin.
+
+### Cihaz ayrıntıları
+
+Her cihaz kaydı aşağıdaki bilgileri içerir:
+
+<ParamField body="displayName" type="string">
+  Cihaza atadığınız insan tarafından okunabilir etiket (örneğin, "Ön Kapı Kiyoskusu").
+</ParamField>
+
+<ParamField body="browserName" type="string">
+  Cihazda algılanan tarayıcı (örneğin, Chrome, Safari, Firefox).
+</ParamField>
+
+<ParamField body="osName" type="string">
+  Cihazda algılanan işletim sistemi (örneğin, Android, iPadOS, Windows).
+</ParamField>
+
+<ParamField body="deviceType" type="string">
+  Algılanan cihaz kategorisi (örneğin, tablet, masaüstü, mobil).
+</ParamField>
+
+<ParamField body="lastSeenAt" type="string (ISO 8601)">
+  Bu cihazdan kaydedilen en son etkinliğin zaman damgası. Çevrimdışı kalmış veya artık kullanılmayan kiyoskları tespit etmek için bunu kullanın.
+</ParamField>
+
+<ParamField body="isActive" type="boolean">
+  Cihazın şu anda aktif olup olmadığı. Pasif cihazlar, giriş etkinliklerini atarken seçenek olarak görünmez.
+</ParamField>
+
+### API üzerinden cihazları getirme
+
+```bash
+GET /api/v1/devices
+```
+
+Tek bir cihazı getirin:
+
+```bash
+GET /api/v1/devices/:deviceId
+```
+
+**Örnek yanıt**
+
+```json
+{
+  "id": "dev_01hghi",
+  "organizationId": "org_01hdef",
+  "displayName": "Reception Tablet",
+  "browserName": "Chrome",
+  "osName": "Android",
+  "deviceType": "tablet",
+  "lastSeenAt": "2024-06-15T09:32:00Z",
+  "isActive": true
+}
+```
+
+## Bir Cihazın Eşleştirmesini Kaldırma
+
+Bir kiyosku emekli ettiğinizde, bir ekranı farklı bir lokasyona yeniden atadığınızda veya bir cihazın tehlikeye girdiğinden şüphelendiğinizde cihazın eşleştirmesini kaldırın.
+
+```bash
+DELETE /api/v1/devices/:deviceId/pairing
+```
+
+Eşleştirme kaldırıldıktan sonra, cihaz aktif cihaz listenizden kaldırılır. Ekran hâlâ ekran sayfasını gösteriyorsa, yeni bir **eşleşmemiş** cihaz olarak algılanır ve eşleştirme akışını tekrar geçebilirsiniz.
+
+<Warning>
+  Bir cihazın eşleştirmesini kaldırmak, geçmiş erişim olay kayıtlarını **silmez**. O cihaz üzerinden kaydedilen tüm girişler, denetim amacıyla orijinal cihaz kimliği korunarak Etkinlik Günlüğü'nüzde ve raporlarınızda kalmaya devam eder.
+</Warning>
+
+## Eşleştirme Neden Önemli
+
+Eşleştirme, fiziksel bir ekran ile organizasyonunuz arasında doğrulanmış bir bağ oluşturur. Bu şu nedenlerle önemlidir:
+
+- **Denetim izi** — her erişim olayı, kullanılan kiyoskun `deviceId` değerini kaydeder, böylece her giriş için tam olarak hangi ekranın kullanıldığını görebilirsiniz.
+- **Güvenlik** — eşleşmemiş ekranlar organizasyonunuzun erişim olaylarıyla ilişkilendirilemez ve sahte girişlerin riski azalır.
+- **Görünürlük** — `lastSeenAt` zaman damgası, kiyosk çalışma süresini izlemenize ve çevrimdışı kalan ekranları hızlı bir şekilde belirlemenize olanak tanır.
+
+<Tip>
+  Tüm kiyoskların çevrimiçi olduğundan ve giriş yaptığından emin olmak için **Son Görülme** sütununu düzenli olarak kontrol edin. Bir günden fazla süredir görülmeyen bir cihazın büyük olasılıkla ilgilenilmesi gerekir.
+</Tip>

@@ -1,0 +1,175 @@
+---
+title: "Yetkilendirme Modeli: RBAC Rolleri ve Erişim Denetimi"
+sidebarTitle: "Yetkilendirme"
+description: "StaffInOut, platform rolleri (admin, user) ve organizasyon rolleri (owner, member) ile rol tabanlı erişim denetimi kullanır. Çalışanların ayrı kapsamlı erişimi vardır."
+---
+
+StaffInOut, her kimliği doğrulanmış principal'ın neyi görebileceğini ve neyi yapabileceğini yöneten katmanlı bir rol tabanlı erişim denetimi (RBAC) modelini uygular. Yetkilendirme, her API işleyicisinden önce çalışan bir **ara katman zincirinde** uygulanır ve çağıranın izinleri doğrulanmadan önce hiçbir iş mantığının çalışmamasını sağlar.
+
+---
+
+## Yetkilendirme Katmanları
+
+```
+Request
+   │
+   ▼
+[1] Slug Resolution Middleware
+    Resolves org slug → organizationId
+   │
+   ▼
+[2] Auth Middleware
+    Validates session cookie → attaches principal to context
+   │
+   ▼
+[3] Role Guard
+    Checks saasRole + orgRole (or employee/device scope)
+   │
+   ▼
+[4] Entitlement Check
+    Enforces subscription plan limits
+   │
+   ▼
+[5] API Handler
+    Business logic executes only if all guards pass
+```
+
+---
+
+## Platform Rolleri (`saasRole`)
+
+Her `User` kaydının, platform düzeyindeki erişimini belirleyen bir `saasRole`'u vardır:
+
+| Rol | Kimdir | Erişim |
+|-----|--------|--------|
+| `admin` | StaffInOut platform personeli | Tüm organizasyonlar arasında tam okuma/yazma erişimi. Platform yönetim rotalarına erişebilir (örneğin, abonelik yönetimi, küresel analitikler). |
+| `user` | Organizasyon üyeleri | Yalnızca açıkça üye oldukları organizasyonlar içindeki verilere erişebilir. Platform yönetici rotalarına erişemez. |
+
+<Warning>
+  `admin` saasRole'u yalnızca StaffInOut platform operatörleri içindir. Organizasyon sahipleri ve üyelerine her zaman `user` saasRole'u atanır.
+</Warning>
+
+**Yönetici muhafız ara katmanı**, tüm platform yönetim rotalarını korur. `saasRole = admin` olmayan bir principal'dan yönetici rotasına gelen herhangi bir istek, 403 yanıtı ile reddedilir.
+
+---
+
+## Organizasyon Rolleri (`orgRole`)
+
+Her organizasyon içinde, bir `User`'a organizasyonun verilerine erişimini kontrol eden bir `orgRole` atanır:
+
+| Rol | Kimdir | Erişim |
+|-----|--------|--------|
+| `owner` | Organizasyon kurucuları, birincil yöneticiler | Organizasyon üzerinde tam kontrol: tüm ayarları yönetebilir, kullanıcıları davet edebilir/kaldırabilir, çalışanları, konumları, cihazları, abonelikleri yönetebilir ve tüm verileri görüntüleyebilir. |
+| `member` | İK menajerleri, süpervizörler, operasyonel personel | Operasyonel erişim: katılım kaydedebilir, çalışanları ve vardiyaları yönetebilir, izin taleplerini onaylayabilir ve raporları görüntüleyebilir. Organizasyon ayarlarını veya diğer kullanıcıların rollerini değiştiremez. |
+
+<Note>
+  Bir kullanıcı farklı organizasyonlarda farklı `orgRole` değerlerine sahip olabilir. Örneğin, bir danışman bir organizasyonda `owner`, başka bir organizasyonda `member` olabilir.
+</Note>
+
+### Sahip (Owner) Yetkileri (temsili)
+
+- Organizasyon kullanıcılarını ekleme, düzenleme ve kaldırma
+- Organizasyon ayarlarını değiştirme (ad, saat dilimi, ülke, slug)
+- Abonelik ve faturalamayı yönetme
+- Konum ve konum gruplarını oluşturma ve silme
+- Cihaz eşleştirme ve eşleştirmeyi kaldırma
+- Tüm katılım verilerini görüntüleme ve dışa aktarma
+
+### Üye (Member) Yetkileri (temsili)
+
+- Erişim olaylarını kaydetme ve yönetme
+- Çalışanları oluşturma, düzenleme ve devre dışı bırakma
+- Vardiyaları ve güzergâhları oluşturma ve yönetme
+- İzin taleplerini onaylama veya reddetme
+- Katılım raporlarını görüntüleme
+- Ziyaretçileri oluşturma ve yönetme
+
+---
+
+## Çalışan Oturumları
+
+Çalışan oturumları, yalnızca **tek bir organizasyonun çalışana yönelik API'sine okuma/yazma erişimi** sağlayan ayrı bir oturum türüdür. Çalışanlar:
+
+- `staffio_employee_session` çerezi aracılığıyla kimliği doğrulanır
+- Yalnızca kendi organizasyonları için erişim olayları gönderebilir
+- Herhangi bir yönetim rotasına, kullanıcı yönetimine, ayarlara veya raporlara **erişemez**
+- Tek bir organizasyona kapsamlıdır — organizasyonlar arası çalışan oturumu yoktur
+
+Çalışan oturumları, kullanıcı oturumlarından tamamen ayrıdır. Bir çalışanın kimlik bilgileri, organizasyon kullanıcısı olarak giriş yapmak için kullanılamaz ve tam tersi.
+
+---
+
+## Cihaz Oturumları
+
+Cihaz oturumları (`staffio_device_token`), tek bir organizasyon içindeki belirli bir `Device` kaydına kapsamlanmıştır. Cihazlar:
+
+- Çalışanlar, ziyaretçiler veya anonim girişler için erişim olayları gönderebilir
+- Organizasyonları ile ilişkili konumlarla sınırlıdır
+- Yönetici uç noktalarına, ayarlara veya raporlara erişemez
+- Çalışan kayıtları oluşturamaz veya değiştiremez
+
+---
+
+## Uygulamada Ara Katman Zinciri
+
+Aşağıdaki örnekler, ara katman zincirinin nasıl uygulandığını göstermektedir:
+
+### Örnek 1: Organizasyon üyesi katılım raporunu görüntüler
+
+1. **Slug çözümleme**: org slug'ı `organizationId = abc123` olarak çözülür
+2. **Kimlik doğrulama**: `staffio_session` çerezi doğrulanır → kullanıcı tanımlanır, `saasRole = user`
+3. **Rol muhafızı**: kullanıcının `abc123`'te `orgRole = member`'ı var → izin verildi
+4. **Hak**: rapor sorgusu belirli bir hak gerektirmez → izin verildi
+5. **İşleyici**: `abc123` için katılım verileri döndürülür
+
+### Örnek 2: Çalışan PIN girişi gönderir
+
+1. **Slug çözümleme**: org slug'ı `organizationId = abc123` olarak çözülür
+2. **Kimlik doğrulama**: `staffio_employee_session` çerezi doğrulanır → çalışan tanımlanır
+3. **Rol muhafızı**: çalışan oturumu `abc123` için geçerli → izin verildi
+4. **Hak**: giriş bir hak tüketmez → izin verildi
+5. **İşleyici**: coğrafi sınır doğrulanır, erişim olayı oluşturulur
+
+### Örnek 3: Kullanıcı platform yönetici rotasına erişmeye çalışır
+
+1. **Kimlik doğrulama**: `staffio_session` çerezi doğrulanır → kullanıcı tanımlanır, `saasRole = user`
+2. **Yönetici muhafızı**: `saasRole` `user`'dır, `admin` değil → **403 Yasak** ❌
+
+### Örnek 4: Organizasyon sahibi plan sınırını aşan bir çalışan eklemeye çalışır
+
+1. **Slug çözümleme**, **Kimlik doğrulama**, **Rol muhafızı**: hepsi geçer (owner)
+2. **Hak kontrolü**: mevcut çalışan sayısı `subscription.limits.employee`'ye eşit → **ENTITLEMENT_DENIED** ❌
+
+---
+
+## Abonelik Hakları
+
+Her organizasyonun kaynak sınırlarını tanımlayan bir `Subscription` kaydı vardır:
+
+| Sınır | Alan | Uygulanma zamanı |
+|-------|------|------------------|
+| Maksimum kullanıcı | `limits.user` | Organizasyona yeni kullanıcı ekleme |
+| Maksimum konum | `limits.location` | Yeni bir konum oluşturma |
+| Maksimum çalışan | `limits.employee` | Yeni bir çalışan oluşturma veya inaktif olanı yeniden etkinleştirme |
+
+Herhangi bir sınıra ulaşıldığında, sunucu hangi sınıra ulaşıldığına dair ayrıntılarla birlikte bir `ENTITLEMENT_DENIED` hatası döndürür. Hata, herhangi bir veritabanı yazma işlemi gerçekleşmeden **önce** döndürülür.
+
+Bir organizasyonun abonelik durumu `canceled` veya `expired` ise, yazma işlemlerine erişim yapılandırılan yetki süresine bağlı olarak kısıtlanabilir.
+
+---
+
+## Yetkilendirme Karar Matrisi
+
+| Eylem | `saasRole=admin` | `orgRole=owner` | `orgRole=member` | Çalışan oturumu | Cihaz oturumu |
+|-------|:---:|:---:|:---:|:---:|:---:|
+| Tüm organizasyonları görüntüleme | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Org ayarlarını yönetme | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Org kullanıcılarını yönetme | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Çalışanları yönetme | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Konumları yönetme | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Cihaz eşleştirme/çıkarma | ✅ | ✅ | ❌ | ❌ | ❌ |
+| İzin taleplerini onaylama | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Katılım raporlarını görüntüleme | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Erişim olayı gönderme (yönetici) | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Erişim olayı gönderme (kiosk) | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Aboneliği yönetme | ✅ | ✅ | ❌ | ❌ | ❌ |

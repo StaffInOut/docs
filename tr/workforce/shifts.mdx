@@ -1,0 +1,205 @@
+---
+title: "StaffInOut'ta Tekrarlayan İş Vardiyalarını Oluşturun ve Atayın"
+sidebarTitle: "Vardiyalar"
+description: "Başlangıç ve bitiş saatleri olan tekrarlayan iş vardiyaları tanımlayın, bunlara çalışanlar atayın ve planlanmış vardiya pencerelerine göre yoklamayı takip edin."
+---
+
+Bir vardiya, tekrarlayan bir çalışma zamanı bloğunu tanımlar — örneğin, Pazartesiden Cumaya kadar 08:00'den 16:00'ya kadar süren bir sabah vardiyası. Bir vardiya oluşturup ona çalışanlar atadıktan sonra, StaffInOut her çalışanın yoklama taramalarını planlanmış pencereyle otomatik olarak karşılaştırır ve onları zamanında, erken, geç veya tamamen vardiya dışında olarak sınıflandırır.
+
+## Bir vardiyanın içerdiği bilgiler
+
+Her vardiya kaydı aşağıdaki bilgileri saklar:
+
+<ParamField body="displayName" type="string" required>
+  Raporlarda ve takvimde gösterilen insan tarafından okunabilir bir etiket; örneğin `"Morning Shift"` veya `"Weekend Cover"`.
+</ParamField>
+
+<ParamField body="startTime" type="string" required>
+  Vardiya başlangıç zamanı, `HH:mm` 24 saat formatında; örneğin `"08:00"`.
+</ParamField>
+
+<ParamField body="endTime" type="string" required>
+  Vardiya bitiş zamanı, `HH:mm` 24 saat formatında; örneğin `"16:00"`.
+</ParamField>
+
+<ParamField body="daysOfWeek" type="number[]" required>
+  Bu vardiyanın tekrarlandığı günleri temsil eden bir tam sayı dizisi. Standart Pazar orijinli kodlamayı kullanır:
+
+  | Değer | Gün |
+  |---|---|
+  | `0` | Pazar |
+  | `1` | Pazartesi |
+  | `2` | Salı |
+  | `3` | Çarşamba |
+  | `4` | Perşembe |
+  | `5` | Cuma |
+  | `6` | Cumartesi |
+
+  Örneğin, `[1, 2, 3, 4, 5]` Pazartesiden Cumaya kadar temsil eder.
+</ParamField>
+
+## Vardiya oluşturma
+
+### Panodan
+
+<Steps>
+  <Step title="Vardiyalar sayfasını açın">
+    Kenar çubuğunda **İşgücü → Vardiyalar** bölümüne gidin, ardından **Vardiya Ekle**'ye tıklayın.
+  </Step>
+  <Step title="Vardiyaya ad verin">
+    Raporlarda ve takvim görünümünde görünecek net bir görünen ad girin.
+  </Step>
+  <Step title="Zaman penceresini ayarlayın">
+    Zaman seçicilerini kullanarak bir başlangıç zamanı ve bitiş zamanı seçin. Zamanlar 24 saat formatını kullanır.
+  </Step>
+  <Step title="Haftanın günlerini seçin">
+    Bu vardiyanın tekrarlanacağı günleri işaretleyin. Herhangi bir gün kombinasyonu seçebilirsiniz.
+  </Step>
+  <Step title="Kaydet">
+    **Vardiya Oluştur**'a tıklayın. Vardiya anında aktif olur ve çalışanlara atanmaya hazırdır.
+  </Step>
+</Steps>
+
+### API üzerinden
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/shifts \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "Morning Shift",
+    "startTime": "08:00",
+    "endTime": "16:00",
+    "daysOfWeek": [1, 2, 3, 4, 5]
+  }'
+```
+
+Yanıt, sistem tarafından atanan `id` dahil olmak üzere tam `ShiftRecord`'u döndürür.
+
+## Bir vardiyaya çalışan atama
+
+Bir vardiya oluşturduktan sonra, o programda çalışan çalışanları atayın. Tek bir istekte birden fazla çalışan atayabilirsiniz.
+
+### Panodan
+
+<Steps>
+  <Step title="Vardiya kaydını açın">
+    Detay görünümünü açmak için Vardiyalar sayfasında vardiya adına tıklayın.
+  </Step>
+  <Step title="Çalışan Atamasına gidin">
+    **Çalışan Ataması** sekmesine tıklayın.
+  </Step>
+  <Step title="Çalışanları seçin">
+    Ada veya departmana göre çalışanları bulmak için arama kutusunu kullanın, atamak istediklerinizi işaretleyin ve **Seçilenleri Ata**'ya tıklayın.
+  </Step>
+</Steps>
+
+### API üzerinden
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/shifts/:shiftId/employees \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "employeeIds": [
+      "emp_01hx3k2b9n",
+      "emp_01hx3k2baa",
+      "emp_01hx3k2bbb"
+    ]
+  }'
+```
+
+<Note>
+  Bu uç nokta, listelenen çalışanları vardiyaya atar. Vardiyaya zaten atanmış çalışanlar etkilenmez — yalnızca istekteki yeni kimlikler eklenir.
+</Note>
+
+## Vardiya eşleştirme nasıl çalışır
+
+Bir çalışan giriş veya çıkış yaptığında, StaffInOut tarama zaman damgasını o çalışanın atandığı her vardiyayla karşılaştırır ve etkinliği dört eşleşme türünden biriyle sınıflandırır:
+
+| Eşleşme türü | Anlamı |
+|---|---|
+| `inside_window` | Tarama, planlanmış başlangıç-bitiş penceresi içinde gerçekleşti. |
+| `grace_before` | Tarama, vardiya başlangıcından biraz önce gerçekleşti (yapılandırılmış tolerans süresi içinde). |
+| `grace_after` | Tarama, vardiya bitiminden biraz sonra gerçekleşti (yapılandırılmış tolerans süresi içinde). |
+| `outside_window` | Tarama, o çalışan için herhangi bir planlanmış pencerenin tamamen dışına düştü. |
+
+Tolerans süresi süreleri **Ayarlar → Yoklama Kuralları**'nda global olarak ayarlanır.
+
+<Info>
+  Bir `outside_window` etkinliği otomatik olarak bir devamsızlık değildir — sadece eşleşen bir vardiya bulunamadığı anlamına gelir. Bu, bir çalışanın planlanmış vardiyası olmayan bir günde tarama yapması veya henüz bir vardiya atanmamış olması durumunda oluşabilir.
+</Info>
+
+## Vardiyaları görüntüleme
+
+### Bugünkü vardiyalar
+
+Haftanın mevcut günü için planlanmış tüm vardiyaları getirmek için:
+
+```bash
+GET /api/v1/shifts/today
+```
+
+### Şu anda aktif vardiyalar
+
+Zaman penceresi şu anki zamanı kapsayan vardiyaları getirmek için:
+
+```bash
+GET /api/v1/shifts/active
+```
+
+### Aylık takvim görünümü
+
+```bash
+GET /api/v1/shifts/month?year=2024&month=7
+```
+
+<Tip>
+  Programı sonlandırmadan önce kapsamınızı görselleştirmek için aylık takvim görünümünü kullanın. Boşluklar — bir departman için aktif vardiyası olmayan günler — tüm ayı bir bakışta görebildiğinizde kolayca fark edilir. Ayrıca takvimi doğrudan panoda **İşgücü → Vardiyalar → Takvim** altında görüntüleyebilirsiniz.
+</Tip>
+
+## Vardiyaları aktif ve pasif hale getirme
+
+Bir vardiyayı pasif hale getirmek, geçmiş verilerini veya çalışan atamalarını kaldırmadan yeni yoklama taramalarıyla eşleştirilmesini durdurur.
+
+Bir vardiyayı pasif hale getirmek için vardiya kaydını açın ve **Pasif** olarak değiştirin. Aynı anahtarı kullanarak istediğiniz zaman yeniden etkinleştirin. Pasif vardiyalar varsayılan liste görünümünden gizlenir, ancak **Tüm durumlar** ile filtrelediğinizde görünür kalır.
+
+## Tek bir vardiyayı getirme
+
+Mevcut çalışan atamaları da dahil olmak üzere belirli bir vardiyanın tam ayrıntılarını getirin:
+
+```bash
+GET /api/v1/shifts/:shiftId
+```
+
+Bir vardiyaya şu anda atanmış çalışanların listesini getirmek için:
+
+```bash
+GET /api/v1/shifts/:shiftId/employees
+```
+
+## Vardiya düzenleme
+
+Bir vardiyanın herhangi bir alanını istediğiniz zaman güncelleyebilirsiniz. Değişiklikler tüm gelecekteki yoklama değerlendirmeleri için geçerli olur — geçmiş kayıtlar geriye dönük olarak yeniden hesaplanmaz.
+
+```bash
+curl -X PATCH https://app.staffinout.com/api/v1/shifts/:shiftId \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "startTime": "07:30",
+    "endTime": "15:30"
+  }'
+```
+
+## Vardiya silme
+
+Bir vardiya kaydını kalıcı olarak kaldırın:
+
+```bash
+DELETE /api/v1/shifts/:shiftId
+```
+
+<Warning>
+  Bir vardiyayı silmek, o vardiyaya yönelik tüm çalışan atamalarını kaldırır ve gelecekteki taramalar için uyumluluk eşleştirmesini durdurur. Bu vardiyaya karşı zaten değerlendirilmiş geçmiş yoklama kayıtları eşleşme verilerini korur. Daha sonra geri yüklemeniz gerekebilecekse, bunun yerine vardiyayı pasif hale getirmeyi düşünün.
+</Warning>

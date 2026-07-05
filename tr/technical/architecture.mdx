@@ -1,0 +1,206 @@
+---
+title: "StaffInOut Teknik Mimari ve Yığın Genel Bakışı"
+sidebarTitle: "Mimari"
+description: "StaffInOut; PostgreSQL, Redis ve gerçek zamanlı WebSocket destekli tam yığın bir Nuxt 4 uygulamasıdır. Bileşenlere ve veri akışına genel bakış."
+---
+
+StaffInOut, Vue 3 arayüzü ile sunucu tarafı API rotalarını tek bir dağıtım artefaktında birleştirerek Nuxt 4 kullanarak birleşik bir tam yığın uygulama olarak inşa edilmiştir. Platform, her kaynağın benzersiz bir URL slug'ı ile tanımlanan bir **organizasyon** kapsamında olduğu çok kiracılı (multi-tenant) bir mimariyi takip eder. Aşağıda, sistem bileşenlerinin nasıl bağlandığı, iletişim kurduğu ve ölçeklendiğine dair kapsamlı bir genel bakış yer almaktadır.
+
+<Info>
+  Bu belge, StaffInOut kod tabanında uygulanan mimariyi açıklar. Dağıtım topolojisi (tek sunucu ya da dağıtık), altyapı yapılandırmanıza göre değişebilir.
+</Info>
+
+## Yüksek Seviyeli Bileşen Diyagramı
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│                        Client Browser                          │
+│   Vue 3 SPA (Nuxt 4 hybrid rendering)                         │
+│   Tailwind CSS · Shadcn-nuxt · Nuxt UI · @unovis charts       │
+└───────────────────────┬────────────────────────────────────────┘
+                        │ HTTP / WebSocket
+┌───────────────────────▼────────────────────────────────────────┐
+│                   Nuxt 4 Server Layer                          │
+│   API Routes (H3)  ·  Middleware Chain  ·  Server-Side Utils   │
+│   Drizzle ORM  ·  Zod Validation  ·  nuxt-i18n (TR/EN/DE)    │
+└──────┬───────────────┬──────────────────┬──────────────────────┘
+       │               │                  │
+┌──────▼──────┐ ┌──────▼──────┐ ┌────────▼─────────────────────┐
+│ PostgreSQL  │ │    Redis     │ │       External Services       │
+│ Drizzle ORM │ │ Sessions     │ │  Resend (email)               │
+│ Persistent  │ │ Caching      │ │  OpenRouter (AI/LLM)          │
+│ Data Store  │ │ Rate Limits  │ │  Leaflet maps (client-side)   │
+└─────────────┘ └─────────────┘ └──────────────────────────────┘
+```
+
+## Temel Teknoloji Yığını
+
+<AccordionGroup>
+  <Accordion title="Çerçeve: Nuxt 4 (Vue 3)">
+    StaffInOut, **Nuxt 4**'ü tam yığın modunda kullanır. Arayüz, baştan sona Composition API kullanılarak Vue 3 ile render edilir. Sunucu tarafı mantığı, aşağıdakileri yöneten Nuxt'un **H3 sunucu motorunda** çalışır:
+
+    - `/server/api/` altındaki REST API rotaları
+    - Kimlik doğrulama, slug çözümleme ve yetkilendirme için ara katmanlar (middleware)
+    - Gerçek zamanlı cihaz eşleştirme için WebSocket olay işleyicileri
+    - Veritabanı erişimi, oturum yönetimi ve e-posta gönderimi için sunucu yardımcı fonksiyonları
+
+    TypeScript, Drizzle şema tanımlarından Vue composable'larına ve API işleyicilerine kadar uçtan uca kullanılır.
+  </Accordion>
+
+  <Accordion title="Veritabanı: PostgreSQL + Drizzle ORM">
+    **PostgreSQL**, birincil kalıcı veri deposudur. Tüm şema tanımları, aşağıdakileri sağlayan **Drizzle ORM** üzerinden yönetilir:
+
+    - Tip güvenli sorgu oluşturma
+    - `pnpm db:migrate` ile şema göçü
+    - Tablolar arasında açık ilişki tanımları
+
+    Veritabanına yalnızca sunucu tarafı kodundan erişilir; hiçbir veritabanı kimlik bilgisi istemciye açılmaz.
+  </Accordion>
+
+  <Accordion title="Önbellek ve Oturumlar: Redis">
+    **Redis** iki temel rol üstlenir:
+
+    1. **Oturum depolama** — Kullanıcı, çalışan ve cihaz principal'ları için sunucu tarafı oturum verileri, ad alanı verilmiş anahtarlar altında Redis'te saklanır. Oturum kimlikleri istemcilere yalnızca HTTP-only çerezler aracılığıyla iletilir.
+    2. **Hız sınırlama (rate limiting)** — Hassas uç noktalar (giriş, parola sıfırlama) için kayan pencere sayaçları, brute-force saldırılarını önlemek amacıyla Redis'te tutulur.
+
+    Redis, istemci tarafı koddan hiçbir zaman doğrudan erişilebilir değildir.
+  </Accordion>
+
+  <Accordion title="E-posta: Resend">
+    İşlemsel e-postalar (doğrulama bağlantıları, parola sıfırlamaları, davet e-postaları) **Resend** API'si aracılığıyla gönderilir. Sunucu tarafı e-posta hizmeti HTML/metin mesajlarını oluşturur ve Resend SDK üzerinden gönderir. E-posta işlevi için `MAIL_FROM_ADDRESS` ve `RESEND_API_KEY` ortam değişkenlerinin yapılandırılmış olması gerekir.
+  </Accordion>
+
+  <Accordion title="AI Rehber: OpenRouter">
+    StaffInOut, birden fazla LLM sağlayıcısına birleşik ağ geçidi olarak hareket eden **OpenRouter** tarafından desteklenen bir yapay zeka rehber asistanı içerir. Entegrasyon şunları destekler:
+
+    - Normal çalışma için bir **birincil model** (`NUXT_OPEN_ROUTER_MODEL_PRIMARY`)
+    - Birincil model kullanılamadığında veya hız sınırına ulaşıldığında kullanılan bir **yedek model** (`NUXT_OPEN_ROUTER_MODEL_FALLBACK`)
+
+    Tüm AI istekleri sunucu tarafında yapılır; OpenRouter API anahtarı asla istemcilere açılmaz.
+  </Accordion>
+
+  <Accordion title="Haritalar ve Coğrafi Sınır: Leaflet">
+    Konum tabanlı erişim denetimi, her `Location` kaydında saklanan **GPS koordinatlarını** ve yapılandırılabilir bir **metre cinsinden yarıçapı** kullanır. **Leaflet** haritalama kütüphanesi, istemci tarafında etkileşimli konum seçicileri ve coğrafi sınır görselleştirmesini render eder. Coğrafi sınır doğrulaması her erişim olayında sunucu tarafında gerçekleşir — yapılandırılan yarıçap dışında kalan olaylar `OUT_OF_GEOFENCE` hatasıyla döndürülür.
+  </Accordion>
+
+  <Accordion title="QR Kodları">
+    StaffInOut, iki QR tabanlı giriş stratejisini destekler:
+
+    - **Dinamik QR** — oturum başına oluşturulan, `qr-code-styling` ile render edilen süre sınırlı QR kodları
+    - **Statik QR** — konum başına kalıcı QR kodları, tarayıcıda `vue-qrcode-reader` kullanılarak taranır
+
+    QR jetonları, ilişkili konum ve cihaz kayıtlarına karşı sunucu tarafında doğrulanır.
+  </Accordion>
+
+  <Accordion title="Gerçek Zamanlı: WebSockets">
+    Cihaz eşleştirme akışları, Nuxt'un sunucu katmanı tarafından yönetilen **WebSocket'leri** kullanır. Bir yönetici yeni bir kiosk cihazını eşleştirdiğinde, eşleştirme el sıkışması bir WebSocket kanalı üzerinden tamamlanır; bu, cihazın kimlik doğrulama jetonunu, aracı taraflarca erişilebilir bir URL veya HTTP yanıt gövdesinde ifşa etmeden almasını sağlar.
+  </Accordion>
+
+  <Accordion title="Arayüz: Shadcn-nuxt + Nuxt UI + Tailwind CSS">
+    Tasarım sistemi şunlardan oluşur:
+
+    - **Shadcn-nuxt** — başlıksız (headless), erişilebilir bileşen ilkelleri
+    - **Nuxt UI** — üst düzey UI bileşenleri
+    - **Tailwind CSS** — yardımcı program öncelikli stillendirme
+    - **@unovis** — veri görselleştirme grafikleri (devam eğilimleri, vardiya dağılımları)
+    - **node-xlsx / PDF** — raporların XLSX ve PDF formatlarına sunucu tarafında dışa aktarımı
+  </Accordion>
+
+  <Accordion title="Uluslararasılaştırma: nuxt-i18n">
+    Arayüz üç yerel ayarı destekler: **Türkçe (tr, varsayılan)**, **İngilizce (en)** ve **Almanca (de)**. Yerel ayar dizeleri, her dil için JSON mesaj dosyalarında saklanır. Aktif yerel ayar bir tercih çerezinde tutulur ve oturumlar arasında korunur.
+  </Accordion>
+</AccordionGroup>
+
+## Çok Kiracılı Mimari
+
+StaffInOut'taki her organizasyon benzersiz bir **slug** ile tanımlanır — kısa, URL güvenli bir dize (örneğin, `acme-corp`). Tüm veriler — çalışanlar, konumlar, cihazlar, erişim olayları, vardiyalar, güzergâhlar — bir `organizationId` yabancı anahtarı aracılığıyla bir **organizasyona kapsamlanmıştır**.
+
+### Slug Tabanlı Yönlendirme
+
+Sunucu ara katmanı, kimlik doğrulama gerektiren herhangi bir işleyiciyi çalıştırmadan önce organizasyon slug'ını URL yolundan çözer. Bu şu anlama gelir:
+
+1. Slug, ara katman zincirinde bir `organizationId`'ye çözülür.
+2. Sonraki tüm veritabanı sorguları bu `organizationId`'ye göre filtrelenir.
+3. Bir kullanıcının, kaynaklarına erişebilmesi için o organizasyonda aktif bir `orgRole`'a sahip olması gerekir.
+
+Bu mimari, tasarım gereği kuruluşlar arası veri sızıntısını önler — açık platform yönetici ayrıcalıkları olmadan organizasyonlar arasında kayıt döndürebilecek genel bir sorgu yolu yoktur.
+
+## Kimlik Doğrulama Prensipleri
+
+StaffInOut, her biri izole bir oturum ad alanına sahip üç tür kimliği doğrulanmış principal ayırır:
+
+| Principal | Çerez Adı | Oturum Deposu | Kapsam |
+|-----------|-----------|---------------|--------|
+| Kullanıcı (yönetici/menajer) | `staffio_session` | Redis | Platform genelinde, role göre org kapsamlı |
+| Çalışan | `staffio_employee_session` | Redis | Yalnızca tek bir organizasyon |
+| Cihaz (kiosk) | `staffio_device_token` | Redis | Tek bir organizasyon, tek bir cihaz |
+
+Üç çerez türü de **HTTP-only**, **Secure** ve **SameSite=Lax** olarak ayarlanmıştır; bu, istemci tarafı JavaScript erişimini önler ve siteler arası istek sahteciliğini (CSRF) azaltır.
+
+## İstek Yaşam Döngüsü
+
+Aşağıda, tipik bir kimlik doğrulaması gerektiren API çağrısı için sunucu tarafı istek akışı açıklanmaktadır:
+
+<Steps>
+  <Step title="Slug Çözümleme Ara Katmanı">
+    Gelen istek URL'si, organizasyon slug'ını çıkarmak için ayrıştırılır. Slug bir `organizationId`'ye çözülür ve H3 olay bağlamına eklenir.
+  </Step>
+  <Step title="Kimlik Doğrulama Ara Katmanı">
+    Uygun oturum çerezi (`staffio_session`, `staffio_employee_session` veya `staffio_device_token`) okunur ve Redis'e karşı doğrulanır. Oturum eksik veya süresi dolmuşsa istek 401 yanıtıyla reddedilir.
+  </Step>
+  <Step title="Yetkilendirme Muhafızı">
+    Rol denetimleri uygulanır: çağıranın `saasRole` ve `orgRole`'u (veya çalışan kapsamı) uç nokta için gereken izin düzeyine göre doğrulanır. Abonelik hak sınırları da burada uygulanır — plan sınırlarını aşan istekler `ENTITLEMENT_DENIED` döndürür.
+  </Step>
+  <Step title="Girdi Doğrulama">
+    İstek gövdeleri **Zod** şemaları kullanılarak ayrıştırılır ve doğrulanır. Geçersiz girdiler, herhangi bir veritabanı erişimi gerçekleşmeden önce yapılandırılmış 400 hata yanıtlarıyla reddedilir.
+  </Step>
+  <Step title="İş Mantığı + Veritabanı">
+    İşleyici, PostgreSQL'e karşı Drizzle ORM sorguları kullanarak iş mantığını yürütür. Sonuçlar JSON olarak döndürülür.
+  </Step>
+  <Step title="Yanıt">
+    Yanıt serileştirilir ve döndürülür. Gerçek zamanlı işlemler için (cihaz eşleştirme), olaylar ayrıca WebSocket kanalı üzerinden yayımlanabilir.
+  </Step>
+</Steps>
+
+## Veri Akışı: Erişim (Attendance) Olayı
+
+En performans açısından kritik akış, bir **erişim olayı** kaydetmektir (çalışan giriş veya çıkışı):
+
+```
+Employee scans QR / enters PIN
+        │
+        ▼
+Browser/Kiosk → POST /api/{org-slug}/access-events
+        │
+        ▼
+Server: validate device token (Redis)
+        │
+        ▼
+Server: validate geofence (GPS coords vs Location.radiusMeters)
+        │                       │
+   IN GEOFENCE           OUT_OF_GEOFENCE → return error
+        │
+        ▼
+Server: resolve employee from QR token / PIN
+        │
+        ▼
+Server: insert AccessEvent row (PostgreSQL)
+        │
+        ▼
+Return success + timestamp to client
+```
+
+## Dışa Aktarma İşlem Hattı
+
+Devam raporları ve çalışan verileri iki formatta dışa aktarılabilir:
+
+- **XLSX** — sunucu tarafında `node-xlsx` kullanılarak oluşturulur, dosya olarak indirilir
+- **PDF** — sunucu tarafında oluşturulur ve dosya olarak indirilir
+
+Dışa aktarmalarda istemci tarafı render işlemi yer almaz; tüm veriler sunucuda alınır, biçimlendirilir ve serileştirilir.
+
+## Dağıtım Genel Bakışı
+
+StaffInOut, kendi kendine barındırılan dağıtımlar için bir **Dockerfile** ve **docker-compose** yapılandırması ile birlikte gelir. Uygulama, hem SSR arayüzünü hem de API'yi sunan tek bir konteyner imajı olarak dağıtılır. PostgreSQL ve Redis, yardımcı hizmet olarak çalışır.
+
+Tüm ayrıntılar için [Dağıtım kılavuzuna](/tr/technical/deployment) bakın.

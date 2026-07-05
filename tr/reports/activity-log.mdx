@@ -1,0 +1,207 @@
+---
+title: "Etkinlik Günlüğü Raporu: Tüm Devam Olaylarını Canlı Görüntüleyin"
+sidebarTitle: "Etkinlik Günlüğü"
+description: "Tüm konumlardaki her giriş, çıkış ve kontrol olayına göz atın ve bunları dışa aktarın. Çalışan, konum, giriş yöntemi veya tarih aralığına göre filtreleyin."
+---
+
+Etkinlik Günlüğü raporu, kuruluşunuz genelinde kaydedilen her devam olayına ilişkin gerçek zamanlı ve geçmişe dönük bir görünüm sağlar. Her satır tek bir anı temsil eder — bir çalışanın giriş yapması, bir ziyaretçinin çıkış yapması veya bir kontrol noktasındaki geçiş taraması — olayın nasıl gerçekleştiği, hangi vardiya veya rotaya ait olduğu ve zamanında olup olmadığı gibi tüm bağlamıyla birlikte.
+
+## Etkinlik Günlüğü nelere yer verir
+
+Etkinlik Günlüğündeki her olay, bir aktörün bir konumda tek bir eylem gerçekleştirdiği ayrı bir kayıttır. Rapor, her olay için aşağıdaki bilgileri gösterir:
+
+<CardGroup cols={2}>
+  <Card title="Kim" icon="user">
+    Aktörün adı ve türü: çalışan, kullanıcı (yönetici/müdür) veya ziyaretçi.
+  </Card>
+  <Card title="Ne" icon="arrow-right-to-bracket">
+    Olay türü: giriş, çıkış veya kontrol (rota sırası veya geçiş taraması).
+  </Card>
+  <Card title="Nasıl" icon="mobile">
+    Olayı kaydetmek için kullanılan giriş stratejisi.
+  </Card>
+  <Card title="Ne Zaman ve Nerede" icon="clock">
+    Tam zaman damgası ve konum adı, ayrıca varsa vardiya ve rota bağlamı.
+  </Card>
+</CardGroup>
+
+## Aktör türleri
+
+| Aktör Türü | Açıklama |
+|---|---|
+| `employee` | Devam durumu kuruluş tarafından yönetilen izlenen bir çalışan. |
+| `user` | Bir cihaz kullanan veya bir olayı manuel olarak kaydeden yönetici veya müdür hesabı. |
+| `visitor` | Ziyaretçi akışıyla kaydedilmiş tek seferlik veya tekrarlayan bir ziyaretçi. |
+
+## Olay türleri
+
+| Olay Türü | Açıklama |
+|---|---|
+| `entry` | Aktör giriş yaptı ya da bir konuma girdi. |
+| `exit` | Aktör çıkış yaptı ya da bir konumdan ayrıldı. |
+| `check` | Genellikle rota adımı doğrulama veya periyodik varlık kontrolleri için kullanılan oturum ortası tarama. |
+
+## Giriş stratejileri
+
+Her olay, aktörün olay sırasında kimliğini doğrulamak için kullandığı yöntemi kaydeder.
+
+| Strateji | Açıklama |
+|---|---|
+| `dynamicQr` | Otomatik olarak yeniden üretilen, süresi sınırlı QR kod. |
+| `staticQr` | Bir cihaza veya konuma atanmış sabit QR kod. |
+| `pin` | Çalışan tarafından girilen sayısal PIN (kuruluş ayarlarında PIN ile girişin etkinleştirilmesi gerekir). |
+| `credentials` | Genellikle web veya kiosk arayüzünde kullanılan kullanıcı adı ve parola ile giriş. |
+| `manual` | Cihaz etkileşimi olmadan bir yönetici tarafından manuel olarak girilen veya düzeltilen olay. |
+
+## Vardiya ve rota bağlamı
+
+StaffInOut bir olayı planlanmış bir vardiyayla veya aktif bir rota koşusuyla eşleştirdiğinde, olay kaydına bu bağlam da dahil edilir.
+
+**Vardiya bağlamı** şunları gösterir:
+- Vardiyanın görünen adı, başlangıç saati ve bitiş saati
+- `offsetToTargetTimeMinutes`: aktörün vardiya sınırına göre kaç dakika erken veya geç olduğu. Negatif değer erken geldiğini, pozitif değer geç kaldığını gösterir. Örneğin, `-5` 5 dakika erken, `10` ise 10 dakika geç anlamına gelir. Eşleşen bir vardiya yoksa bu alan `null` olur.
+
+**Rota bağlamı** şunları gösterir:
+- Rotanın görünen adı (`displayName`) ve eşleşen belirli adımın adı (`stepName`)
+- Adım için beklenen tarama zamanı (`stepExpectedTime`)
+- Adımın sıra dışı ziyaret edilip edilmediği (`isOutOfOrder: true`)
+- Adımın daha önce tamamlanmış bir kontrol noktasına yeniden ziyaret olup olmadığı (`isRevisit: true`)
+
+<Info>
+  Bir olay etkin bir vardiya veya rotayla eşleşmezse, günlükteki hem `shift` hem de `route` alanları `null` olur.
+</Info>
+
+## Cihaz ve kullanıcı aracısı bilgileri
+
+Bir tarayıcı veya mobil uygulama üzerinden kaydedilen olaylar için Etkinlik Günlüğü cihaz parmak izini yakalar:
+
+- **Cihaz Kimliği** — cihaz eşleştirmesi etkinse, eşleştirilmiş cihazın tanımlayıcısı
+- **Tarayıcı** — tarayıcı adı (ör. Chrome, Safari)
+- **İşletim Sistemi** — işletim sistemi (ör. Android, iOS, Windows)
+- **Cihaz türü** — cihaz kategorisi (ör. mobil, masaüstü, tablet)
+
+Manuel olarak veya belirli donanım entegrasyonları aracılığıyla kaydedilen olaylarda cihaz ve kullanıcı aracısı alanları `null` olabilir.
+
+## Raporu filtreleme
+
+Etkinlik Günlüğünü tam olarak ihtiyacınız olan şeye daraltmak için filtre panelini kullanın.
+
+<ParamField query="actorType" type="array">
+  Aktör kategorisine göre filtreler. Seçenekler: `user`, `employee`, `visitor`. Tüm aktör türlerini göstermek için boş bırakın.
+</ParamField>
+
+<ParamField query="eventType" type="array">
+  Olay türüne göre filtreler. Seçenekler: `entry`, `exit`, `check`.
+</ParamField>
+
+<ParamField query="loginStrategy" type="array">
+  Kimlik doğrulama yöntemine göre filtreler. Seçenekler: `dynamicQr`, `staticQr`, `pin`, `credentials`, `manual`.
+</ParamField>
+
+<ParamField query="employeeId" type="array">
+  Kimliklerine göre bir veya daha fazla belirli çalışana filtre uygular. En iyi sonuç için `actorType: employee` ile birlikte kullanın.
+</ParamField>
+
+<ParamField query="lifecycle" type="array">
+  Olay yaşam döngüsü aşamasına göre filtreler. Bir devam oturumunun belirli aşamalarına göre sonuçları daraltmak için kullanın.
+</ParamField>
+
+<ParamField query="locationId" type="array">
+  Belirli konumlarda gerçekleşen olaylara filtre uygular.
+</ParamField>
+
+<ParamField query="occurredAtFrom" type="string">
+  Tarih/saat aralığının başlangıcı (ISO 8601 formatında). Yalnızca bu zamandan itibaren gerçekleşen olaylar döndürülür.
+</ParamField>
+
+<ParamField query="occurredAtTo" type="string">
+  Tarih/saat aralığının sonu (ISO 8601 formatında). Yalnızca bu zamana kadar gerçekleşen olaylar döndürülür.
+</ParamField>
+
+<ParamField query="search" type="string">
+  Aktör adları ve konum adları için serbest metin arama.
+</ParamField>
+
+<ParamField query="page" type="number">
+  Sayfalanmış sonuçlar için sayfa numarası. Varsayılan `1`'dir.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Sayfa başına kayıt sayısı. Aynı anda kaç olayın yükleneceğini kontrol etmek için ayarlayın.
+</ParamField>
+
+## Etkinlik Günlüğünü dışa aktarma
+
+Filtrelenmiş tüm Etkinlik Günlüğünü Excel e-tablosu (`.xlsx`) olarak dışa aktarabilirsiniz. Dışa aktarma tüm aktif filtrelere uyar; bu nedenle yalnızca belirli bir zaman aralığına veya çalışan alt kümesine ihtiyacınız varsa önce görünümü daraltın.
+
+```http
+GET /api/v1/reports/activity-log/export?format=xlsx
+```
+
+Herhangi bir filtre parametresi kombinasyonunu sorgu dizesi argümanı olarak iletin:
+
+```http
+GET /api/v1/reports/activity-log/export?format=xlsx&actorType=employee&eventType=entry&occurredAtFrom=2025-06-01T00:00:00Z&occurredAtTo=2025-06-30T23:59:59Z
+```
+
+Dışa aktarma uç noktası, dosyanın kendisini değil, bir indirme URL'si döndürür:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://..."
+  }
+}
+```
+
+Oluşturulan `.xlsx` dosyasını indirmek için `url` değerini kullanın. Bağlantının süresi sınırlıdır; bu nedenle yanıtı aldıktan sonra hemen indirin.
+
+<Tip>
+  Geniş tarih aralıkları için, dosya boyutunu ve işlem süresini azaltmak amacıyla dışa aktarmadan önce bir `employeeId` veya `locationId` filtresi uygulayın.
+</Tip>
+
+### Örnek: en son etkinlik günlüğü sayfasını getirme
+
+```http
+GET /api/v1/reports/activity-log?page=1&pageSize=50&actorType=employee&eventType=entry&locationId=loc_abc123
+Authorization: Bearer <your_api_token>
+```
+
+**Örnek yanıt öğesi:**
+
+```json
+{
+  "id": "evt_9kLm3nQp",
+  "actorType": "employee",
+  "eventType": "entry",
+  "loginStrategy": "dynamicQr",
+  "locationName": "Ana Ofis — A Kapısı",
+  "actorName": "Jane Smith",
+  "shift": {
+    "id": "shift_001",
+    "displayName": "Sabah Vardiyası",
+    "startTime": "08:00",
+    "endTime": "16:00"
+  },
+  "route": null,
+  "offsetToTargetTimeMinutes": -3,
+  "deviceId": "device_7x",
+  "parsedUserAgent": {
+    "browser": "Chrome",
+    "os": "Android",
+    "deviceType": "mobile"
+  },
+  "occurredAt": "2025-06-15T07:57:00Z"
+}
+```
+
+Bu örnekte, Jane Smith Sabah Vardiyası için Android bir mobil cihazda dinamik QR kod kullanarak 3 dakika erken (`offsetToTargetTimeMinutes: -3`) tarama yaptı.
+
+## Sayfalama
+
+Etkinlik Günlüğü sayfalanmıştır. Büyük sonuç kümelerinde gezinmek için `page` ve `pageSize` sorgu parametrelerini kullanın. Yanıt, sayfa sayısını hesaplayabilmeniz için toplam sayı meta verisini içerir.
+
+<Note>
+  Etkinlik Günlüğündeki tüm zaman damgaları UTC olarak saklanır. Kuruluşunuzun yapılandırılmış saat dilimi, panel arayüzünde saatler görüntülenirken uygulanır; ancak API yanıtları her zaman UTC değerlerini döndürür.
+</Note>

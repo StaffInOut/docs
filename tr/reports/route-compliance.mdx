@@ -1,0 +1,150 @@
+---
+title: "Rota Uyum Raporu: Devriye ve Saha Ziyaretlerini Takip Edin"
+sidebarTitle: "Rota Uyumu"
+description: "Çalışanların atanmış rotaları ne kadar doğru tamamladığını izleyin. Devriye çalışmalarına göre uyum puanlarını, atlanmış adımları ve sıra dışı ziyaretleri görüntüleyin."
+---
+
+Rota Uyum raporu, her çalışanın belirli bir çalışmada atanmış rotasını ne kadar sadakatle takip ettiğini ölçer. Ekibiniz ister güvenlik devriyeleri, ister tesis denetimleri ister planlı saha ziyaretleri yapıyor olsun, bu rapor size hangi adımların tamamlandığını, hangilerinin atlandığını ve sıranın doğru şekilde takip edilip edilmediğini — tek bir uyum puanı olarak — tam olarak söyler.
+
+<Info>
+  Rotalar ve adımları StaffInOut'un Rotalar bölümünde yapılandırılır. Her rota, çalışanın taramadan geçmesi gereken sıralı bir kontrol noktası listesi tanımlar. Rota oluşturma ve atama hakkında ayrıntılar için [Rotalar kurulum kılavuzuna](/tr/workforce/routes) bakın.
+</Info>
+
+## Rota uyumu ne ölçer
+
+**Rota çalışması (run)**, bir çalışanın atanmış bir rotayı yürüttüğü tek bir örnektir. Çalışan ilk kontrol noktasını taradığında başlar ve ya tüm adımlar tamamlandığında ya da çalışma zaman aşımı, iptal veya vazgeçme ile kapatıldığında sona erer.
+
+Rapor, her çalışma için şu sorulara yanıt verir:
+- Kaç adım bekleniyordu ve kaç adım eşleşti?
+- Herhangi bir adım sıra dışı mı ziyaret edildi?
+- Çalışan herhangi bir kontrol noktasını tekrar ziyaret etti mi?
+- Nihai uyum puanı neydi?
+
+## Çalışma durumları
+
+| Durum | Açıklama |
+|---|---|
+| `in_progress` | Çalışma şu anda aktif. Çalışan başladı ancak henüz tüm adımları tamamlamadı. |
+| `completed` | Çalışan tüm beklenen kontrol noktalarını taradı ve çalışma başarıyla kapatıldı. |
+| `abandoned` | Çalışma, genellikle çalışan veya bir amir tarafından tamamlanmadan manuel olarak durduruldu. |
+| `abandoned_timeout` | Çalışan izin verilen süreyi tamamlamadan aştığı için çalışma otomatik olarak kapatıldı. |
+| `canceled` | Çalışma yönetimsel olarak iptal edildi (ör. planlama değişikliği nedeniyle). |
+
+<Note>
+  `in_progress` durumundaki çalışmalar rapora dahil edilir, ancak uyum puanları çalışma sona erene kadar geçicidir.
+</Note>
+
+## Çalışma başına temel metrikler
+
+| Alan | Açıklama |
+|---|---|
+| `expectedStepCount` | Rotada tanımlanan toplam kontrol noktası sayısı. |
+| `matchedStepCount` | Çalışanın başarıyla taradığı kontrol noktası sayısı. |
+| `missedStepCount` | Çalışma sırasında hiç taranmamış kontrol noktaları (`expectedStepCount − matchedStepCount`). |
+| `revisitCount` | Çalışanın önceden tamamlanmış bir kontrol noktasını kaç kez taradığı. Yeniden ziyaretler `matchedStepCount`'u artırmaz. |
+| `outOfOrderCount` | Rota tanımına göre yanlış sırada taranan adım sayısı. |
+| `complianceScore` | Genel rota uyumunu temsil eden 0 ile 100 arasında bir puan (aşağıya bakın). |
+
+### Uyum puanını anlamak
+
+`complianceScore`, çalışanın rotayı tasarlandığı gibi ne kadar yakından takip ettiğini yansıtan 0–100 aralığında bir endekstir:
+
+- **100** — tüm adımlar doğru sırada, yeniden ziyaret olmadan eşleşti
+- **Kesintiler**, beklenen toplam adım sayısına göre ağırlıklandırılarak her atlanmış adım, sıra dışı tarama ve yeniden ziyaret için uygulanır
+- **0** — hiçbir adım eşleşmedi veya çalışma hemen terk edildi
+
+Her adımı ayrı ayrı incelemek zorunda kalmadan gözden geçirilmesi gereken çalışmaları hızlıca belirlemek için uyum puanını kullanın.
+
+<Tip>
+  En düşük performanslı çalışmaları önce görmek için `complianceScore`'a artan sırada sıralayın. Düzenli uyum incelemenizin bir parçası olarak bir eşiğin (ör. 80'in altı) altındaki çalışmaları araştırın.
+</Tip>
+
+## Raporu filtreleme
+
+<ParamField query="reportDate" type="string">
+  İstenen ay içinde `YYYY-MM-DD` formatında herhangi bir tarih. Sonuçları o takvim ayı içinde başlayan çalışmalarla sınırlar.
+</ParamField>
+
+<ParamField query="routeId" type="array">
+  Bir veya daha fazla belirli rotaya ait çalışmalara filtre uygular.
+</ParamField>
+
+<ParamField query="employeeId" type="array">
+  Belirli çalışanlar tarafından gerçekleştirilen çalışmalara filtre uygular.
+</ParamField>
+
+<ParamField query="isActive" type="array of boolean">
+  Çalışan aktif durumuna göre filtreler. Güncel uyum incelemelerinden devre dışı bırakılmış çalışanları hariç tutmak için kullanışlıdır.
+</ParamField>
+
+<ParamField query="status" type="array">
+  Çalışma durumuna göre filtreler. Seçenekler: `in_progress`, `completed`, `abandoned`, `abandoned_timeout`, `canceled`.
+</ParamField>
+
+## Rota Uyum raporunu dışa aktarma
+
+Filtrelenmiş tüm çalışma verilerini Excel dosyası (`.xlsx`) olarak dışa aktarın. Dışa aktarmadaki her satır bir çalışmaya karşılık gelir ve yukarıdaki tüm metrikleri içerir.
+
+```http
+GET /api/v1/reports/route-compliance/export?format=xlsx
+```
+
+Filtreler uygulanmış örnek:
+
+```http
+GET /api/v1/reports/route-compliance/export?format=xlsx&reportDate=2025-06-01&status=completed&status=abandoned
+```
+
+Dışa aktarma uç noktası, dosyanın kendisini değil, bir indirme URL'si döndürür:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://..."
+  }
+}
+```
+
+Oluşturulan `.xlsx` dosyasını indirmek için `url` değerini kullanın. Bağlantının süresi sınırlıdır; bu nedenle yanıtı aldıktan sonra hemen indirin.
+
+### Örnek: belirli bir ayın rota uyumunu getirme
+
+```http
+GET /api/v1/reports/route-compliance?reportDate=2025-06-01&status=completed
+Authorization: Bearer <your_api_token>
+```
+
+**Örnek yanıt öğesi:**
+
+```json
+{
+  "runId": "run_7pQr2mX",
+  "employeeName": "Ahmed Al-Rashid",
+  "routeName": "Gece Güvenlik Devriyesi — B Binası",
+  "status": "completed",
+  "expectedStepCount": 10,
+  "matchedStepCount": 9,
+  "missedStepCount": 1,
+  "revisitCount": 0,
+  "outOfOrderCount": 1,
+  "complianceScore": 82,
+  "startedAt": "2025-06-14T23:00:00Z",
+  "endedAt": "2025-06-15T00:45:00Z"
+}
+```
+
+Bu örnekte Ahmed 10 kontrol noktasının 9'unu tamamladı (`missedStepCount: 1`) ve bir kontrol noktasını sıra dışı ziyaret etti (`outOfOrderCount: 1`); sonuç olarak 82 uyum puanı elde edildi.
+
+## Sonuçları yorumlama
+
+Rota Uyum raporunu şu amaçlarla kullanın:
+
+- **Sorunlu alanları belirleyin** — sürekli atlanan bir adım, fiziksel bir erişim sorununa veya bir eğitim eksikliğine işaret edebilir
+- **Zamanlama ihlallerini tespit edin** — her adımın tam olarak ne zaman tarandığını görmek için bu raporu [Etkinlik Günlüğü](/tr/reports/activity-log) ile birleştirin
+- **Terk edilmiş çalışmaları inceleyin** — `abandoned_timeout` durumundaki çalışmalar, çalışanın devriyesini izin verilen süre içinde tamamlamadığını gösterir
+- **Zaman içindeki iyileşmeyi takip edin** — uyum puanlarını dönemler arasında karşılaştırmak için aylık verileri dışa aktarın
+
+<Warning>
+  `abandoned` veya `abandoned_timeout` bir çalışmada 100'lük bir `complianceScore` mümkün değildir. Çalışmanın tam bağlamını anlamak için puanın yanı sıra her zaman `status` alanını da kontrol edin.
+</Warning>

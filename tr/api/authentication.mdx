@@ -1,0 +1,193 @@
+---
+title: "Oturum Çerezleriyle StaffInOut API Kimlik Doğrulaması"
+sidebarTitle: "Kimlik Doğrulama"
+description: "StaffInOut, HTTP-only oturum çerezleri ile kimlik doğrular. Oturum çerezi almak için oturum açın, ardından sonraki her API isteğine ekleyin."
+---
+
+StaffInOut API, istekleri kimlik doğrulamak için HTTP-only oturum çerezleri kullanır. Başarıyla oturum açtığınızda sunucu, tarayıcınızda veya HTTP istemcinizde bir `staffio_session` çerezi ayarlar. Bu çerez, ardından sonraki her istekte otomatik olarak gönderilerek ek başlıklar veya belirteçler olmadan kimliğinizi kanıtlar.
+
+İki ayrı oturum sistemi vardır: biri **yönetici kullanıcılar** için (panel aracılığıyla kuruluşu yöneten kişiler), diğeri **çalışanlar** için (giriş-çıkış yapan işçiler). Bu sayfa yönetici kullanıcı kimlik doğrulamasını kapsar. Çalışan kimlik doğrulaması için [Çalışan Kimlik Doğrulama](/tr/api/auth/employee-auth) sayfasına bakın.
+
+## Oturum çerezleri nasıl çalışır
+
+Geçerli kimlik bilgileriyle `POST /api/v1/auth/sign-in` çağrısı yaptığınızda, API bir `Set-Cookie` başlığıyla yanıt verir:
+
+```
+Set-Cookie: staffio_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/
+```
+
+Çerez **HTTP-only**'dir, yani tarayıcıda çalışan JavaScript onu okuyamaz veya değiştiremez — yalnızca tarayıcının ağ katmanı bunu isteklere ekler. Çerez ayrıca **Secure**'dur, bu nedenle yalnızca HTTPS üzerinden iletilir.
+
+Tarayıcı tabanlı bir uygulamada çerez işleme tamamen otomatiktir. Sunucu tarafı veya betik oluşturma bağlamında, çerezi manuel olarak kalıcılaştırmanız ve yeniden göndermeniz gerekir (aşağıdaki curl örneklerine bakın).
+
+## Oturum açma
+
+Bir oturum çerezi ve kimliği doğrulanmış principal nesnesini almak için e-posta adresinizi ve parolanızı gönderin.
+
+```bash
+curl -i -X POST https://app.staffinout.com/api/v1/auth/sign-in \
+  -H "Content-Type: application/json" \
+  -c cookies.txt \
+  -d '{
+    "email": "jordan@example.com",
+    "password": "your-password"
+  }'
+```
+
+Başarılı bir yanıt şuna benzer:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "usr_01hx9z3k4m",
+    "saasRole": "user",
+    "orgRole": "owner",
+    "organizationId": "org_01hx9z3k4n",
+    "organizationSlug": "acme-corp"
+  }
+}
+```
+
+`-c cookies.txt` bayrağı, curl'e oturum çerezini bir dosyaya kaydetmesini söyler, böylece sonraki isteklerde yeniden kullanabilirsiniz.
+
+## Kimliği doğrulanmış istekler yapma
+
+Kaydedilen çerez kavanozunu sonraki her istekte `-b cookies.txt` ile iletin:
+
+```bash
+curl -X GET https://app.staffinout.com/api/v1/auth/session \
+  -H "Accept: application/json" \
+  -b cookies.txt
+```
+
+Oturumunuzun süresi dolmuşsa veya çerez eksikse, API `401 UNAUTHENTICATED` döndürür.
+
+## Mevcut oturum bilgisini alma
+
+Tek bir çağrı ile kuruluş ayrıntıları, abonelik durumu ve plan limitleri dahil tam oturum özetini alın:
+
+```bash
+curl -X GET https://app.staffinout.com/api/v1/auth/session \
+  -H "Accept: application/json" \
+  -b cookies.txt
+```
+
+Yanıt, kullanıcı profilinizi, aktif kuruluşu ve ait olduğunuz tüm kuruluşların bir listesini içerir:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "user": {
+      "id": "usr_01hx9z3k4m",
+      "fullName": "Jordan Rivera",
+      "saasRole": "user"
+    },
+    "organization": {
+      "id": "org_01hx9z3k4n",
+      "displayName": "Acme Corp",
+      "slug": "acme-corp",
+      "timezone": "America/New_York",
+      "role": "owner",
+      "subscription": {
+        "planName": "Pro",
+        "status": "active",
+        "startsAt": "2025-01-01T00:00:00Z",
+        "endsAt": null,
+        "remainingDays": 180,
+        "limits": { "user": 10, "location": 5, "employee": 100 },
+        "limitUsage": { "user": 3, "location": 2, "employee": 47 },
+        "limitRemaining": { "user": 7, "location": 3, "employee": 53 }
+      }
+    },
+    "organizations": [
+      { "id": "org_01hx9z3k4n", "displayName": "Acme Corp", "slug": "acme-corp" }
+    ]
+  }
+}
+```
+
+## Kimliği doğrulanmış principal'ı alma
+
+Yalnızca minimum kimlik nesnesine (kullanıcı kimliği, roller ve aktif kuruluş) ihtiyacınız varsa, bunun yerine `/me` uç noktasını çağırın:
+
+```bash
+curl -X GET https://app.staffinout.com/api/v1/auth/me \
+  -H "Accept: application/json" \
+  -b cookies.txt
+```
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "usr_01hx9z3k4m",
+    "saasRole": "user",
+    "orgRole": "owner",
+    "organizationId": "org_01hx9z3k4n",
+    "organizationSlug": "acme-corp"
+  }
+}
+```
+
+## Oturum yenileme
+
+Oturumların süresi bir süre işlem yapılmadıktan sonra dolar. Yenileme uç noktasını çağırarak oturumu proaktif olarak uzatabilirsiniz. Bu, kullanıcının tekrar oturum açmasını gerektirmeden yeni bir çerez döndürür.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/auth/refresh \
+  -b cookies.txt \
+  -c cookies.txt
+```
+
+Çerez kavanozunuzun güncel kalması için hem `-b` (mevcut çerezi gönder) hem de `-c` (yeni çerezi kaydet) kullanın.
+
+<Note>
+  Ön ucunuz bu uç noktayı çağırdığında tarayıcılar oturum yenilemeyi otomatik olarak yönetir. Sunucu tarafı entegrasyonlarda, eski çerez değerini `Set-Cookie` yanıt başlığında döndürülen değerle değiştirmeyi unutmayın.
+</Note>
+
+## Kuruluş değiştirme
+
+Hesabınız birden fazla kuruluşa aitse, oturumu kapatmadan aktif kuruluş bağlamını değiştirebilirsiniz. Sonraki tüm istekler yeni seçilen kuruluşa kapsamlı olacaktır.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/org/switch \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -c cookies.txt \
+  -d '{ "organizationId": "org_01hx9z3k4n" }'
+```
+
+Gövde, `organizationId`'yi gerektirir (hedef kuruluşun UUID'si, `GET /api/v1/auth/session` üzerinden erişilebilir). Yanıt, değişimi onaylayan `{ok: true, data: {success: true}}` döndürür; oturum çereziniz yeni kuruluş bağlamını yansıtacak şekilde güncellenir.
+
+## Oturumu kapatma
+
+Oturumu geçersiz kılmak ve çerezi temizlemek için oturum kapatma uç noktasını çağırın:
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/auth/logout \
+  -b cookies.txt
+```
+
+Başarılı bir oturum kapatma sonrasında `staffio_session` çerezi temizlenir ve eski çerezi kullanan sonraki tüm istekler `401 UNAUTHENTICATED` alır.
+
+## Hesap yönetimi
+
+Kimliği doğrulandıktan sonra yönetici kullanıcılar, hesap uç noktaları aracılığıyla kendi profillerini ve kimlik bilgilerini yönetebilir. Bu uç noktaların tümü `staffio_session` çerezi gerektirir.
+
+| Yöntem | Yol | Açıklama |
+|--------|------|-------------|
+| `GET` | `/api/v1/account/profile` | Kimliği doğrulanmış kullanıcının profilini al |
+| `PATCH` | `/api/v1/account/profile` | Profil alanlarını güncelle (`firstName`, `lastName`, `phone?`) |
+| `POST` | `/api/v1/account/change-password` | Parolayı değiştir — gövde: `{currentPassword, newPassword}` |
+| `POST` | `/api/v1/account/email-verification/send` | Hesabın e-posta adresine bir e-posta doğrulama bağlantısı gönder |
+| `POST` | `/api/v1/account/email-verification/verify` | Doğrulama bağlantısındaki belirteci kullanarak e-postayı doğrula — gövde: `{token}` |
+
+## Çalışan kimlik doğrulaması
+
+Çalışanlar, kullanıcı adı ve parola kullanarak ayrı, kuruluş kapsamlı bir uç nokta üzerinden kimlik doğrulaması yapar. Oturumları farklı bir çerezde (`staffio_employee_session`) saklanır ve yönetici kullanıcı oturumlarından tamamen bağımsızdır. Ayrıntılar için [Çalışan Kimlik Doğrulama](/tr/api/auth/employee-auth) sayfasına bakın.
+
+<Warning>
+  Ham çerez değerini asla düz metin olarak günlüğe kaydetmeyin veya saklamayın. Oturum çerezini gizli bir kimlik bilgisi olarak ele alın — süresi dolana kadar ona sahip olan herkes, kimliği doğrulanmış kullanıcı olarak davranabilir.
+</Warning>

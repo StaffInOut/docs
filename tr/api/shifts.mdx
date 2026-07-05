@@ -1,0 +1,428 @@
+---
+title: "Vardiyalar API'si: Çalışma Vardiyalarını Tanımlayın, Atayın ve Zamanlayın"
+sidebarTitle: "Vardiyalar"
+description: "Yinelenen çalışma vardiyaları oluşturun ve yönetin, çalışanları toplu atayın ve bugünkü aktif vardiyaları veya mevcut ayın tam vardiya takvimini alın."
+---
+
+Vardiyalar, çalışanların bulunmasının beklendiği yinelenen zaman aralıklarını tanımlar. Her vardiya bir başlangıç saati, bir bitiş saati ve haftanın hangi günlerine uygulandığını belirtir. Oluşturulduktan sonra çalışanları toplu olarak bir vardiyaya atayabilir veya Çalışanlar API'si aracılığıyla bireysel çalışanlara vardiya atayabilirsiniz. Tüm istekler geçerli bir `staffio_session` çerezi gerektirir.
+
+## Uç nokta özeti
+
+| Yöntem | Yol | Açıklama |
+|--------|------|-------------|
+| `GET` | `/api/v1/shifts` | Tüm vardiyaları listele |
+| `POST` | `/api/v1/shifts` | Bir vardiya oluştur |
+| `GET` | `/api/v1/shifts/:shiftId` | Tek bir vardiyayı al |
+| `PATCH` | `/api/v1/shifts/:shiftId` | Bir vardiyayı güncelle |
+| `DELETE` | `/api/v1/shifts/:shiftId` | Bir vardiyayı sil |
+| `GET` | `/api/v1/shifts/today` | Bugünkü aktif vardiyaları al |
+| `GET` | `/api/v1/shifts/active` | Şu anda çalışan vardiyaları al |
+| `GET` | `/api/v1/shifts/month` | Bu ayki vardiya takvimini al |
+| `GET` | `/api/v1/shifts/:shiftId/employees` | Bir vardiyadaki çalışanları listele |
+| `POST` | `/api/v1/shifts/:shiftId/employees` | Bir vardiyaya çalışanları toplu ata |
+
+---
+
+## Vardiyaları listele
+
+<br />
+
+**`GET /api/v1/shifts`**
+
+Kuruluşunuzda tanımlanan tüm vardiyaları döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="page" type="number">
+  Sayfa numarası (1 tabanlı). Varsayılan `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Sayfa başına kayıt. Varsayılan `20`.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "shift_01",
+      "organizationId": "org_abc123",
+      "displayName": "Morning Shift",
+      "startTime": "08:00",
+      "endTime": "16:00",
+      "daysOfWeek": [1, 2, 3, 4, 5],
+      "createdAt": "2024-01-01T00:00:00Z",
+      "updatedAt": "2024-01-01T00:00:00Z"
+    }
+  ],
+  "meta": {
+    "total": 5,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir vardiya oluştur
+
+<br />
+
+**`POST /api/v1/shifts`**
+
+Yeni bir yinelenen vardiya tanımlar.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### İstek gövdesi
+
+<ParamField body="displayName" type="string" required>
+  Vardiya için açıklayıcı bir ad (ör. `"Morning Shift"` veya `"Weekend Cover"`).
+</ParamField>
+
+<ParamField body="startTime" type="string" required>
+  24 saat `HH:mm` biçiminde vardiya başlangıç zamanı (ör. `"08:00"`).
+</ParamField>
+
+<ParamField body="endTime" type="string" required>
+  24 saat `HH:mm` biçiminde vardiya bitiş zamanı (ör. `"16:00"`). Gece vardiyaları için ertesi takvim gününde olabilir.
+</ParamField>
+
+<ParamField body="daysOfWeek" type="number[]" required>
+  Vardiyanın hangi günlerde yinelendiğini gösteren haftanın günü tamsayılarının dizisi. Pazar tabanlı indeksleme kullanır:
+
+  | Değer | Gün |
+  |-------|-----|
+  | `0` | Pazar |
+  | `1` | Pazartesi |
+  | `2` | Salı |
+  | `3` | Çarşamba |
+  | `4` | Perşembe |
+  | `5` | Cuma |
+  | `6` | Cumartesi |
+
+  Standart bir Pazartesi–Cuma vardiyası için `[1, 2, 3, 4, 5]` kullanın.
+</ParamField>
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "shift_01",
+    "organizationId": "org_abc123",
+    "displayName": "Morning Shift",
+    "startTime": "08:00",
+    "endTime": "16:00",
+    "daysOfWeek": [1, 2, 3, 4, 5],
+    "createdAt": "2024-06-01T08:00:00Z",
+    "updatedAt": "2024-06-01T08:00:00Z"
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/shifts" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "Morning Shift",
+    "startTime": "08:00",
+    "endTime": "16:00",
+    "daysOfWeek": [1, 2, 3, 4, 5]
+  }'
+```
+
+---
+
+## Bir vardiyayı al
+
+<br />
+
+**`GET /api/v1/shifts/:shiftId`**
+
+Kimliğine göre tek bir vardiyayı alır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="shiftId" type="string" required>
+  Vardiyanın benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts/shift_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir vardiyayı güncelle
+
+<br />
+
+**`PATCH /api/v1/shifts/:shiftId`**
+
+Bir vardiyadaki bir veya daha fazla alanı günceller. Yalnızca istek gövdesine dahil edilen alanlar değiştirilir.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="shiftId" type="string" required>
+  Güncellenecek vardiyanın benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+Tüm alanlar isteğe bağlıdır.
+
+<ParamField body="displayName" type="string">Yeni görünen ad.</ParamField>
+<ParamField body="startTime" type="string">`HH:mm` biçiminde yeni başlangıç saati.</ParamField>
+<ParamField body="endTime" type="string">`HH:mm` biçiminde yeni bitiş saati.</ParamField>
+<ParamField body="daysOfWeek" type="number[]">Yeni aktif günler kümesi (mevcut değeri değiştirir).</ParamField>
+
+<Warning>
+  `daysOfWeek`'i güncellemek diziyi tamamen değiştirir. Tek bir gün eklemek istiyorsanız, isteğinize mevcut tüm günleri artı yeni olanı ekleyin.
+</Warning>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/shifts/shift_01" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"endTime": "17:00", "daysOfWeek": [1, 2, 3, 4, 5, 6]}'
+```
+
+---
+
+## Bir vardiyayı sil
+
+<br />
+
+**`DELETE /api/v1/shifts/:shiftId`**
+
+Bir vardiyayı kalıcı olarak siler. Bu vardiyaya olan mevcut çalışan atamaları da kaldırılır.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="shiftId" type="string" required>
+  Silinecek vardiyanın benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/shifts/shift_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bugünkü vardiyaları al
+
+<br />
+
+**`GET /api/v1/shifts/today`**
+
+Mevcut haftanın gününe göre bugün gerçekleşecek şekilde zamanlanan tüm vardiyaları döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts/today" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "shift_01",
+      "displayName": "Morning Shift",
+      "startTime": "08:00",
+      "endTime": "16:00",
+      "daysOfWeek": [1, 2, 3, 4, 5]
+    }
+  ]
+}
+```
+
+---
+
+## Aktif vardiyaları al
+
+<br />
+
+**`GET /api/v1/shifts/active`**
+
+Şu anda devam eden — yani zaman aralığı mevcut sunucu zamanını içeren ve `daysOfWeek`'i bugünü içeren — tüm vardiyaları döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts/active" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Aylık vardiya takvimini al
+
+<br />
+
+**`GET /api/v1/shifts/month`**
+
+Mevcut aya ait tüm vardiyaların takvim görünümünü, her vardiya bireysel zamanlanmış tekrarlara genişletilmiş olarak döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Sorgu parametreleri
+
+<ParamField query="year" type="number">
+  Alınacak yıl (ör. `2024`). Varsayılan olarak mevcut yıl kullanılır.
+</ParamField>
+
+<ParamField query="month" type="number">
+  Alınacak ay, 1 tabanlı (ör. Haziran için `6`). Varsayılan olarak mevcut ay kullanılır.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts/month?year=2024&month=6" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Bir vardiyadaki çalışanları listele
+
+<br />
+
+**`GET /api/v1/shifts/:shiftId/employees`**
+
+Bir vardiyaya şu anda atanmış tüm çalışanları döndürür.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="shiftId" type="string" required>
+  Vardiyanın benzersiz kimliği.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts/shift_01/employees" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "emp_01hx9z",
+      "firstName": "Jane",
+      "lastName": "Smith",
+      "username": "jsmith",
+      "department": "Engineering"
+    }
+  ]
+}
+```
+
+---
+
+## Bir vardiyaya çalışanları toplu ata
+
+<br />
+
+**`POST /api/v1/shifts/:shiftId/employees`**
+
+Tek bir istekte birden çok çalışanı bir vardiyaya atar. Zaten atanmış çalışanlar yinelenmez.
+
+**Kimlik doğrulama:** Oturum çerezi gerekli.
+
+### Yol parametreleri
+
+<ParamField path="shiftId" type="string" required>
+  Vardiyanın benzersiz kimliği.
+</ParamField>
+
+### İstek gövdesi
+
+<ParamField body="employeeIds" type="string[]" required>
+  Bu vardiyaya atanacak çalışan kimliklerinin dizisi.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/shifts/shift_01/employees" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"employeeIds": ["emp_01hx9z", "emp_02abc", "emp_03def"]}'
+```
+
+### Yanıt
+
+```json
+{
+  "ok": true,
+  "data": {
+    "assigned": 3,
+    "skipped": 0
+  }
+}
+```
+
+---
+
+## Vardiya nesne referansı
+
+<ResponseField name="id" type="string">
+  Vardiya için benzersiz tanımlayıcı.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  Bu vardiyanın ait olduğu kuruluş.
+</ResponseField>
+
+<ResponseField name="displayName" type="string">
+  Vardiya için insan tarafından okunabilir ad.
+</ResponseField>
+
+<ResponseField name="startTime" type="string">
+  `HH:mm` 24 saat biçiminde vardiya başlangıç zamanı.
+</ResponseField>
+
+<ResponseField name="endTime" type="string">
+  `HH:mm` 24 saat biçiminde vardiya bitiş zamanı.
+</ResponseField>
+
+<ResponseField name="daysOfWeek" type="number[]">
+  Vardiyanın Pazar tabanlı tamsayı olarak yinelendiği haftanın günleri (0 = Pazar, 6 = Cumartesi).
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Vardiyanın oluşturulduğu ISO 8601 zaman damgası.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  En son güncellemenin ISO 8601 zaman damgası.
+</ResponseField>

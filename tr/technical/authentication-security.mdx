@@ -1,0 +1,186 @@
+---
+title: "Kimlik Doğrulama Güvenliği: Oturumlar, Jetonlar ve Kimlik Bilgileri"
+sidebarTitle: "Kimlik Doğrulama Güvenliği"
+description: "StaffInOut'un kullanıcı, çalışan ve cihaz oturumlarını nasıl koruduğu. Oturum çerezleri, parola hashleme, jeton yaşam döngüsü ve sıfırlama akışlarını kapsar."
+---
+
+StaffInOut, üç farklı principal türünü kimliği doğrular — **kullanıcılar** (yöneticiler ve menajerler), **çalışanlar** (iş gücü üyeleri) ve **cihazlar** (kiosk terminalleri) — her biri izole bir kimlik doğrulama ad alanına sahiptir. Bu belge, her principal'ın nasıl kimliği doğrulandığını, oturumların nasıl yönetildiğini ve platformun parola sıfırlamaları ve e-posta doğrulaması gibi hassas akışları nasıl ele aldığını açıklar.
+
+---
+
+## Principal Türleri
+
+| Principal | Kimdir | Kimlik Doğrulama Yöntemi | Oturum Çerezi |
+|-----------|--------|-------------------------|---------------|
+| **Kullanıcı** | Yöneticiler, menajerler | E-posta + parola | `staffio_session` |
+| **Çalışan** | İş gücü üyeleri | PIN, QR kodu veya kullanıcı adı + parola | `staffio_employee_session` |
+| **Cihaz** | Kiosk terminalleri | Eşleştirme gizli anahtarı (hashlenmiş) | `staffio_device_token` |
+
+Her principal türünün Redis'te tamamen ayrı bir oturum ad alanı ve ayrı bir HTTP-only çerezi vardır. Geçerli bir `staffio_session`, bir çalışanın kimliğine bürünmek için kullanılamaz ve tam tersi.
+
+---
+
+## Çerez Güvenlik Özellikleri
+
+Üç oturum çerezi de aynı güvenlik özelliklerini paylaşır:
+
+| Özellik | Değer | Amaç |
+|---------|-------|------|
+| `HttpOnly` | `true` | JavaScript'in çerezi okumasını önler, XSS tabanlı oturum hırsızlığını engeller |
+| `Secure` | `true` | Çerezin yalnızca HTTPS bağlantıları üzerinden gönderilmesini sağlar |
+| `SameSite` | `Lax` | Siteler arası istek sahteciliğini (CSRF) azaltır |
+| `Path` | `/` | Çerez, uygulamaya yapılan tüm isteklerle gönderilir |
+
+<Warning>
+  StaffInOut'u her zaman TLS sonlandıran bir ters proxy'nin arkasında dağıtın. HTTPS olmadan `Secure` çerez bayrağı etkisizdir ve oturum çerezleri düz metin olarak iletilebilir.
+</Warning>
+
+---
+
+## Parola Hashleme
+
+Kullanıcı hesapları ve çalışan kimlik bilgisi girişleri için parolalar, saklanmadan önce **bcryptjs** kullanılarak hashlenir:
+
+- Düz metin parola **veritabanına veya herhangi bir günlüğe asla yazılmaz**.
+- bcryptjs her parola için otomatik olarak bir **tuz (salt)** uygular ve rainbow table saldırılarını önler.
+- **İş faktörü** (maliyet) uyarlanabilir — donanım hızlandıkça artırılabilir ve yalnızca bir sonraki girişte yeniden hashleme gerektirir.
+- Çalışan kiosk girişi için PIN kodları da düz metin olarak değil, hashlenmiş olarak saklanır.
+
+---
+
+## Redis Destekli Sunucu Tarafı Oturumlar
+
+Oturumlar, kendi kendine yeten jetonlarda (JWT) kodlanmaz. Bunun yerine:
+
+<Steps>
+  <Step title="Giriş">
+    Başarılı bir kimlik doğrulamadan sonra sunucu, kriptografik olarak rastgele bir oturum kimliği oluşturur ve oturum verilerini (kullanıcı kimliği, org bağlamı, rol) ad alanı verilmiş bir anahtar altında Redis'e yazar.
+  </Step>
+  <Step title="Çerez verme">
+    Oturum kimliği istemciye HTTP-only, Secure çerez olarak gönderilir. Oturum verisinin kendisi sunucuyu asla terk etmez.
+  </Step>
+  <Step title="Sonraki istekler">
+    Her istekte sunucu, çerezden oturum kimliğini okur, ilgili oturum verilerini Redis'ten alır ve istek bağlamına ekler.
+  </Step>
+  <Step title="Oturum süresi">
+    Redis TTL'leri oturum anahtarlarına ayarlanır. Oturumlar, yapılandırılan boşta kalma zaman aşımından sonra otomatik olarak sona erer. TTL, her aktif istekte yenilenir.
+  </Step>
+  <Step title="Çıkış / iptal">
+    Çıkış, hesap devre dışı bırakma ve cihaz eşleştirmesinin kaldırılması, Redis oturum anahtarını hemen siler. Oturum **anında geçersizdir** ve jeton sona erme penceresini beklemez.
+  </Step>
+</Steps>
+
+Bu tasarım, bir oturum çerezi bir şekilde ele geçirilirse, oturumun sunucu tarafında hemen geçersiz kılınabileceği anlamına gelir — JWT tabanlı sistemlerin ek altyapı olmadan sağlamadığı bir güvenlik özelliği.
+
+---
+
+## Çalışan Giriş Stratejileri
+
+Çalışanlar, `LocationGroup`'larında etkinleştirilen herhangi bir strateji kullanarak kimlik doğrulaması yapabilir (`loginStrategiesMask` tarafından kontrol edilir):
+
+<AccordionGroup>
+  <Accordion title="Dinamik QR Kodu">
+    Oturum başına süre sınırlı bir QR kodu oluşturulur ve bir kioskta gösterilir. Çalışan bunu mobil cihazıyla tarar. QR kodunda kodlanan jeton, cihaz oturumuna karşı sunucu tarafında doğrulanır ve kısa bir süre sonra sona ererek yeniden oynatma saldırılarını önler.
+  </Accordion>
+
+  <Accordion title="Statik QR Kodu">
+    Belirli bir konumla ilişkili kalıcı bir QR kodu vardır. Çalışanlar bunu tarayıcılarında `vue-qrcode-reader` bileşenini kullanarak tarar. Jeton konum kapsamlıdır ve sunucu tarafında doğrulanır.
+  </Accordion>
+
+  <Accordion title="PIN">
+    Çalışanlar kioskta sayısal bir PIN girer. PIN, HTTPS üzerinden iletilir, saklanan bcryptjs hash'ine karşı doğrulanır ve düz metin asla saklanmaz veya günlüklenmez.
+  </Accordion>
+
+  <Accordion title="Kimlik Bilgileri (Kullanıcı Adı + Parola)">
+    Çalışanlar bir kullanıcı adı (organizasyon içinde benzersiz) ve parola girer. bcryptjs hash'ine karşı doğrulanır. Bu strateji genellikle uzaktan veya self-servis girişler için kullanılır.
+  </Accordion>
+
+  <Accordion title="Manuel">
+    Bir yönetici veya menajer, erişim olayını doğrudan panelde oluşturur. Olayın kendisi için çalışan kimlik doğrulaması gerekmez; yetkilendirme için yöneticinin oturumu kullanılır.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Cihaz Eşleştirme
+
+Kiosk cihazları, erişim olaylarını kaydedebilmeden önce bir **eşleştirme akışından** geçer:
+
+<Steps>
+  <Step title="Eşleştirmeyi başlat">
+    Bir yönetici, panelden cihaz eşleştirmeyi başlatır. Kısa süreli bir eşleştirme kodu oluşturulur.
+  </Step>
+  <Step title="WebSocket el sıkışması">
+    Kiosk tarayıcısı WebSocket uç noktasına bağlanır ve eşleştirme kodunu gönderir. Sunucu kodu doğrular ve kalıcı bir cihaz kimlik doğrulama gizli anahtarı yayınlar.
+  </Step>
+  <Step title="Gizli anahtar depolama">
+    Gizli anahtar WebSocket kanalı üzerinden bir kez iletilir ve `Device` kaydında hash olarak saklanır. Düz metin gizli anahtar asla kalıcı hale getirilmez.
+  </Step>
+  <Step title="Jeton verme">
+    Cihaz `staffio_device_token` çerezini alır. Sonraki tüm erişim olayı gönderimleri bu jetonu kullanır.
+  </Step>
+  <Step title="Yeniden eşleştirme">
+    Bir cihaz yeniden eşleştirilirse (örneğin, fabrika ayarlarına döndürmeden sonra), `Device` kaydındaki `authVersion` sayacı artırılır ve önceden verilen tüm jetonlar geçersiz kılınır.
+  </Step>
+</Steps>
+
+---
+
+## Parola Sıfırlama Akışı
+
+Parola sıfırlama akışı, düşman koşullarında bile güvenli olacak şekilde tasarlanmıştır:
+
+<Steps>
+  <Step title="İstek">
+    Kullanıcı sıfırlama formunda e-posta adresini gönderir. Sunucu, kullanıcı numaralandırmasını önlemek için e-posta olsun olmasın **her zaman aynı yanıtı döndürür**.
+  </Step>
+  <Step title="Jeton oluşturma">
+    E-posta doğrulanmış bir kullanıcı hesabıyla eşleşirse, sunucu kriptografik olarak rastgele, süre sınırlı bir sıfırlama jetonu oluşturur ve Resend aracılığıyla bağlantı olarak gönderir.
+  </Step>
+  <Step title="Jeton doğrulama">
+    Kullanıcı bağlantıya tıkladığında, jeton saklanan hash'e karşı doğrulanır. Süresi dolmuş jetonlar reddedilir.
+  </Step>
+  <Step title="Tek kullanım">
+    Jeton kullanıldıktan hemen sonra veritabanından silinir. Aynı bağlantıya iki kez tıklamak reddedilir.
+  </Step>
+  <Step title="Oturum geçersiz kılma">
+    Başarılı bir parola sıfırlamasından sonra, o kullanıcı hesabının tüm mevcut oturumları Redis'ten silinir ve yeni parola ile yeniden kimlik doğrulaması zorlanır.
+  </Step>
+</Steps>
+
+---
+
+## E-posta Doğrulama Akışı
+
+Giriş verilmeden önce kullanıcı hesapları için e-posta doğrulaması gereklidir:
+
+<Steps>
+  <Step title="Kayıt">
+    Kayıttan sonra, kayıtlı adrese süre sınırlı bir doğrulama bağlantısı e-posta ile gönderilir.
+  </Step>
+  <Step title="Doğrulama">
+    Bağlantıya tıklamak, kullanıcının e-postasını doğrulanmış olarak işaretler. Jeton tek kullanımlık ve süre sınırlıdır.
+  </Step>
+  <Step title="Erişim kapısı">
+    Doğrulanmamış hesaplardan yapılan giriş denemeleri, kullanıcıya e-postasını doğrulamasını isteyen açık bir hata mesajıyla engellenir.
+  </Step>
+  <Step title="Yeniden gönder">
+    Kullanıcılar, orijinal bağlantı süresi dolduğunda yeni bir doğrulama e-postası isteyebilir.
+  </Step>
+</Steps>
+
+---
+
+## Kimlik Doğrulama Uç Noktalarında Hız Sınırlama
+
+Aşağıdaki kimlik doğrulama uç noktaları Redis destekli hız sınırlama ile korunmaktadır:
+
+| Uç Nokta | Sınır (yaklaşık) | Sıfırlama penceresi |
+|----------|------------------|---------------------|
+| `POST /auth/login` | IP başına + hesap başına | Kayan pencere |
+| `POST /auth/password-reset/request` | IP başına | Kayan pencere |
+| `POST /auth/password-reset/confirm` | Jeton başına | Yok (tek kullanım) |
+| `POST /[slug]/employee/login` | IP başına + org başına | Kayan pencere |
+| PIN girişi | Cihaz başına + çalışan başına | Kayan pencere |
+
+Hız sınırının aşılması bir HTTP 429 yanıtı döndürür. İstemci yeniden denemeden önce beklemelidir.

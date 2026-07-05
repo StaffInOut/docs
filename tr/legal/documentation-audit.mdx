@@ -1,0 +1,259 @@
+---
+title: "Dokümantasyon Denetimi: Kaynaklar, Boşluklar ve İnceleme Öğeleri"
+sidebarTitle: "Doküman Denetimi"
+description: "StaffInOut dokümantasyonunun denetimi: neyin oluşturulduğu, neyin depodan türetildiği, neyin çıkarım yoluyla elde edildiği ve neyin insan veya hukuki inceleme gerektirdiği."
+---
+
+Bu sayfa, StaffInOut teknik ve hukuki dokümantasyon setinin dahili bir denetim kaydıdır. Kaynak koddan hangi bilgilerin doğrulandığını, hangilerinin makul şekilde çıkarıldığını, hangi bilgilerin eksik olduğunu ve insan girdisi gerektirdiğini ve yayımlanmadan önce nitelikli hukuk müşavirliği tarafından incelenmesi gerekenleri belgelemektedir.
+
+<Warning>
+Bu sayfa yalnızca bilgilendirme ve dokümantasyon amaçlı hazırlanmış bir taslaktır. Hukuki tavsiye niteliği taşımaz ve yayımlanmadan veya kullanılmadan önce nitelikli hukuk müşavirliği tarafından incelenmelidir.
+</Warning>
+
+---
+
+## 1. Oluşturulan Dokümantasyon
+
+Bu dokümantasyon setinin bir parçası olarak aşağıdaki sayfalar oluşturuldu:
+
+### Teknik Dokümantasyon
+
+| Dosya | Başlık |
+|-------|--------|
+| `technical/architecture.mdx` | StaffInOut Teknik Mimari Genel Bakışı |
+| `technical/data-model.mdx` | StaffInOut Veri Modeli: Varlıklar ve İlişkiler |
+| `technical/environment-variables.mdx` | StaffInOut Dağıtımı için Ortam Değişkenleri |
+| `technical/deployment.mdx` | Docker ile StaffInOut Dağıtımı |
+| `technical/security-overview.mdx` | Güvenlik Genel Bakışı: StaffInOut Verilerinizi Nasıl Korur |
+| `technical/authentication-security.mdx` | StaffInOut'ta Kimlik Doğrulama Güvenliği |
+| `technical/authorization-model.mdx` | Yetkilendirme Modeli: Roller ve İzinler |
+
+### Hukuki Dokümantasyon
+
+| Dosya | Başlık |
+|-------|--------|
+| `legal/overview.mdx` | StaffInOut Kullanıcıları için Hukuki Genel Bakış |
+| `legal/privacy-policy.mdx` | StaffInOut Gizlilik Politikası (Taslak) |
+| `legal/cookie-policy.mdx` | StaffInOut için Çerez Politikası (Taslak) |
+| `legal/terms-of-use.mdx` | StaffInOut için Kullanım Koşulları (Taslak) |
+| `legal/data-processing.mdx` | Veri İşleme Sözleşmesi Genel Bakışı (Taslak) |
+| `legal/gdpr.mdx` | StaffInOut için GDPR Uyum Genel Bakışı (Taslak) |
+| `legal/kvkk.mdx` | StaffInOut için KVKK Uyum Genel Bakışı (Taslak) |
+| `legal/data-subject-rights.mdx` | StaffInOut ile Veri Sahibi Haklarınızı Kullanma |
+| `legal/data-retention.mdx` | StaffInOut için Veri Saklama Politikası (Taslak) |
+| `legal/subprocessors.mdx` | StaffInOut Tarafından Kullanılan Alt İşleyenler ve Üçüncü Taraf Hizmetler |
+| `legal/security-measures.mdx` | Teknik ve Organizasyonel Güvenlik Önlemleri (Taslak) |
+| `legal/incident-response.mdx` | Veri İhlali ve Olay Müdahale Politikası (Taslak) |
+| `legal/documentation-audit.mdx` | Dokümantasyon Denetimi: Kaynaklar, Boşluklar ve İnceleme Öğeleri (bu sayfa) |
+
+---
+
+## 2. Depodan Türetilen Gerçekler
+
+Aşağıdaki gerçekler, sağlanan kaynak kod ve yapılandırma dosyalarından doğrudan doğrulanmıştır:
+
+| Gerçek | Kaynak Kanıtı |
+|--------|---------------|
+| Çerçeve, Vue 3 ile Nuxt 4'tür | Teknoloji yığını spesifikasyonu |
+| Dil, baştan sona TypeScript'tir | Teknoloji yığını spesifikasyonu |
+| Veritabanı, Drizzle ORM aracılığıyla yönetilen PostgreSQL'dir | Teknoloji yığını spesifikasyonu + `.env.example` (`POSTGRES_URL`) |
+| Redis, oturumlar ve önbellek için kullanılır | Teknoloji yığını spesifikasyonu + `.env.example` (`REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`) |
+| E-posta Resend aracılığıyla gönderilir | Teknoloji yığını spesifikasyonu + `.env.example` (`RESEND_API_KEY`, `MAIL_FROM_ADDRESS`) |
+| AI rehberi, birincil + yedek modelle OpenRouter kullanır | `.env.example` (`NUXT_OPEN_ROUTER_MODEL_PRIMARY`, `NUXT_OPEN_ROUTER_MODEL_FALLBACK`) |
+| Uluslararasılaştırma Türkçe (varsayılan), İngilizce, Almancayı destekler | Teknoloji yığını spesifikasyonu (`nuxt-i18n`) |
+| Haritalar ve coğrafi sınır Leaflet + GPS + yarıçap metre kullanır | Teknoloji yığını spesifikasyonu |
+| QR kodları `qr-code-styling` ve `vue-qrcode-reader` kullanır | Teknoloji yığını spesifikasyonu |
+| Grafikler `@unovis` kullanır | Teknoloji yığını spesifikasyonu |
+| UI Shadcn-nuxt, Nuxt UI ve Tailwind CSS kullanır | Teknoloji yığını spesifikasyonu |
+| Gerçek zamanlı cihaz eşleştirme WebSocket kullanır | Teknoloji yığını spesifikasyonu |
+| XLSX dışa aktarma `node-xlsx` kullanır | Teknoloji yığını spesifikasyonu |
+| Parolalar bcryptjs ile hashlenir | Kimlik doğrulama güvenliği spesifikasyonu |
+| Oturumlar JWT değil, Redis'te saklanır | Kimlik doğrulama güvenliği spesifikasyonu |
+| Üç HTTP-only çerez adı: `staffio_session`, `staffio_employee_session`, `staffio_device_token` | Kimlik doğrulama güvenliği spesifikasyonu |
+| Parola sıfırlama jetonları süre sınırlı ve tek kullanımlıktır | Kimlik doğrulama güvenliği spesifikasyonu |
+| E-posta doğrulaması gereklidir | Kimlik doğrulama güvenliği spesifikasyonu |
+| Hassas uç noktalara hız sınırlama uygulanır | Kimlik doğrulama güvenliği spesifikasyonu |
+| `saasRole` enum: `admin`, `user` | Yetkilendirme spesifikasyonu |
+| `orgRole` oturum değerleri: `owner`, `member`, `employee`; `OrganizationMemberRecord` `owner` veya `member` değerlerine sahip `role` alan adını kullanır | `auth.ts` + `org.ts` |
+| Çalışan oturumları organizasyon başına izole edilmiştir | Yetkilendirme spesifikasyonu |
+| Abonelik sınırı ihlalleri için `ENTITLEMENT_DENIED` hata kodu | Yetkilendirme spesifikasyonu |
+| `Organization` sahip olduğu alanlar: id, slug, displayName, legalName, timezone, countryCode, isActive | Veri modeli spesifikasyonu |
+| `User` sahip olduğu alanlar: id, email (doğrulanmış), passwordHash, firstName, lastName, phone, isActive + saasRole + orgRole | Veri modeli spesifikasyonu |
+| `Employee` sahip olduğu alanlar: id, organizationId, firstName, lastName, username, pin, email, phone, department, employmentStartDate, employmentEndDate, isActive | Veri modeli spesifikasyonu |
+| `Location` sahip olduğu alanlar: id, organizationId, locationGroupId, displayName, latitude, longitude, radiusMeters | Veri modeli spesifikasyonu |
+| `LocationGroup` sahip olduğu alanlar: id, organizationId, displayName, loginStrategiesMask (bit maskesi) | Veri modeli spesifikasyonu |
+| `Device` sahip olduğu alanlar: id, organizationId, displayName, authSecretHash, authVersion, userAgent, browserName, osName, deviceType, lastSeenAt | Veri modeli spesifikasyonu |
+| `Shift` sahip olduğu alanlar: id, organizationId, displayName, startTime, endTime, daysOfWeek[] | Veri modeli spesifikasyonu |
+| locationId, stepOrder, expectedAt ile `Route` + `RouteStep` varlıkları | Veri modeli spesifikasyonu |
+| `AccessEvent` sahip olduğu alanlar: actorType (employee/user/visitor), ayrı `actorEmployeeId`/`actorUserId`/`actorVisitorId` (tek bir `actorId` değil), eventType (entry/exit/check), loginStrategy (5 strateji), locationId (zorunlu), occurredAt, deviceId?, userAgent?, meta | Veri modeli spesifikasyonu |
+| `LeaveRequest` sahip olduğu alanlar: id, organizationId, employeeId, createdByUserId?, type (annual/sick/unpaid/other), status (pending/approved/rejected/withdrawn), reason?, reviewedByUserId?, reviewReason?, reviewedAt?; izin tarihleri ayrı `LeaveRequestDate` tablosunda saklanır | Veri modeli spesifikasyonu |
+| `Visitor` sahip olduğu alanlar: id, organizationId, firstName, lastName, email, phone, company, notes | Veri modeli spesifikasyonu |
+| `Subscription` sahip olduğu alanlar: planName, status (active/paused/canceled/expired), startsAt, endsAt, limits (user/location/employee) | Veri modeli spesifikasyonu |
+| Ara katman zinciri sırası: slug çözümleme → kimlik doğrulama → yönetici muhafızı | Yetkilendirme spesifikasyonu |
+| Girdi doğrulama Zod şemalarını kullanır | Güvenlik genel bakışı spesifikasyonu |
+| Hiçbir biyometrik veri toplanmaz veya saklanmaz | Güvenlik genel bakışı + bağlam spesifikasyonu |
+| Coğrafi sınır uygulaması sunucu tarafındadır (OUT_OF_GEOFENCE hatası) | Güvenlik genel bakışı spesifikasyonu |
+
+---
+
+## 3. Çıkarılan İçerik
+
+Aşağıdaki içerik bağlam, yaygın uygulama veya endüstri standartlarından makul olarak çıkarılmıştır. Yayımlanmadan önce her öğe bir insan inceleyici tarafından doğrulanmalıdır:
+
+| Çıkarım | Çıkarım Dayanağı | Güven |
+|---------|------------------|------:|
+| Dağıtım Docker + docker-compose kullanır | Yaygın Nuxt kendi kendine barındırma dağıtım deseni; yığın genel bakışında bahsedilmiştir | Orta |
+| Derleme komutu `pnpm build`'dir | Standart Nuxt 4 derleme komutu | Yüksek |
+| Göç komutu `pnpm db:migrate`'dir | Standart Drizzle ORM göç komut deseni | Yüksek |
+| QR jeton stratejisi tekrar oynatma saldırılarını önlemek için sona ermeyi uygular | Süre sınırlı QR için güvenlik en iyi uygulaması; "dinamik QR" adlandırmasıyla tutarlı | Orta |
+| `authVersion` artışı yeniden eşleştirmede cihaz jetonlarını geçersiz kılar | Standart jeton sürüm oluşturma deseni; alan adı bunu güçlü biçimde ima eder | Yüksek |
+| Parola sıfırlamadan sonra tüm mevcut oturumlar geçersiz kılınır | Güvenlik en iyi uygulaması; Redis oturum mimarisiyle tutarlı | Orta |
+| Oturum TTL'si her aktif istekte yenilenir (kayan pencere) | Redis destekli oturumlar için standart oturum yenileme deseni | Orta |
+| Zod doğrulama geçersiz girdi için HTTP 400 döndürür | `server/core/errors.ts`'den doğrulanmıştır — ZodError işleyicisi 400 durumunu döndürür | Yüksek |
+| Tüm veritabanı sorguları tasarım gereği `organizationId`'ye göre filtrelenir | Çok kiracılı mimari tanımından çıkar | Yüksek |
+| `AccessEvent.meta`'daki GPS koordinatları kalıcı konum izi olarak saklanmaz | Yalnızca coğrafi sınır doğrulama deseninden çıkar; GPS bir girdi, kayıt değil | Orta |
+| SameSite çerez özniteliği `Lax` olarak ayarlanır | `server/services/_shared/session-auth.ts` ve cihaz eşleştirme sonlandırma uç noktasından doğrulanmıştır | Yüksek |
+| Ziyaretçi, bir AccessEvent'te `actorType` olabilir | Veri modeli `actorType: employee|user|visitor` belirtir | Yüksek |
+
+---
+
+## 4. Eksik Bilgiler (Gerekli Girdiler)
+
+Aşağıdaki bilgiler kaynak koddan elde edilememiştir ve yayımlanmadan önce StaffInOut ekibi tarafından sağlanmalıdır:
+
+### Şirket ve Yasal Kimlik
+
+- [ ] Şirket yasal adı
+- [ ] Şirket kayıtlı adresi (şehir, ülke, posta kodu)
+- [ ] Şirket sicil numarası
+- [ ] Gizlilik iletişim e-posta adresi (örn. privacy@staffinout.com)
+- [ ] Güvenlik iletişim e-posta adresi (örn. security@staffinout.com)
+- [ ] Hukuki iletişim e-posta adresi (örn. legal@staffinout.com)
+- [ ] Veri Koruma Görevlisi (DPO) adı ve iletişimi (atanmışsa; atanmamışsa, atanmama gerekçesini belgeleyin)
+- [ ] VERBİS kayıt numarası (Türkiye) veya durumu
+
+### Altyapı ve Dağıtım
+
+- [ ] PostgreSQL'in kendi kendine barındırılıp barındırılmadığı veya yönetilip yönetilmediği (yönetiliyorsa hangi bulut sağlayıcısı ve bölge)
+- [ ] Redis'in kendi kendine barındırılıp barındırılmadığı veya yönetilip yönetilmediği (yönetiliyorsa hangi sağlayıcı ve bölge)
+- [ ] Yapılandırılmış OpenRouter modellerine dayalı olarak kullanılan belirli LLM sağlayıcıları (OpenAI, Anthropic vb.)
+- [ ] TLS sürümü ve şifre paketi yapılandırması
+- [ ] Beklemede şifreleme uygulaması (PostgreSQL, Redis, yedeklemeler)
+- [ ] Yedekleme sıklığı, saklama ve geri yükleme test programı
+- [ ] Kurtarma Süresi Hedefi (RTO) ve Kurtarma Noktası Hedefi (RPO)
+- [ ] Bulut altyapı sağlayıcısı ve bölgesi (yönetilen SaaS ise)
+
+### Hukuk ve Uyumluluk
+
+- [ ] Tüm kategoriler için veri saklama süreleri (kullanıcı hesapları, çalışanlar, katılım olayları, izin talepleri, ziyaretçiler, denetim günlükleri)
+- [ ] Kişisel verilerin aktarıldığı ülkeler ve her biri için hukuki mekanizma (SCC'ler, yeterlilik kararları, açık rıza)
+- [ ] Başlıca AB denetim otoritesi (uygulanabilirse)
+- [ ] Ücretsiz deneme koşulları (süre, ödeme gereksinimi, deneme sonunda ne olur)
+- [ ] Abonelik faturalama döngüsü (aylık/yıllık)
+- [ ] İade politikası
+- [ ] Uygulanacak hukuk yargı yetkisi ve mahkemeler
+- [ ] Alt işleyen değişiklikleri için bildirim süresi
+- [ ] Kullanım Koşulları değişiklikleri için bildirim süresi
+- [ ] Fiyat değişikliği bildirim süresi
+
+### Operasyonel
+
+- [ ] Olay müdahale ekibi üyeleri ve iletişim bilgileri
+- [ ] Olay günlük sistemi
+- [ ] Güvenlik izleme ve uyarı verme araçları
+- [ ] Güvenlik açığı taraması ve bağımlılık denetim süreci
+- [ ] Çalışan güvenlik eğitim süreci
+- [ ] Sorumlu ifşa / security.txt PGP anahtarı
+- [ ] Herhangi bir ISO 27001, SOC 2 veya diğer sertifikalar
+- [ ] Çerez rıza paneli bağlantısı (uygulanmışsa)
+- [ ] Dil tercihi çerezi adı ve süresi
+- [ ] Aydınlatma metni (KVKK çalışan gizlilik bildirimi) şablonu
+
+---
+
+## 5. Hukuki İnceleme Gerektiren Öğeler
+
+Tüm hukuki sayfalar, yayımlanmadan önce nitelikli hukuk müşavirliği tarafından incelenmelidir. Hukuki dikkat gerektiren belirli öğeler:
+
+| Öğe | Gereken İnceleme |
+|-----|------------------|
+| **Tüm hukuki sayfalar** | Geçerli yargı yetkilerindeki nitelikli hukuk müşavirliği tarafından tam hukuki inceleme |
+| GDPR uygulanabilirliği | Kuruluş yeri ve müşteri tabanına göre GDPR'nin geçerli olup olmadığını onaylayın |
+| KVKK uygulanabilirliği | StaffInOut'un KVKK'ya (veri sorumlusu olarak) doğrudan tabi olup olmadığını veya yalnızca veri işleyen olarak tabi olduğunu onaylayın |
+| VERBİS kaydı | Kayıt yükümlülüğünü belirleyin ve gerekirse tamamlayın |
+| Veri sorumlusu/veri işleyen analizi | Her veri kategorisi için veri sorumlusu–veri işleyen ayrımını onaylayın |
+| Çalışan coğrafi sınırlaması için yasal dayanaklar | Meşru menfaat değerlendirmesi (LIA) önerilir |
+| Hastalık izni / sağlık verileri | İzin gerekçelerini işlemek için GDPR Madde 9 / KVKK Madde 6 dayanağını onaylayın |
+| Uluslararası aktarım mekanizmaları | Her alt işleyen aktarımı için doğru mekanizmayı belirleyin |
+| DPA koşulları | Bağımsız tam bir Veri İşleme Sözleşmesi belgesi hazırlayın |
+| İş hukuku uyumu | Katılım/izin kayıtları için saklama süreleri yargı yetkisine göre değişir |
+| Kullanım Koşulları — sorumluluğun sınırlandırılması | Sorumluluk hariç tutma maddelerine ilişkin yargı yetkisine özgü sınırlamalar |
+| Kullanım Koşulları — uygulanacak hukuk | Yargı yetkisini seçin ve uygulanabilirliği inceleyin |
+| Çerez rızası | Çerez banner'ı için ePrivacy Direktifi / TR KVKK gereksinimlerini inceleyin |
+| Çocuklara ilişkin veriler | Tüm ilgili yargı yetkileri için yaş eşiklerini ve güvenceleri onaylayın |
+| KVKK açık rızası | İşveren-çalışan bağlamındaki rızanın her kullanım senaryosu için geçerli olup olmadığını inceleyin |
+
+---
+
+## 6. Önerilen Sonraki Adımlar
+
+Bu dokümantasyonu tamamlamak ve sürdürmek için aşağıdaki eylemler önerilir:
+
+<Steps>
+  <Step title="Tüm [GEREKLİ GİRDİ] yer tutucularını doldurun">
+    Tüm 20 sayfada her `[GEREKLİ GİRDİ]` yer tutucusunu incelemesi ve eksik bilgileri toplaması için bir ekip üyesi atayın. Hukuki kimlik, iletişim e-postaları ve veri aktarımı bilgilerini önceliklendirin.
+  </Step>
+
+  <Step title="Hukuk müşavirliğini görevlendirin">
+    Yayımlanmadan önce tüm hukuki sayfaları (legal/\*) ilgili yargı yetkilerinde (en azından Türkiye ve AB/GDPR) nitelikli hukuk müşavirliği ile inceleme için paylaşın. KVKK veri sorumlusu analizi, VERBİS kaydı ve uluslararası aktarım mekanizmalarına özellikle dikkat edin.
+  </Step>
+
+  <Step title="Altyapı ayrıntılarını onaylayın">
+    Beklemede şifreleme, TLS yapılandırması, yedekleme prosedürleri, RTO/RPO, izleme araçları ve dağıtımın yönetilen SaaS mı yoksa kendi kendine barındırma mı olduğunu belgelemek için altyapı ekibiyle birlikte çalışın.
+  </Step>
+
+  <Step title="Saklama sürelerini tamamlayın">
+    Türk iş hukuku, GDPR üye devlet gereksinimleri ve diğer geçerli yasaları hesaba katarak veri saklama tablosundaki her veri kategorisi için belgelenmiş saklama süreleri belirlemek üzere hukuk müşavirliğine ve İK/uyumluluk ekibine danışın.
+  </Step>
+
+  <Step title="VERBİS'e kayıt olun">
+    VERBİS kayıt yükümlülüğünü belirleyin ve gerekirse kaydı tamamlayın. Kayıt numarasını KVKK sayfasına ve hukuki genel bakışa ekleyin.
+  </Step>
+
+  <Step title="Resmi DPA belgesini hazırlayın">
+    AB/AEA müşterileri tarafından imzalanabilecek bağımsız bir Veri İşleme Sözleşmesi belgesi (kullanım koşullarından ayrı) oluşturun. data-processing.mdx ve gdpr.mdx sayfalarından buna referans verin.
+  </Step>
+
+  <Step title="Çalışan aydınlatma metni hazırlayın">
+    Organizasyon müşterilerinin kendi çalışanları için uyarlayabileceği bir şablon KVKK çalışan aydınlatma metni oluşturun.
+  </Step>
+
+  <Step title="OpenAPI / API referansı ekleyin">
+    Geliştirici dokümantasyonunu desteklemek için StaffInOut sunucu API'si için bir OpenAPI spesifikasyonu oluşturun veya yazın.
+  </Step>
+
+  <Step title="Çerez rıza banner'ı uygulayın">
+    Ön uçta bir çerez rıza banner'ının uygulanıp uygulanmadığını onaylayın. Uygulanmamışsa, gerekli olup olmadığını değerlendirin ve buna göre uygulayın. Çerez politikasını rıza paneli URL'si ile güncelleyin.
+  </Step>
+
+  <Step title="security.txt kurun">
+    Sorumlu ifşa iletişim noktası ve PGP anahtarı ile bir `/.well-known/security.txt` dosyası oluşturun ve olay müdahale sayfasını bağlantıyla güncelleyin.
+  </Step>
+
+  <Step title="Periyodik inceleme planlayın">
+    Doğruluk için tüm sayfaları güncellemek üzere bir dokümantasyon incelemesi planlayın (önerilir: her 6 ayda bir veya önemli ürün değişikliklerinden sonra).
+  </Step>
+</Steps>
+
+---
+
+## 7. Denetim Meta Verileri
+
+| Alan | Değer |
+|------|-------|
+| Dokümantasyon seti sürümü | 1.0 (Taslak) |
+| Oluşturma tarihi | [GEREKLİ GİRDİ: Tarih] |
+| Oluşturan | Kod tabanı analizine dayalı dokümantasyon oluşturma süreci |
+| Teknik inceleyici | [GEREKLİ GİRDİ: Ad/rol] |
+| Hukuki inceleyici | [GEREKLİ GİRDİ: Henüz incelenmedi — yayımlamadan önce gereklidir] |
+| Sonraki inceleme tarihi | [GEREKLİ GİRDİ: Tarih] |

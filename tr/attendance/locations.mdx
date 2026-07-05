@@ -1,0 +1,208 @@
+---
+title: "Yoklama Takibi için Lokasyonları Kurun ve Yönetin"
+sidebarTitle: "Lokasyonlar"
+description: "StaffInOut'ta lokasyonlar oluşturun ve yapılandırın. Lokasyonları gruplayın, coğrafi çit (geofencing) etkinleştirin ve her gruba giriş yöntemleri atayın."
+---
+
+Lokasyonlar, çalışanlarınızın giriş-çıkış yaptığı fiziksel yerlerdir — bir ofis binası, bir depo katı, bir perakende mağazası veya yoklama takibi yapmak istediğiniz herhangi bir saha. StaffInOut'taki her giriş etkinliği bir lokasyona bağlıdır ve size iş gücünüzün herhangi bir anda nerede bulunduğuna dair net bir görünüm sağlar.
+
+## Lokasyonlar ve Lokasyon Grupları
+
+StaffInOut, lokasyonları **Lokasyon Grupları** altında düzenler. Bir lokasyon grubu, aynı giriş yöntemleri (giriş stratejileri) setini paylaşan bir veya daha fazla lokasyonun adlandırılmış bir koleksiyonudur. Bu, birden fazla sahaya tek bir yapılandırma ile tutarlı bir giriş politikası uygulamanıza olanak tanır.
+
+Örneğin, birkaç kat veya girişi içeren "Genel Merkez" adında bir grup ve farklı bir giriş yöntemleri seti etkinleştirilmiş "Depo" adında başka bir grup oluşturabilirsiniz.
+
+<Note>
+  Giriş stratejileri, tek tek lokasyonlarda değil, **Lokasyon Grubu** düzeyinde yapılandırılır. İki sahada farklı giriş yöntemlerine ihtiyacınız varsa, bunları ayrı gruplara yerleştirin.
+</Note>
+
+## Lokasyon Oluşturma
+
+Bir lokasyon oluştururken, bunu mevcut bir gruba atayabilir veya aynı anda tamamen yeni bir grup oluşturabilirsiniz.
+
+<Steps>
+  <Step title="Lokasyonlar sayfasını açın">
+    Kenar çubuğunda **Yoklama → Lokasyonlar** bölümüne gidin ve **Lokasyon Ekle**'ye tıklayın.
+  </Step>
+  <Step title="Lokasyona ad verin">
+    Fiziksel sahayı açıkça tanımlayan bir **Görünen Ad** girin (örneğin, "Ana Giriş" veya "Depo Yükleme 3").
+  </Step>
+  <Step title="Grubu atayın veya oluşturun">
+    - Mevcut bir gruba eklemek için **Lokasyon Grubu** açılır menüsünden seçin.
+    - Yeni bir grup başlatmak için açılır menüyü boş bırakın ve **Yeni Grup Adı** alanına bir ad yazın.
+  </Step>
+  <Step title="Coğrafi çit yapılandırın (isteğe bağlı)">
+    Girişleri fiziksel olarak sahada bulunan çalışanlarla sınırlamak istiyorsanız **Enlem**, **Boylam** ve **Yarıçap (metre)** değerlerini girin. Aşağıdaki [Coğrafi Çit](#geofencing) bölümüne bakın.
+  </Step>
+  <Step title="Kaydet">
+    **Lokasyon Oluştur**'a tıklayın. Lokasyon anında listede görünür ve varsayılan olarak aktif olur.
+  </Step>
+</Steps>
+
+### API — Lokasyon oluşturma
+
+```bash
+POST /api/v1/locations
+```
+
+```json
+{
+  "displayName": "Main Entrance",
+  "newLocationGroupName": "Head Office",
+  "latitude": "51.5074",
+  "longitude": "-0.1278",
+  "radiusMeters": 150
+}
+```
+
+Lokasyonu yeni bir grup oluşturmak yerine mevcut bir gruba atamak için `newLocationGroupName` yerine `locationGroupId` kullanın:
+
+```json
+{
+  "displayName": "Side Gate",
+  "locationGroupId": "grp_01hxyz",
+  "latitude": "51.5074",
+  "longitude": "-0.1278",
+  "radiusMeters": 150
+}
+```
+
+**Yanıt — `LocationRecord`**
+
+```json
+{
+  "id": "loc_01habc",
+  "organizationId": "org_01hdef",
+  "locationGroupId": "grp_01hxyz",
+  "displayName": "Main Entrance",
+  "latitude": "51.5074",
+  "longitude": "-0.1278",
+  "radiusMeters": 150,
+  "isActive": true
+}
+```
+
+## Coğrafi Çit (Geofencing)
+
+Coğrafi çit, bir lokasyonun menzili içinde fiziksel olarak bulunmayan çalışanların giriş denemelerini reddetmenizi sağlar. Bir giriş isteği yapılandırılmış yarıçapın dışında GPS koordinatları içerdiğinde, StaffInOut bir `OUT_OF_GEOFENCE` hatası döndürür ve deneme başarılı bir giriş olarak kaydedilmez.
+
+<ParamField body="latitude" type="string">
+  Lokasyonun merkez noktasının ondalık enlemi (örneğin, `"51.5074"`).
+</ParamField>
+
+<ParamField body="longitude" type="string">
+  Lokasyonun merkez noktasının ondalık boylamı (örneğin, `"-0.1278"`).
+</ParamField>
+
+<ParamField body="radiusMeters" type="number">
+  Merkez noktasından metre cinsinden izin verilen maksimum mesafe. Bu yarıçapın dışındaki girişler `OUT_OF_GEOFENCE` hatasıyla reddedilir.
+</ParamField>
+
+<Tip>
+  Mobil cihazlardaki GPS sapmasını hesaba katmak için geniş bir yarıçapla (150–300 m) başlayın, ardından sahanızdan gerçek dünya verileri elde ettikten sonra daraltın.
+</Tip>
+
+`latitude`, `longitude` ve `radiusMeters` değerlerini boş bırakırsanız, o lokasyon için coğrafi çit devre dışı bırakılır ve girişler çalışanın GPS konumundan bağımsız olarak kabul edilir.
+
+## Lokasyon Bilgisi Alma
+
+Belirli bir lokasyonun ayrıntılarını getirin:
+
+```bash
+GET /api/v1/locations/:locationId
+```
+
+## Lokasyon Silme
+
+Bir lokasyon kaydını kalıcı olarak kaldırın:
+
+```bash
+DELETE /api/v1/locations/:locationId
+```
+
+<Warning>
+  Bir lokasyonu silmek kalıcıdır. Bu lokasyona atıfta bulunan tüm erişim olayları, denetim amacıyla kayıtlarında lokasyon kimliğini saklamaya devam eder, ancak lokasyon adı ve ayarları artık kullanılamaz. Gelecekteki raporlarda referans vermeniz gerekebilecekse, bunun yerine lokasyonu pasif duruma getirmeyi düşünün.
+</Warning>
+
+## Lokasyon Güncelleme
+
+Bir lokasyonun görünen adını veya coğrafi çit ayarlarını istediğiniz zaman bir `PATCH` isteği ile düzenleyin.
+
+```bash
+PATCH /api/v1/locations/:locationId
+```
+
+```json
+{
+  "displayName": "Main Entrance (Updated)",
+  "radiusMeters": 100
+}
+```
+
+### Bir lokasyonu farklı bir gruba taşıma
+
+```bash
+PATCH /api/v1/locations/:locationId/group
+```
+
+```json
+{
+  "locationGroupId": "grp_01hnew"
+}
+```
+
+<Warning>
+  Bir lokasyonu farklı bir gruba taşımak, o grubun giriş stratejilerini derhal lokasyona uygular. O lokasyondaki kiyoskları kullanan çalışanlar, güncellenen giriş yöntemlerini bir sonraki sayfa yüklemesinde göreceklerdir.
+</Warning>
+
+## Bir Grup için Giriş Yöntemlerini Yapılandırma
+
+Giriş stratejileri bir Lokasyon Grubuna atanır ve grup içindeki her lokasyona otomatik olarak uygulanır.
+
+```bash
+PATCH /api/v1/locations/:locationId/entry-types
+```
+
+Hangi stratejilerin aktif olduğunu kodlayan bir **giriş stratejileri maskesi** iletin. Mevcut stratejiler `dynamicQr`, `staticQr`, `form` ve `pin`'dir. Her seçeneğin tam açıklaması için [Giriş Yöntemleri](/tr/attendance/login-strategies) bölümüne bakın.
+
+```json
+{
+  "loginStrategiesMask": 3
+}
+```
+
+<Note>
+  `loginStrategiesMask` bir bitmask tam sayısıdır. Her stratejiye hangi bitin karşılık geldiğine dair ayrıntılar için [Giriş Yöntemleri](/tr/attendance/login-strategies) sayfasına başvurun.
+</Note>
+
+## Lokasyonları Listeleme ve Filtreleme
+
+Organizasyonunuza ait tüm lokasyonları getirin:
+
+```bash
+GET /api/v1/locations
+```
+
+Yanıt, `LocationRecord` nesnelerinden oluşan bir dizi döndürür. Sonuçları panoda şu şekilde filtreleyebilirsiniz:
+
+- **Arama** — görünen ada göre eşleştirme
+- **GPS varlığı** — yalnızca coğrafi çit yapılandırılmış olan (veya olmayan) lokasyonları göster
+- **Giriş stratejisi** — yalnızca grubunda belirli bir giriş yöntemi etkinleştirilmiş lokasyonları göster
+
+Lokasyon Gruplarını ayrı olarak listelemek için:
+
+```bash
+GET /api/v1/location-groups
+```
+
+Her `LocationGroupRecord`, o grup için hangi stratejilerin aktif olduğunu inceleyebilmeniz için `loginStrategiesMask` alanını içerir.
+
+## Bir Lokasyon için QR Ekranı
+
+Bir lokasyon için kiyosk QR ekranını açtığınızda, ekran sayfası yapılandırmasını şu adresten alır:
+
+```bash
+GET /api/v1/locations/:locationId/display
+```
+
+Bu uç nokta, QR belirtecini, organizasyon ayrıntılarını ve lokasyonun grubu için aktif giriş stratejilerini döndürür. Kiyosk cihazları, doğru giriş arayüzünü otomatik olarak oluşturmak için bu uç noktayı çağırır.

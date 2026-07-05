@@ -1,0 +1,159 @@
+---
+title: "Lokasyonlarınızdaki Ziyaretçi Girişlerini Takip Edin ve Yönetin"
+sidebarTitle: "Ziyaretçi Erişimi"
+description: "Tam çalışan hesapları oluşturmadan lokasyonlarınızdaki misafir ve müteahhit girişlerini kaydedin. Ziyaretçi kayıtlarını yönetin ve ziyaret geçmişini görüntüleyin."
+---
+
+Ziyaretçiler; misafirler, müteahhitler, teslimat personeli veya lokasyonlarınızdan birinde giriş yapması gereken ancak StaffInOut'ta tam bir çalışan hesabına sahip olmayan — ya da ihtiyaç duymayan — herhangi bir geçici kişidir. Ziyaretçi erişim sistemi, gelişlerini hızla kaydetmenize, kimin ne zaman ziyaret ettiğine dair aranabilir bir günlük tutmanıza ve çalışan listenizi karıştırmadan bu geçmişi korumanıza olanak tanır.
+
+<Info>
+  Ziyaretçiler, aktör türü **Ziyaretçi** olarak **Etkinlik Günlüğü** raporunda görünür ve bu, misafir girişlerini çalışan yoklamasından ayrı olarak filtrelemeyi ve denetlemeyi kolaylaştırır.
+</Info>
+
+## Ziyaretçi Kaydı Nedir?
+
+Bir ziyaretçi kaydı, bir misafir hakkında iletişim ve bağlam bilgilerini saklar. Kayıtları önceden oluşturabilir (beklenen ziyaretçiler için) veya giriş noktasında anında oluşturabilirsiniz.
+
+<ParamField body="firstName" type="string">
+  Ziyaretçinin adı.
+</ParamField>
+
+<ParamField body="lastName" type="string">
+  Ziyaretçinin soyadı.
+</ParamField>
+
+<ParamField body="email" type="string">
+  Ziyaretçinin e-posta adresi — onay veya takip iletişimleri göndermek için kullanışlıdır.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Ziyaretçinin telefon numarası. Giriş sırasında tekrar gelen ziyaretçileri tanımlamak için de kullanılır.
+</ParamField>
+
+<ParamField body="company" type="string">
+  Ziyaretçinin temsil ettiği organizasyon veya şirket.
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Serbest metin notlar — örneğin, ziyaret ettikleri çalışanın adı, araç plakası veya güvenlik izin ayrıntıları.
+</ParamField>
+
+## Ziyaretçi Kaydı Oluşturma
+
+Beklenen bir ziyaretçiyi panonun **Ziyaretçiler** bölümünden önceden kaydedebilir veya API üzerinden bir kayıt oluşturabilirsiniz:
+
+```bash
+POST /api/v1/visitors
+```
+
+```json
+{
+  "firstName": "Alex",
+  "lastName": "Rivera",
+  "email": "alex.rivera@example.com",
+  "phone": "+44 7700 900123",
+  "company": "Rivera Consulting",
+  "notes": "Meeting with Sarah Chen — please issue a visitor badge"
+}
+```
+
+**Örnek yanıt**
+
+```json
+{
+  "id": "vis_01hjkl",
+  "organizationId": "org_01hdef",
+  "firstName": "Alex",
+  "lastName": "Rivera",
+  "email": "alex.rivera@example.com",
+  "phone": "+44 7700 900123",
+  "company": "Rivera Consulting",
+  "notes": "Meeting with Sarah Chen — please issue a visitor badge"
+}
+```
+
+## Ziyaretçi Girişi
+
+Bir ziyaretçi bir lokasyona geldiğinde, kiyosk veya resepsiyon ekranındaki ziyaretçi kimlik bilgileri formu üzerinden giriş yapar. Yalnızca adlarını ve telefon numaralarını sağlamaları gerekir — şifre gerekmez.
+
+```bash
+POST /api/v1/access/visitor-credentials
+```
+
+```json
+{
+  "locationId": "loc_01habc",
+  "firstName": "Alex",
+  "lastName": "Rivera",
+  "phone": "+44 7700 900123"
+}
+```
+
+StaffInOut, gönderimi telefon numarasını kullanarak mevcut ziyaretçi kayıtlarıyla eşleştirir. Bir eşleşme bulunursa giriş o kayda bağlanır. Kayıt yoksa, giriş noktasında otomatik olarak yeni bir ziyaretçi kaydı oluşturulur.
+
+<Tip>
+  Beklenen ziyaretçileri önceden kaydetmek, giriş sürecini hızlandırır ve misafir gelmeden önce `company` ve `notes` alanlarının doldurulmasını sağlar.
+</Tip>
+
+## Ziyaretçi Kayıtlarını Yönetme
+
+### Ziyaretçileri listeleme
+
+Organizasyonunuza ait tüm ziyaretçi kayıtlarını panodaki **Ziyaretçiler** sayfasından veya API üzerinden getirin:
+
+```bash
+GET /api/v1/visitors
+```
+
+Belirli bir misafiri hızla bulmak için ada, telefon numarasına, şirkete veya e-postaya göre arama yapabilirsiniz.
+
+### Tek bir ziyaretçiyi getirme
+
+```bash
+GET /api/v1/visitors/:visitorId
+```
+
+### Bir ziyaretçiyi güncelleme
+
+Mevcut bir ziyaretçi kaydındaki herhangi bir alanı düzenleyin — örneğin, bir ziyaretten sonra notlar eklemek veya yanlış yazılmış bir adı düzeltmek için:
+
+```bash
+PATCH /api/v1/visitors/:visitorId
+```
+
+```json
+{
+  "notes": "Regular contractor — pre-approved for unescorted access to Workshop B"
+}
+```
+
+## Ziyaret Geçmişini Görüntüleme
+
+Her ziyaretçi girişi, Etkinlik Günlüğü'nde `actorType` alanı `"visitor"` olarak ayarlanmış bir **erişim olayı** oluşturur. Bu size şunların tam kronolojik kaydını sağlar:
+
+- Hangi ziyaretçinin giriş yaptığı
+- Hangi lokasyona giriş yaptığı
+- Her ziyaretin tarihi ve saati
+
+**Raporlar → Etkinlik Günlüğü** bölümüne gidin ve lokasyonlarınızdaki tüm misafir girişlerinin özel bir görünümünü görmek için **Aktör Türü: Ziyaretçi** ile filtreleyin.
+
+<Info>
+  Ziyaretçi erişim olayları, dışa aktarılan Etkinlik Günlüğü raporlarına dahil edilir ve bu, uyumluluk veya sigorta amaçları için tam bir saha erişim denetimi üretmeyi kolaylaştırır.
+</Info>
+
+## Ziyaretçi Girişi Akış Özeti
+
+<Steps>
+  <Step title="Ziyaretçi lokasyona gelir">
+    Ziyaretçi kiyoska veya resepsiyon ekranına yaklaşır. Ziyaretçi giriş formu, o lokasyon grubu için yapılandırılmış herhangi bir çalışan giriş yöntemiyle birlikte kullanılabilir.
+  </Step>
+  <Step title="Ziyaretçi bilgilerini girer">
+    Ziyaretçi adını, soyadını ve telefon numarasını forma yazar ve gönderir.
+  </Step>
+  <Step title="StaffInOut girişi kaydeder">
+    Sistem, gönderimi mevcut bir ziyaretçi kaydıyla eşleştirir (veya yeni bir tane oluşturur) ve erişim olayını lokasyona karşı saniye hassasiyetinde zaman damgalı olarak kaydeder.
+  </Step>
+  <Step title="Ziyaret Etkinlik Günlüğü'nde görünür">
+    Giriş, ziyaretin tüm ayrıntılarıyla birlikte aktör türü **Ziyaretçi** olarak **Raporlar → Etkinlik Günlüğü** bölümünde anında görünür hale gelir.
+  </Step>
+</Steps>

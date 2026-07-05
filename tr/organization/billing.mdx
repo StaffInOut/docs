@@ -1,0 +1,102 @@
+---
+title: "Kuruluşunuzun Fatura Bilgileri Profilini Yönetin"
+sidebarTitle: "Faturalandırma"
+description: "Fatura düzenlemek için kuruluşunuzun şirket adı, vergi numarası, fatura e-postası ve tam adres bilgileri dahil fatura profilini ekleyin veya güncelleyin."
+---
+
+Kuruluşunuzun fatura profili, StaffInOut'un faturaları oluşturmak ve abonelik ödemelerini işlemek için kullandığı şirket ve vergi bilgilerini saklar. Bu bilgilerin doğru tutulması, faturaların doğru şekilde düzenlenmesini ve doğru adrese teslim edilmesini sağlar. Fatura bilgilerini yalnızca kuruluş sahipleri görüntüleyebilir veya güncelleyebilir.
+
+## Fatura profili alanları
+
+| Alan | Açıklama |
+|---|---|
+| `companyName` | Faturalarda görünmesi gereken şekliyle kuruluşunuzun yasal adı. |
+| `taxId` | Kuruluşunuzun vergi kimlik numarası (ör. KDV numarası, EIN veya yerel karşılığı). |
+| `taxOffice` | Varsa kuruluşunuzun kayıtlı olduğu vergi dairesinin veya makamının adı. |
+| `billingEmail` | Fatura ve fatura bildirimlerinin gönderileceği e-posta adresi. |
+| `address` | Kuruluşunuzun fatura adresinin ilk satırı (ör. sokak numarası ve adı). |
+| `city` | Fatura adresinizin şehri. |
+| `region` | Fatura adresinizin eyaleti, ili veya bölgesi. |
+| `postalCode` | Fatura adresinizin posta kodu. |
+| `countryCode` | İki harfli ISO 3166-1 alpha-2 ülke kodu (ör. `US`, `GB`, `MY`). |
+
+<Info>
+  Tüm fatura profili alanları isteğe bağlıdır, ancak faturaların yasal olarak geçerli olduğundan emin olmak için en azından `companyName`, `billingEmail`, `taxId` ve `countryCode` alanlarını doldurmanızı şiddetle öneririz.
+</Info>
+
+## Fatura profilinizi güncelleme
+
+Güncellemek istediğiniz alanları içeren bir `PATCH` isteği gönderin. Atladığınız alanlar değişmeden kalır.
+
+```http
+PATCH /api/v1/org/billing
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+```
+
+**İstek gövdesi:**
+
+```json
+{
+  "companyName": "Acme Logistics Sdn Bhd",
+  "taxId": "201901234567",
+  "taxOffice": "Lembaga Hasil Dalam Negeri",
+  "billingEmail": "finance@acmelogistics.com",
+  "address": "Level 12, Menara Acme, Jalan Ampang",
+  "city": "Kuala Lumpur",
+  "region": "Wilayah Persekutuan",
+  "postalCode": "50450",
+  "countryCode": "MY"
+}
+```
+
+**Başarılı yanıt (200 OK):**
+
+```json
+{
+  "organizationId": "org_3xKpL9",
+  "companyName": "Acme Logistics Sdn Bhd",
+  "taxId": "201901234567",
+  "taxOffice": "Lembaga Hasil Dalam Negeri",
+  "billingEmail": "finance@acmelogistics.com",
+  "address": "Level 12, Menara Acme, Jalan Ampang",
+  "city": "Kuala Lumpur",
+  "region": "Wilayah Persekutuan",
+  "postalCode": "50450",
+  "countryCode": "MY"
+}
+```
+
+## Mevcut fatura profilinizi görüntüleme
+
+Mevcut fatura bilgilerinizi bir `GET` isteğiyle alın:
+
+```http
+GET /api/v1/org/billing
+Authorization: Bearer <your_api_token>
+```
+
+## Faturayı kim yönetebilir
+
+Yalnızca kuruluş **sahibi** fatura profilini okuyabilir veya güncelleyebilir. `member` rolüne sahip kuruluş üyelerinin fatura bilgilerine erişimi yoktur.
+
+<Note>
+  Kuruluşunuzun sahibi değiştiyse ve fatura ayrıntılarını güncellemeniz gerekiyorsa, mevcut sahibin önce [sahipliği devretmesi](/tr/organization/members#sahipligin-devri) veya bilgileri devretmeden önce kendisinin güncellemesi gerekir.
+</Note>
+
+## Fatura bilgilerinin nasıl kullanıldığı
+
+Fatura profiliniz aşağıdaki şekillerde kullanılır:
+
+- **Fatura oluşturma** — `companyName`, `taxId`, `taxOffice` ve adres alanları, StaffInOut tarafından düzenlenen tüm faturalarda görünür.
+- **Fatura teslimi** — faturalar ve ödeme onayları `billingEmail` adresine gönderilir.
+- **Abonelik işlemleri** — `countryCode`, abonelik planınız için geçerli vergileri veya para birimini belirlemek için kullanılabilir.
+
+<Warning>
+  Fatura bilgilerindeki değişiklikler, oluşturulan bir sonraki fatura için geçerli olur. Daha önce düzenlenmiş faturalar geriye dönük olarak güncellenmez. Önceki bir fatura dönemi için düzeltilmiş bir faturaya ihtiyacınız varsa StaffInOut destek ekibiyle iletişime geçin.
+</Warning>
+
+## İlgili sayfalar
+
+- [Abonelikler](/tr/organization/subscriptions) — aktif planınızı, kullanım sınırlarınızı görüntüleyin ve abonelik değişikliği talep edin
+- [Üyeler](/tr/organization/members) — kuruluşunuza kimlerin sahip erişimi olduğunu yönetin

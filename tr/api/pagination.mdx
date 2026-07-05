@@ -1,0 +1,168 @@
+---
+title: "StaffInOut API Sayfalama, Sıralama ve Filtre Kılavuzu"
+sidebarTitle: "Sayfalama"
+description: "StaffInOut'taki tüm liste uç noktaları sayfa tabanlı sayfalama, sıralama, arama ve yapılandırılmış filtreleri destekler. Sorgu parametre kurallarını buradan öğrenin."
+---
+
+StaffInOut'ta bir kaynak koleksiyonu döndüren her uç nokta, aynı sayfa tabanlı sayfalama modelini kullanır. Sayfa numarasını ve sayfa boyutunu sorgu parametreleri aracılığıyla kontrol edersiniz ve her yanıt, tam olarak kaç kaydın mevcut olduğunu ve hepsini gezinmek için kaç sayfaya ihtiyacınız olduğunu size söyleyen bir `meta` bloğu içerir.
+
+## Sorgu parametreleri
+
+Hangi sayfayı aldığınızı ve sonuçların nasıl sıralandığını kontrol etmek için herhangi bir liste uç nokta URL'sine bu parametreleri ekleyin.
+
+<ParamField query="page" type="number" default="1">
+  Alınacak sayfa numarası. Sayfalar **1 tabanlıdır** — ilk sayfa `page=1`'dir, `page=0` değil. `totalPages` ötesinde bir sayfa istemek boş bir `data` dizisi döndürür.
+</ParamField>
+
+<ParamField query="pageSize" type="number" default="20">
+  Sayfa başına döndürülecek kayıt sayısı. Maksimum ve varsayılan değerler uç noktaya göre değişebilir — ayrıntılar için uç nokta referansını kontrol edin.
+</ParamField>
+
+<ParamField query="sortBy" type="string">
+  Sonuçların sıralanacağı alan adı. Geçerli değerler uç nokta başına belgelenir (ör. `fullName`, `createdAt`, `startTime`).
+</ParamField>
+
+<ParamField query="sortDir" type="string" default="asc">
+  Sıralama yönü. `asc` (artan) veya `desc` (azalan) kabul eder.
+</ParamField>
+
+<ParamField query="search" type="string">
+  Serbest metin arama terimi. Aranan alanlar kaynak türüne göre değişir — örneğin, çalışanları aramak ad ve kullanıcı adıyla eşleşir.
+</ParamField>
+
+Tamamen parametreli bir istek şuna benzer:
+
+```bash
+curl "https://app.staffinout.com/api/v1/orgs/acme-corp/employees?page=2&pageSize=10&sortBy=fullName&sortDir=asc&search=rivera" \
+  -H "Accept: application/json" \
+  -b cookies.txt
+```
+
+## Sayfalanmış yanıt yapısı
+
+Her liste yanıtı, sonuçları `data` içinde sarmalar ve `meta` içinde sayfalama meta verilerini içerir.
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "emp_01hx9z3k4m",
+      "fullName": "Casey Rivera",
+      "username": "crivera"
+    },
+    {
+      "id": "emp_01hx9z3k5n",
+      "fullName": "Jordan Rivera",
+      "username": "jrivera"
+    }
+  ],
+  "meta": {
+    "total": 48,
+    "page": 2,
+    "pageSize": 10,
+    "totalPages": 5,
+    "sortBy": "fullName",
+    "sortDir": "asc",
+    "search": "rivera",
+    "appliedFilters": {
+      "locationId": "loc_01hx9z3k4p"
+    }
+  }
+}
+```
+
+### Meta alanları
+
+<ResponseField name="meta.total" type="number" required>
+  Tüm sayfalarda mevcut sorguyla eşleşen toplam kayıt sayısı.
+</ResponseField>
+
+<ResponseField name="meta.page" type="number" required>
+  Bu yanıtta döndürülen mevcut sayfa numarası.
+</ResponseField>
+
+<ResponseField name="meta.pageSize" type="number" required>
+  Bu yanıt için kullanılan sayfa başına kayıt sayısı.
+</ResponseField>
+
+<ResponseField name="meta.totalPages" type="number" required>
+  Mevcut toplam sayfa sayısı. Bunu `Math.ceil(total / pageSize)` olarak hesaplayın.
+</ResponseField>
+
+<ResponseField name="meta.sortBy" type="string">
+  Sıralama uygulandıysa, sonuçların sıralandığı alan adı.
+</ResponseField>
+
+<ResponseField name="meta.sortDir" type="string">
+  Uygulanan sıralama yönü — `asc` veya `desc`.
+</ResponseField>
+
+<ResponseField name="meta.search" type="string">
+  Uygulanmışsa, uygulanan arama terimi.
+</ResponseField>
+
+<ResponseField name="meta.appliedFilters" type="object" required>
+  Bu istek için etkin olan her yapılandırılmış filtrenin bir kaydı. Değeri olmayan filtreler atlanır. Sunucunun hangi filtreleri tanıdığını ve uyguladığını doğrulamak için bu alanı kullanın.
+</ResponseField>
+
+## Yapılandırılmış filtreler
+
+Birçok liste uç noktası, `search`'ün yanı sıra yapılandırılmış filtre parametrelerini kabul eder. Bu filtreler uç noktaya özgüdür — örneğin, devam kayıtlarını konuma göre filtrelemek veya çalışanları departmana göre filtrelemek.
+
+Tek değerli filtreler düz sorgu parametreleri olarak geçirilir:
+
+```
+?locationId=loc_01hx9z3k4p
+```
+
+**Dizi filtreleri**, aynı alan için birden çok değer geçirmenize izin verir. Birden fazla değer sağlamak için köşeli parantez gösterimini kullanın:
+
+```
+?employeeId[]=emp_01hx9z3k4m&employeeId[]=emp_01hx9z3k5n
+```
+
+Her iki biçim de yanıtta `meta.appliedFilters` içinde görünür, böylece sunucunun gerçekten neyi uyguladığını doğrulayabilirsiniz:
+
+```json
+"appliedFilters": {
+  "locationId": "loc_01hx9z3k4p",
+  "employeeId": ["emp_01hx9z3k4m", "emp_01hx9z3k5n"]
+}
+```
+
+<Note>
+  Sunucunun tanımadığı veya geçersiz değerler içeren filtreler sessizce yok sayılır. Filtrelerinizin beklendiği gibi uygulandığını doğrulamak için yanıttaki `meta.appliedFilters`'ı her zaman kontrol edin.
+</Note>
+
+## Tüm sayfalarda gezinme
+
+Sayfalardaki tüm kayıtları almak için, `page > totalPages` olana veya `data` boş olana kadar her istekte `page`'i 1 artırın.
+
+```typescript
+async function fetchAllEmployees(orgSlug: string): Promise<Employee[]> {
+  const results: Employee[] = [];
+  let page = 1;
+
+  while (true) {
+    const res = await fetch(
+      `https://app.staffinout.com/api/v1/orgs/${orgSlug}/employees?page=${page}&pageSize=50`,
+      { credentials: "include" }
+    );
+    const body = await res.json();
+
+    if (!body.ok) throw new Error(body.error.message);
+
+    results.push(...body.data);
+
+    if (page >= body.meta.totalPages) break;
+    page++;
+  }
+
+  return results;
+}
+```
+
+<Warning>
+  `pageSize`'ı aşırı büyük bir sayıya ayarlamaktan kaçının. Çok büyük sayfalar zaman aşımına uğrayabilir veya performansı düşürebilir. Toplu işlemler için 50–100 arası bir `pageSize` iyi bir varsayılan değerdir.
+</Warning>

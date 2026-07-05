@@ -1,0 +1,109 @@
+---
+title: "StaffInOut Çerez Politikası: Oturum ve Tercih Çerezleri"
+sidebarTitle: "Çerez Politikası"
+description: "StaffInOut tarafından kullanılan oturum ve tercih çerezlerini, amaçlarını, güvenlik özelliklerini ve nasıl yönetileceğini açıklayan çerez politikası taslağı."
+---
+
+StaffInOut, platformun çalışması için kesinlikle gerekli olan az sayıda çerezi kullanır. Bu Çerez Politikası, hangi çerezlerin ayarlandığını, ne yaptıklarını ve tercihlerinizi nasıl yönetebileceğinizi açıklar. Reklam çerezleri, izleme çerezleri veya üçüncü taraf analitik çerezleri kullanmıyoruz.
+
+<Warning>
+Bu sayfa yalnızca bilgilendirme ve dokümantasyon amaçlı hazırlanmış bir taslaktır. Hukuki tavsiye niteliği taşımaz ve yayımlanmadan veya kullanılmadan önce nitelikli hukuk müşavirliği tarafından incelenmelidir.
+</Warning>
+
+---
+
+## Çerez Nedir?
+
+Çerez, bir web sitesinin siz ziyaret ettiğinizde cihazınıza kaydettiği küçük bir metin dosyasıdır. Çerezler, web sitelerinin ziyaretinizle ilgili bilgileri hatırlamasına olanak tanır — örneğin giriş yapıp yapmadığınız — böylece her sayfada kimlik bilgilerinizi yeniden girmenize gerek kalmaz.
+
+---
+
+## StaffInOut Tarafından Kullanılan Çerezler
+
+StaffInOut aşağıdaki çerezleri ayarlar:
+
+### Kimlik Doğrulama Çerezleri (Kesinlikle Gerekli)
+
+Bu çerezler platformun çalışması için gereklidir. Bunlar olmadan giriş yapamazsınız ve platform sizi istekler arasında kimliği doğrulanmış bir kullanıcı olarak tanıyamaz.
+
+| Çerez Adı | Tür | Amaç | Süre |
+|-----------|-----|------|------|
+| `staffio_session` | Oturum | **Yönetici ve menajer hesapları** için oturum tanımlayıcısını saklar. Kullanıcı API isteklerini kimlik doğrulamak için kullanılır. Oturum verisinin kendisi Redis'te sunucu tarafında güvenli şekilde saklanır — çerezde yalnızca oturum kimliği bulunur. | Çıkış yapılana veya oturum süresi dolana kadar |
+| `staffio_employee_session` | Oturum | **Çalışan kiosk oturumları** için oturum tanımlayıcısını saklar. Bir çalışan bir kiosk terminalinde kimlik doğruladığında kullanılır. | Çıkış yapılana veya oturum süresi dolana kadar |
+| `staffio_device_token` | Kalıcı | **Eşleştirilmiş bir kiosk cihazı** için kimlik doğrulama jetonunu saklar. Bu, adanmış bir kioskun yeniden eşleştirme gerekmeden sayfa yenilemeleri arasında kimliği doğrulanmış kalmasına olanak tanır. | Cihaz çıkarılana veya jeton iptal edilene kadar |
+
+**Tüm kimlik doğrulama çerezlerinin güvenlik özellikleri:**
+- `HttpOnly: true` — JavaScript tarafından okunamaz; XSS tabanlı hırsızlığa karşı korur
+- `Secure: true` — yalnızca HTTPS bağlantıları üzerinden iletilir
+- `SameSite: Lax` veya `Strict` — siteler arası istek sahteciliği (CSRF) saldırılarını azaltır
+
+### Tercih Çerezleri
+
+| Çerez Adı | Tür | Amaç | Süre |
+|-----------|-----|------|------|
+| Dil tercihi çerezi | Kalıcı | Her ziyarette yeniden seçmenize gerek kalmaması için seçtiğiniz arayüz dilini (Türkçe, İngilizce veya Almanca) hatırlar. | [GEREKLİ GİRDİ: süre, örn. 1 yıl] |
+
+---
+
+## Kullanmadığımız Çerezler
+
+StaffInOut kod tabanı incelemesine göre, aşağıdaki çerez türleri **kullanılmamaktadır**:
+
+| Çerez Türü | Durum |
+|-----------|-------|
+| Analitik / istatistik çerezleri (örn. Google Analytics) | ❌ Kullanılmıyor |
+| Reklam / hedefleme çerezleri | ❌ Kullanılmıyor |
+| Sosyal medya çerezleri | ❌ Kullanılmıyor |
+| Üçüncü taraf izleme pikselleri | ❌ Kullanılmıyor |
+| Parmak izi veya süper çerezler | ❌ Kullanılmıyor |
+
+<Note>
+  **Yayımlanmadan önce doğrulayın**: Bu politika taslak haline getirildikten sonra herhangi bir analitik, izleme veya pazarlama betiğinin eklenmediğini doğrulayın. Üçüncü taraf entegrasyonlar (örn. müşteri destek widget'ları, uptime izleme) kendi çerezlerini ayarlayabilir.
+</Note>
+
+---
+
+## Çerez Rızası
+
+### Kesinlikle Gerekli Çerezler
+
+e-Gizlilik Yönergesi kapsamında, kullanıcı tarafından açıkça talep edilen bir hizmetin çalışması için kesinlikle gerekli olan çerezler için rıza **gerekmez**. Üç kimlik doğrulama çerezi (`staffio_session`, `staffio_employee_session`, `staffio_device_token`) bu kategoriye girer — aktif olarak talep ettiğiniz giriş işlevselliğini sağlamak için gereklidirler.
+
+### Zorunlu Olmayan Çerezler
+
+StaffInOut zorunlu olmayan çerezler ayarlarsa (dil tercihi çerezi gibi), ilk ziyaretinizde bir çerez rıza banner'ı gösteririz. Rıza banner'ından şunları yapabilirsiniz:
+
+- **Tümünü kabul et** — tercih çerezleri dahil tüm çerezlere izin ver
+- **Zorunlu olmayanları reddet** — zorunlu olmayan çerezleri reddet; platform yine de çalışacaktır, ancak dil tercihiniz hatırlanmayabilir
+
+Tarayıcı çerezlerinizi temizleyerek veya [GEREKLİ GİRDİ: uygulanmışsa çerez ayarları paneline bağlantı] üzerinden istediğiniz zaman çerez tercihlerinizi değiştirebilirsiniz.
+
+---
+
+## Tarayıcınızdaki Çerezleri Nasıl Yönetirsiniz
+
+Tarayıcı ayarlarınızdan çerezleri kontrol edebilir veya silebilirsiniz. Kimlik doğrulama çerezlerini silmenin sizi platformdan çıkaracağını unutmayın.
+
+| Tarayıcı | Talimatlar |
+|----------|-----------|
+| Chrome | Ayarlar → Gizlilik ve güvenlik → Çerezler ve diğer site verileri |
+| Firefox | Ayarlar → Gizlilik ve Güvenlik → Çerezler ve Site Verileri |
+| Safari | Tercihler → Gizlilik → Web Sitesi Verilerini Yönet |
+| Edge | Ayarlar → Çerezler ve site izinleri |
+
+---
+
+## Bu Çerez Politikasındaki Değişiklikler
+
+Çerezleri nasıl kullandığımızı değiştirdiğimizde bu Çerez Politikasını güncelleyebiliriz. En son revizyonun tarihi aşağıda gösterilmiştir.
+
+**Son güncelleme:** [GEREKLİ GİRDİ: Tarih]
+
+---
+
+## İletişim
+
+Çerez kullanımımızla ilgili sorularınız için:
+
+**[GEREKLİ GİRDİ: Şirket Yasal Adı]**
+**E-posta:** [GEREKLİ GİRDİ: privacy@yourdomain.com]

@@ -1,0 +1,367 @@
+---
+title: "StaffInOut Veri Modeli: Varlıklar ve Alan Referansı"
+sidebarTitle: "Veri Modeli"
+description: "StaffInOut'taki tüm temel varlıklar için alan bazında referans: Organizasyonlar, Çalışanlar, Konumlar, Vardiyalar, Güzergâhlar, Erişim Olayları ve İzin Talepleri."
+---
+
+StaffInOut'un veritabanı şeması, PostgreSQL arka ucuna karşı **Drizzle ORM** aracılığıyla yönetilir. Platform düzeyindeki `User` kayıtları dışındaki her varlık, `organizationId` üzerinden yabancı anahtar ilişkisi aracılığıyla bir `Organization`'a kapsamlanmıştır. Bu belge, her temel varlık için alan bazında bir referans sunar ve varlıkların birbirleriyle nasıl ilişkilendiğini açıklar.
+
+<Info>
+  Aksi belirtilmediği sürece tüm tablolar birincil anahtar olarak otomatik oluşturulmuş UUID'ler kullanır. Zaman damgaları (`createdAt`, `updatedAt`) tüm varlıklarda mevcuttur ve aşağıdaki alan tablolarında listelenmiştir.
+</Info>
+
+## Varlık İlişkisi Özeti
+
+```
+Organization
+ ├── User (via org membership)
+ ├── Employee
+ ├── Location ──── LocationGroup
+ ├── Device
+ ├── Shift ──── (assigned to Employees)
+ ├── Route ──── RouteStep ──── Location
+ ├── AccessEvent ──── Employee | User | Visitor
+ │                ──── Location
+ │                ──── Device
+ ├── LeaveRequest ──── Employee
+ ├── Visitor
+ └── Subscription
+```
+
+---
+
+## Organization
+
+`Organization`, en üst düzey çok kiracılı konteynerdir. Her işlemsel veri parçası tam olarak bir organizasyona aittir.
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `slug` | string (benzersiz) | Tüm rotalarda kullanılan URL güvenli tanımlayıcı (örneğin, `acme-corp`) |
+| `displayName` | string | Arayüzde gösterilen okunabilir organizasyon adı |
+| `legalName` | string (nullable) | Uyumluluk belgelerinde kullanılan yasal tüzel kişilik adı |
+| `timezone` | string | IANA saat dilimi dizesi (örneğin, `Europe/Istanbul`) |
+| `countryCode` | string (nullable) | ISO 3166-1 alpha-2 ülke kodu (örneğin, `TR`) |
+| `isActive` | boolean | Organizasyonun şu anda platformda aktif olup olmadığı |
+| `isArchived` | boolean | Organizasyonun arşivlenip arşivlenmediği |
+| `archivedAt` | timestamp (nullable) | Organizasyonun ne zaman arşivlendiği |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+<Note>
+  `slug` alanı, organizasyon kapsamlı kaynaklar için her URL yolunda kullanılır (örneğin, `/acme-corp/dashboard`). Küresel olarak benzersiz olmalıdır ve tüm kaynak bağlantıları güncellenmeden değiştirilemez.
+</Note>
+
+---
+
+## User
+
+`User` kayıtları, e-posta ve parola ile giriş yapan **yöneticileri ve menajerleri** temsil eder. Bir kullanıcı, her birinde farklı rollerle birden fazla organizasyona ait olabilir.
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `email` | string (benzersiz) | Giriş e-posta adresi |
+| `emailVerifiedAt` | timestamp (nullable) | E-posta adresinin ne zaman doğrulandığı; null = doğrulanmamış |
+| `passwordHash` | string | bcryptjs ile hashlenmiş parola; API yanıtlarında asla döndürülmez |
+| `firstName` | string | Kullanıcının adı |
+| `lastName` | string | Kullanıcının soyadı |
+| `phone` | string (nullable) | İsteğe bağlı telefon numarası |
+| `isActive` | boolean | Kullanıcı hesabının etkin olup olmadığı |
+| `isArchived` | boolean | Kullanıcı hesabının arşivlenip arşivlenmediği |
+| `archivedAt` | timestamp (nullable) | Hesabın ne zaman arşivlendiği |
+| `lastLoginAt` | timestamp (nullable) | En son başarılı girişin zaman damgası |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+### Organizasyon Üyeliği
+
+Ayrı bir birleştirme kaydı, bir `User`'ı bir rol ile bir `Organization`'a bağlar:
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `userId` | UUID | Yabancı anahtar → User |
+| `organizationId` | UUID | Yabancı anahtar → Organization |
+| `role` | enum | `owner` (tam kontrol) veya `member` (operasyonel erişim) |
+| `isActive` | boolean | Bu üyeliğin şu anda aktif olup olmadığı |
+| `isArchived` | boolean | Bu üyeliğin arşivlenip arşivlenmediği |
+| `joinedAt` | timestamp | Kullanıcının organizasyona katıldığı tarih |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+Rol izinlerinin tam açıklaması için [Yetkilendirme Modeli](/tr/technical/authorization-model) sayfasına bakın.
+
+---
+
+## Employee
+
+`Employee` kayıtları, giriş ve çıkış yapan **iş gücü üyelerini** temsil eder. Çalışan kimlik doğrulaması kullanıcı kimlik doğrulamasından ayrıdır — çalışanlar e-posta + parola yerine PIN, QR kodu veya kullanıcı adı/parola kimlik bilgilerini kullanır.
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `organizationId` | UUID | Yabancı anahtar → Organization |
+| `firstName` | string | Çalışanın adı |
+| `lastName` | string | Çalışanın soyadı |
+| `username` | string | Organizasyon içinde benzersiz; kimlik bilgisi tabanlı giriş için kullanılır |
+| `pin` | string (hashlenmiş) | Kiosk girişi için sayısal PIN; hashlenmiş olarak saklanır |
+| `email` | string (nullable) | Bildirimler için isteğe bağlı e-posta adresi |
+| `phone` | string (nullable) | İsteğe bağlı telefon numarası |
+| `department` | string (nullable) | Departman veya ekip etiketi |
+| `employmentStartDate` | date (nullable) | İstihdam başlangıcı |
+| `employmentEndDate` | date (nullable) | İstihdam bitişi; null = şu anda istihdam ediliyor |
+| `isActive` | boolean | Çalışanın şu anda giriş yapıp yapamayacağı |
+| `isArchived` | boolean | Çalışan kaydının arşivlenip arşivlenmediği |
+| `archivedAt` | timestamp (nullable) | Çalışan kaydının ne zaman arşivlendiği |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+<Note>
+  Çalışan kayıtları tek bir organizasyona kapsamlanmıştır. Bir çalışanın `username` ve `pin`'i kendi organizasyonu içinde benzersizdir ancak farklı organizasyonlar arasında tekrarlanabilir.
+</Note>
+
+---
+
+## Location
+
+Bir `Location`, katılımın kaydedilebileceği fiziksel bir yeri temsil eder — bir bina girişi, ofis katı, depo kapısı vb. Konumlar isteğe bağlı olarak GPS tabanlı coğrafi sınır uygulayabilir.
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `organizationId` | UUID | Yabancı anahtar → Organization |
+| `locationGroupId` | UUID | Yabancı anahtar → LocationGroup (zorunlu) |
+| `displayName` | string | Okunabilir ad (örneğin, "Ana Giriş") |
+| `latitude` | decimal (nullable) | Coğrafi sınır merkezi için GPS enlemi |
+| `longitude` | decimal (nullable) | Coğrafi sınır merkezi için GPS boylamı |
+| `radiusMeters` | integer (nullable) | Coğrafi sınır yarıçapı (metre); null = coğrafi sınır yok |
+| `isActive` | boolean | Konumun şu anda aktif olup olmadığı |
+| `isArchived` | boolean | Konumun arşivlenip arşivlenmediği |
+| `archivedAt` | timestamp (nullable) | Konumun ne zaman arşivlendiği |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+`latitude`, `longitude` ve `radiusMeters`'in tümü ayarlandığında, sunucu her erişim olayında çalışanın bildirdiği GPS konumunu coğrafi sınıra göre doğrular.
+
+---
+
+## LocationGroup
+
+`LocationGroup` kayıtları, ilgili konumları bir araya getirir ve grup için hangi **giriş stratejilerinin** etkin olduğunu tanımlar.
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `organizationId` | UUID | Yabancı anahtar → Organization |
+| `displayName` | string | Okunabilir grup adı |
+| `loginStrategiesMask` | integer | Etkin giriş stratejilerinin bit maskesi |
+| `isActive` | boolean | Konum grubunun şu anda aktif olup olmadığı |
+| `isArchived` | boolean | Konum grubunun arşivlenip arşivlenmediği |
+| `archivedAt` | timestamp (nullable) | Konum grubunun ne zaman arşivlendiği |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+### Giriş Stratejisi Bit Maskesi
+
+`loginStrategiesMask` alanı, bu gruptaki konumlarda hangi kimlik doğrulama yöntemlerine izin verildiğini kodlar:
+
+| Bit | Strateji | Açıklama |
+|-----|----------|----------|
+| `1` | `dynamicQr` | Bir kioskta taranan süre sınırlı QR kodu |
+| `2` | `staticQr` | Bir konuma iliştirilmiş kalıcı QR kodu |
+| `4` | `pin` | Sayısal PIN girişi |
+| `8` | `form` | Kullanıcı adı + parola form girişi |
+
+---
+
+## Device
+
+`Device` kayıtları, çalışanların giriş için kullandığı **kiosk cihazlarını** (tabletler, adanmış terminaller) temsil eder. Bir cihazın erişim olaylarını kaydedebilmesi için önce bir organizasyonla eşleştirilmesi gerekir.
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `organizationId` | UUID | Yabancı anahtar → Organization |
+| `displayName` | string | Yönetici tarafından atanan ad (örneğin, "Lobi Kiosku") |
+| `authSecretHash` | string | Hashlenmiş cihaz kimlik doğrulama gizli anahtarı |
+| `authVersion` | integer | Eski jetonları geçersiz kılmak için yeniden eşleştirmede artırılır |
+| `userAgent` | string (nullable) | Eşleştirme sırasındaki tam tarayıcı user agent dizesi |
+| `browserName` | string (nullable) | Ayrıştırılmış tarayıcı adı |
+| `browserVersion` | string (nullable) | Ayrıştırılmış tarayıcı sürümü |
+| `osName` | string (nullable) | Ayrıştırılmış işletim sistemi adı |
+| `osVersion` | string (nullable) | Ayrıştırılmış işletim sistemi sürümü |
+| `deviceType` | string (nullable) | örneğin, `tablet`, `desktop` |
+| `lastSeenAt` | timestamp (nullable) | En son kimlik doğrulamalı isteğin zaman damgası |
+| `isActive` | boolean | Cihazın aktif olup olmadığı |
+| `isArchived` | boolean | Cihazın arşivlenip arşivlenmediği |
+| `archivedAt` | timestamp (nullable) | Cihazın ne zaman arşivlendiği |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+---
+
+## Shift
+
+`Shift`, başlangıç zamanı, bitiş zamanı ve çalışma günleri kümesi olan tekrarlayan bir çalışma programı tanımlar.
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `organizationId` | UUID | Yabancı anahtar → Organization |
+| `displayName` | string | Okunabilir vardiya adı (örneğin, "Sabah Vardiyası") |
+| `startTime` | time | Vardiya başlangıç saati (HH:MM) |
+| `endTime` | time | Vardiya bitiş saati (HH:MM) |
+| `daysOfWeek` | integer[] | ISO hafta içi numaraları dizisi (1=Pazartesi … 7=Pazar) |
+| `isActive` | boolean | Vardiyanın şu anda aktif olup olmadığı |
+| `isArchived` | boolean | Vardiyanın arşivlenip arşivlenmediği |
+| `archivedAt` | timestamp (nullable) | Vardiyanın ne zaman arşivlendiği |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+Vardiyalar, bir çalışan ile bir vardiya arasındaki ilişkiyi kaydeden bir birleştirme tablosu aracılığıyla çalışanlara atanır.
+
+---
+
+## Route & RouteStep
+
+Bir `Route`, bir çalışanın veya aracın ziyaret etmesi beklenen sıralı konum dizisini tanımlar. Teslimat, güvenlik devriyesi veya çok siteli iş akışları için kullanışlıdır.
+
+### Route
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `organizationId` | UUID | Yabancı anahtar → Organization |
+| `displayName` | string | Okunabilir güzergâh adı (örneğin, "Güvenlik Turu A") |
+| `isActive` | boolean | Güzergâhın şu anda aktif olup olmadığı |
+| `isArchived` | boolean | Güzergâhın arşivlenip arşivlenmediği |
+| `archivedAt` | timestamp (nullable) | Güzergâhın ne zaman arşivlendiği |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+### RouteStep
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `routeId` | UUID | Yabancı anahtar → Route |
+| `locationId` | UUID | Yabancı anahtar → Location |
+| `stepOrder` | integer | Güzergâh sırasındaki konum (1'den başlar) |
+| `expectedAt` | time | Bu adıma beklenen varış saati |
+
+---
+
+## AccessEvent
+
+`AccessEvent`, merkezi operasyonel kayıttır — her satır, bir çalışan, kullanıcı veya ziyaretçi tarafından bir konumda gerçekleştirilen bir katılım eylemini yakalar.
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `organizationId` | UUID | Yabancı anahtar → Organization |
+| `actorType` | enum | Eylemi kimin gerçekleştirdiği: `employee`, `user` veya `visitor` |
+| `actorEmployeeId` | UUID (nullable) | Yabancı anahtar → Employee (`actorType = employee` olduğunda ayarlanır) |
+| `actorUserId` | UUID (nullable) | Yabancı anahtar → User (`actorType = user` olduğunda ayarlanır) |
+| `actorVisitorId` | UUID (nullable) | Yabancı anahtar → Visitor (`actorType = visitor` olduğunda ayarlanır) |
+| `deviceId` | UUID (nullable) | Yabancı anahtar → Device (manuel girişlerde null) |
+| `locationId` | UUID | Yabancı anahtar → Location |
+| `eventType` | enum | `entry`, `exit` veya `check` |
+| `occurredAt` | timestamp | Olayın gerçekleştiği zaman (sunucu tarafından atanmış UTC zaman damgası) |
+| `loginStrategy` | enum | Aktörün nasıl kimlik doğruladığı: `dynamicQr`, `staticQr`, `pin`, `credentials`, `manual` |
+| `userAgent` | string (nullable) | Olay sırasındaki tarayıcı/cihaz user agent dizesi |
+| `meta` | jsonb | Genişletilebilir meta veriler (cihaz tarafından bildirilen GPS koordinatları, notlar vb.) |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+
+<Note>
+  `actorType` alanı, üç aktör kimliği alanından hangisinin doldurulacağını belirler. Herhangi bir olay kaydında `actorEmployeeId`, `actorUserId` veya `actorVisitorId`'den tam olarak biri null olmayacaktır.
+</Note>
+
+---
+
+## LeaveRequest
+
+`LeaveRequest` kayıtları, çalışan izin taleplerini ve onay yaşam döngülerini temsil eder.
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `organizationId` | UUID | Yabancı anahtar → Organization |
+| `employeeId` | UUID | Yabancı anahtar → Employee |
+| `createdByUserId` | UUID (nullable) | Yabancı anahtar → Çalışan adına talebi oluşturan User |
+| `type` | enum | İzin türü: `annual`, `sick`, `unpaid` veya `other` |
+| `status` | enum | Yaşam döngüsü durumu: `pending`, `approved`, `rejected` veya `withdrawn` |
+| `reason` | string (nullable) | Çalışan tarafından belirtilen izin nedeni |
+| `reviewedByUserId` | UUID (nullable) | Yabancı anahtar → Talebi onaylayan veya reddeden User |
+| `reviewReason` | string (nullable) | Menajerin onay veya red gerekçesi |
+| `reviewedAt` | timestamp (nullable) | İnceleme kararının ne zaman verildiği |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+Bir izin talebi tarafından kapsanan belirli tarihler, `leaveRequestId` ile bağlanan ilgili bir `LeaveRequestDate` tablosunda (tarih başına bir satır) saklanır.
+
+---
+
+## Visitor
+
+`Visitor` kayıtları, bir konumda giriş yapan çalışan olmayan ve kullanıcı olmayan kişilerin (misafirler, taşeronlar, teslimat personeli vb.) ayrıntılarını yakalar.
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `organizationId` | UUID | Yabancı anahtar → Organization |
+| `firstName` | string (nullable) | Ziyaretçinin adı |
+| `lastName` | string (nullable) | Ziyaretçinin soyadı |
+| `email` | string (nullable) | İsteğe bağlı e-posta adresi |
+| `phone` | string (nullable) | İsteğe bağlı telefon numarası |
+| `company` | string (nullable) | Ziyaretçinin bağlı olduğu kuruluş |
+| `notes` | string (nullable) | Ziyaretçi hakkında serbest metin notlar |
+| `isActive` | boolean | Ziyaretçi kaydının aktif olup olmadığı |
+| `isArchived` | boolean | Ziyaretçi kaydının arşivlenip arşivlenmediği |
+| `archivedAt` | timestamp (nullable) | Ziyaretçi kaydının ne zaman arşivlendiği |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+---
+
+## Subscription
+
+`Subscription` varlığı, organizasyonun mevcut planını izler ve kaynak sınırlarını uygular.
+
+| Alan | Tip | Açıklama |
+|------|-----|----------|
+| `id` | UUID | Birincil anahtar |
+| `planId` | UUID | Yabancı anahtar → SubscriptionPlan |
+| `planName` | string | Abone olunan planın adı |
+| `status` | enum | `active`, `paused`, `canceled` veya `expired` |
+| `startsAt` | timestamp | Plan başlangıç tarihi |
+| `endsAt` | timestamp (nullable) | Plan bitiş tarihi; null = sabit bitiş yok |
+| `canceledAt` | timestamp (nullable) | Aboneliğin ne zaman iptal edildiği |
+| `pausedAt` | timestamp (nullable) | Aboneliğin ne zaman duraklatıldığı |
+| `limits` | object | Anahtar/değer çiftleri olarak kaynak sınırları (kullanıcı koltukları, konumlar, çalışanlar) |
+| `createdAt` | timestamp | Kayıt oluşturma zaman damgası |
+| `updatedAt` | timestamp | Kayıt son güncelleme zaman damgası |
+
+Herhangi bir sınır aşıldığında, sunucu bir `ENTITLEMENT_DENIED` hata kodu döndürür. Daha fazla ayrıntı için [Yetkilendirme Modeli](/tr/technical/authorization-model) sayfasına bakın.
+
+---
+
+## İlişki Referansı
+
+| İlişki | Kardinalite | Notlar |
+|--------|-------------|--------|
+| Organization → Employee | 1:N | Tüm çalışanlar bir organizasyona aittir |
+| Organization → Location | 1:N | Tüm konumlar bir organizasyona aittir |
+| Organization → Device | 1:N | Tüm cihazlar bir organizasyona aittir |
+| Organization → Shift | 1:N | Tüm vardiyalar bir organizasyona aittir |
+| Organization → Route | 1:N | Tüm güzergâhlar bir organizasyona aittir |
+| Organization → Visitor | 1:N | Tüm ziyaretçiler bir organizasyona aittir |
+| Organization → Subscription | 1:1 | Organizasyon başına bir aktif abonelik |
+| LocationGroup → Location | 1:N | Bir grup birçok konum içerir |
+| Route → RouteStep | 1:N | Bir güzergâh içindeki sıralı adımlar |
+| RouteStep → Location | N:1 | Her adım bir konumu referans alır |
+| AccessEvent → Employee/User/Visitor | N:1 (polimorfik) | actorType + actorId aracılığıyla |
+| AccessEvent → Location | N:1 | Olay bir konumda kaydedilir |
+| AccessEvent → Device | N:1 | Olay bir cihaz tarafından gönderilir (nullable) |
+| LeaveRequest → Employee | N:1 | Çalışan başına birçok talep |
+| Employee → Shift | N:M | Atama birleştirme tablosu aracılığıyla |

@@ -1,0 +1,106 @@
+---
+title: "Veri Saklama Politikası: StaffInOut Verileri Ne Kadar Süre Saklar"
+sidebarTitle: "Veri Saklama"
+description: "Çalışan kayıtları, katılım olayları ve kullanıcı hesap verileri dahil StaffInOut tarafından işlenen kişisel veriler için taslak saklama takvimi."
+---
+
+StaffInOut, kişisel verileri yalnızca toplandıkları amaçlar için gerekli olduğu sürece ve geçerli yasal gereksinimlere uygun olarak saklar. Bu sayfa, platform tarafından veya platform aracılığıyla işlenen her kişisel veri kategorisi için geçerli olan saklama sürelerini belirtir.
+
+<Warning>
+Bu sayfa yalnızca bilgilendirme ve dokümantasyon amaçlı hazırlanmış bir taslaktır. Hukuki tavsiye niteliği taşımaz ve yayımlanmadan veya kullanılmadan önce nitelikli hukuk müşavirliği tarafından incelenmelidir.
+</Warning>
+
+<Note>
+  StaffInOut'un organizasyonunuz adına işlediği kişisel veriler (çalışan kayıtları, katılım olayları, izin talepleri, ziyaretçi günlükleri) için **veri sorumlusu** olarak organizasyonunuz, geçerli yasa ile tutarlı saklama sürelerini belirlemekten ve uygulamaktan sorumludur. StaffInOut, platformda oluşturduğunuz saklama yapılandırmasını uygular ve silme talepleriyle ilgili yardımcı olur.
+</Note>
+
+---
+
+## Saklama Takvimi
+
+| Veri Kategorisi | Saklama Süresi | Dayanak | Notlar |
+|-----------------|---------------|---------|--------|
+| **Kullanıcı hesap verileri** (yöneticiler/menajerler) | [GEREKLİ GİRDİ: örn. "Aktif hesap süresi + kapanışın ardından 2 yıl"] | Sözleşme; meşru menfaatler | Ad, e-posta, hashlenmiş parola, rol atamaları içerir |
+| **Çalışan kayıtları** | [GEREKLİ GİRDİ: örn. "İstihdam süresi + 5 yıl"] | Meşru menfaat; hukuki yükümlülük (iş hukuku) | Ad, kullanıcı adı, departman, istihdam tarihleri içerir; kesin süre yargı yetkisine göre değişir |
+| **Katılım / erişim olayları** | [GEREKLİ GİRDİ: örn. "Olay tarihinden itibaren 2 yıl"] | Hukuki yükümlülük; meşru menfaatler | Birçok yargı yetkisindeki iş hukuku, katılım kayıtlarının belirli bir süre saklanmasını gerektirir |
+| **İzin talepleri** | [GEREKLİ GİRDİ: örn. "Talep tarihinden itibaren 5 yıl"] | Hukuki yükümlülük | Yıllık, hastalık ve diğer izin türleri belirli yasal saklama gereksinimlerine tabi olabilir |
+| **Ziyaretçi kayıtları** | [GEREKLİ GİRDİ: örn. "Ziyaret tarihinden itibaren 1 yıl"] | Meşru menfaatler | Saha güvenlik günlüğü; risk düzeyine göre daha kısa süreler uygun olabilir |
+| **Cihaz kayıtları** | [GEREKLİ GİRDİ: örn. "Cihaz kayıt süresi + 1 yıl"] | Meşru menfaatler | Cihaz meta verileri ve kimlik doğrulama kayıtları |
+| **Denetim günlükleri** | [GEREKLİ GİRDİ: örn. "2 yıl"] | Hukuki yükümlülük; güvenlik | Sistem erişim ve yönetici eylem günlükleri |
+| **Parola sıfırlama jetonları** | Kullanımda veya süre dolduğunda (hangisi önce olursa) hemen | Güvenlik | Tek kullanım; kullanımdan sonra silinir |
+| **E-posta doğrulama jetonları** | Kullanımda veya süre dolduğunda hemen | Güvenlik | Tek kullanım; kullanımdan sonra silinir |
+| **Oturum verileri (Redis)** | Çıkışa kadar veya yapılandırılabilir boşta kalma zaman aşımına kadar | Güvenlik | Geçici; Redis TTL'sinin ötesinde diske kaydedilmez |
+
+---
+
+## Saklamayı Yöneten İlkeler
+
+### Veri Minimizasyonu
+
+**Veri minimizasyonu** ilkesini uygularız — verileri gerekli olandan daha uzun süre saklamayız ve artık ihtiyaç duyulmayan verilerin güvenli şekilde silinmesini veya anonimleştirilmesini sağlarız.
+
+### Hukuki Yükümlülük Nedeniyle Saklama
+
+Belirli veri kategorileri, veri sahibinin silme talebine bakılmaksızın uygulanabilir yasa kapsamında tanımlanmış süreler boyunca saklanmalıdır. Bunlar şunları içerir:
+
+- **İş hukuku kayıtları** (Türkiye: İş Kanunu; AB: yargı yetkisine özgü): istihdam kayıtları, katılım verileri ve izin kayıtları iş otoriteleri tarafından denetlenmek üzere saklanmalıdır
+- **Vergi ve muhasebe kayıtları**: bordroya ve istihdama ilişkin veriler vergi kayıt saklama yükümlülüklerine tabi olabilir
+- **Uyuşmazlık çözümü**: kayıtlar, iş hukuku taleplerine uygulanan zamanaşımı süresi boyunca saklanabilir
+
+Bir saklama yükümlülüğü geçerli olduğunda, veri sahibini bilgilendirecek ve silme talebinin neden hemen yerine getirilemediğini açıklayacağız.
+
+### Anonimleştirme vs. Silme
+
+Bazı durumlarda, verileri tamamen silmek yerine, **anonimleştirebiliriz** (yeniden tanımlamanın mümkün olmayacağı şekilde tüm tanımlayıcıları kaldırarak) ve anonimleştirilmiş verileri istatistiksel ve operasyonel analiz için saklayabiliriz. Anonimleştirilmiş veriler artık GDPR ve KVKK kapsamında kişisel veri değildir.
+
+---
+
+## Saklama Nasıl Uygulanır
+
+<AccordionGroup>
+  <Accordion title="Oturum verileri için otomatik saklama">
+    Redis'teki oturum verileri, oturum kayıtlarını yapılandırılan boşta kalma zaman aşımından sonra otomatik olarak sona erdiren TTL (yaşam süresi) anahtarlarıyla kontrol edilir. Herhangi bir manuel işlem gerekmez.
+  </Accordion>
+
+  <Accordion title="Tek kullanımlık jeton silme">
+    Parola sıfırlama jetonları ve e-posta doğrulama jetonları, kullanıldıklarında hemen veya sona erme zaman damgası geçtiğinde otomatik olarak veritabanından silinir.
+  </Accordion>
+
+  <Accordion title="Diğer veriler için manuel / planlı silme">
+    **[GEREKLİ GİRDİ: Çalışan kayıtları, katılım olayları ve ziyaretçi kayıtları için saklama sürelerinden sonra otomatik silme işlerinin uygulanıp uygulanmadığını veya silmenin manuel bir süreç olup olmadığını açıklayın. Otomatikse, zamanlamayı açıklayın.]**
+  </Accordion>
+
+  <Accordion title="Hesap kapatma">
+    Bir organizasyonun hesabı kapatıldığında (abonelik iptal edildiğinde ve yetki süresi dolduğunda), organizasyonun verileri kalıcı silmeden önce **[GEREKLİ GİRDİ: süre]** boyunca saklanır. Bu süre boyunca veriler talep üzerine dışa aktarılabilir. Silmeden sonra veriler kurtarılamaz.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Erken Silme Talebi
+
+Verilerinizin planlanan saklama süresi bitmeden silinmesini talep etmek isterseniz, talep prosedürü için [Veri Sahibi Hakları](/tr/legal/data-subject-rights) sayfasına bakın. Bir hukuki yükümlülüğün saklamayı gerektirdiği durumlarda silmenin mümkün olmayabileceğini unutmayın.
+
+---
+
+## Yargı Yetkisine Özgü Saklama Gereksinimleri
+
+İstihdamla ilgili veriler için saklama süreleri yargı yetkisine göre önemli ölçüde değişir. Aşağıdakiler yasal gereksinim örnekleridir — bu ayrıntılı değildir ve kendi durumunuz için hukuk müşavirinize danışmalısınız:
+
+| Yargı Yetkisi | Veri Türü | Asgari Saklama |
+|--------------|-----------|----------------|
+| Türkiye (KVKK / İş Kanunu) | İstihdam kayıtları | Genel zamanaşımı süresi kapsamında asgari 10 yıl; belirli süreler değişir |
+| Türkiye | Bordro kayıtları | Asgari 5 yıl (Sosyal Güvenlik Kurumu gereksinimleri) |
+| AB (GDPR + üye devlet hukuku) | İş kayıtları | Üye devlete göre değişir (tipik olarak 3–10 yıl) |
+| Almanya (HGB / AO) | İş kayıtları | 6–10 yıl |
+
+**[GEREKLİ GİRDİ: Birincil müşteri tabanınıza uygun yargı yetkisine özgü gereksinimleri ekleyin.]**
+
+---
+
+## İletişim
+
+Veri saklama ile ilgili sorularınız için:
+
+**[GEREKLİ GİRDİ: Şirket Yasal Adı]**
+**E-posta:** [GEREKLİ GİRDİ: privacy@yourdomain.com]
