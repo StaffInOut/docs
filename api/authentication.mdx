@@ -1,7 +1,7 @@
 ---
-title: "Authenticate with the StaffInOut API"
+title: "StaffInOut API Authentication with Session Cookies"
 sidebarTitle: "Authentication"
-description: "StaffInOut uses session cookies for authentication. Sign in to obtain a session, then include cookies on subsequent requests."
+description: "StaffInOut authenticates via HTTP-only session cookies. Sign in to obtain a session cookie, then include it on every subsequent API request."
 ---
 
 The StaffInOut API uses HTTP-only session cookies to authenticate requests. When you sign in successfully, the server sets a `staffio_session` cookie in your browser or HTTP client. That cookie is then sent automatically with every subsequent request, proving your identity without any extra headers or tokens.
@@ -156,10 +156,10 @@ curl -X POST https://app.staffinout.com/api/v1/org/switch \
   -H "Content-Type: application/json" \
   -b cookies.txt \
   -c cookies.txt \
-  -d '{ "organizationSlug": "second-org-slug" }'
+  -d '{ "organizationId": "org_01hx9z3k4n" }'
 ```
 
-The response returns a refreshed principal reflecting the new `organizationId` and `organizationSlug`.
+The body requires `organizationId` (the UUID of the target organization, available from `GET /api/v1/auth/session`). The response returns `{ok: true, data: {success: true}}` confirming the switch; your session cookie is updated to reflect the new organization context.
 
 ## Signing out
 
@@ -171,6 +171,18 @@ curl -X POST https://app.staffinout.com/api/v1/auth/logout \
 ```
 
 After a successful logout, the `staffio_session` cookie is cleared and any further requests using the old cookie will receive `401 UNAUTHENTICATED`.
+
+## Account management
+
+Once authenticated, admin users can manage their own profile and credentials through the account endpoints. These endpoints all require the `staffio_session` cookie.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/v1/account/profile` | Retrieve the authenticated user's profile |
+| `PATCH` | `/api/v1/account/profile` | Update profile fields (`firstName`, `lastName`, `phone?`) |
+| `POST` | `/api/v1/account/change-password` | Change password — body: `{currentPassword, newPassword}` |
+| `POST` | `/api/v1/account/email-verification/send` | Send an email verification link to the account's email address |
+| `POST` | `/api/v1/account/email-verification/verify` | Verify the email using the token from the verification link — body: `{token}` |
 
 ## Employee authentication
 

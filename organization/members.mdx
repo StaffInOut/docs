@@ -1,7 +1,7 @@
 ---
-title: "Manage Organization Members and Roles"
+title: "Manage Organization Members, Roles, and Invitations"
 sidebarTitle: "Members"
-description: "Invite HR managers and administrators to your organization. Assign roles, revoke access, and transfer organization ownership."
+description: "Invite HR managers and administrators to your organization. Manage roles, revoke pending invites, remove members, and transfer ownership."
 ---
 
 Organization members are the admin and manager accounts that operate StaffInOut on behalf of your organization. Members are distinct from employees — members log into the StaffInOut dashboard to manage locations, schedules, reports, and settings, while employees are the workers whose attendance is tracked. This page explains how to invite, manage, and remove members, and how to transfer organization ownership.
@@ -37,7 +37,7 @@ Invite someone to your organization by sending them an email invitation. You can
     Navigate to **Organization → Members** in the sidebar.
   </Step>
   <Step title="Click Invite Member">
-    Select **Invite Member** and enter the person's email address. Choose whether to assign them the `owner` or `member` role (in most cases you will assign `member`).
+    Select **Invite Member** and enter the person's email address.
   </Step>
   <Step title="Send the invitation">
     Click **Send Invite**. The invitee receives an email with a link to accept the invitation.
@@ -53,8 +53,7 @@ Authorization: Bearer <your_api_token>
 Content-Type: application/json
 
 {
-  "email": "sara.hassan@example.com",
-  "role": "member"
+  "email": "sara.hassan@example.com"
 }
 ```
 

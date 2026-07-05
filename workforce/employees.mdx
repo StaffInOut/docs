@@ -1,7 +1,7 @@
 ---
-title: "Add and Manage Employees in StaffInOut"
+title: "Add and Manage Employees in Your StaffInOut Account"
 sidebarTitle: "Employees"
-description: "Create employee records, assign departments, set up login credentials and PINs, and manage employment status in StaffInOut."
+description: "Create employee records, assign departments, set up login credentials and PINs, and manage active employment status in StaffInOut."
 ---
 
 Employees are the people whose attendance you track in StaffInOut. Each employee gets their own record with login credentials, an optional PIN, and optional contact and department details. This is separate from your admin or manager accounts — employees use a dedicated authentication portal and have no access to the management dashboard.
@@ -117,7 +117,7 @@ GET /api/v1/employees/check-username?username=jane.smith
 GET /api/v1/employees/check-pin?pin=7291
 ```
 
-Both endpoints return a boolean `available` field.
+Both endpoints return a boolean `isAvailable` field.
 
 ## The employee login portal
 
@@ -156,6 +156,20 @@ If you are onboarding a large team, you can create multiple employee records at 
 ## Exporting employee data
 
 To export your employee list, click **Export** on the Employees page. StaffInOut downloads an XLSX file containing all visible records based on your current filters.
+
+## Listing and retrieving employees via API
+
+Retrieve a paginated list of all employees:
+
+```bash
+GET /api/v1/employees
+```
+
+Fetch a single employee record by ID:
+
+```bash
+GET /api/v1/employees/:employeeId
+```
 
 ## Filtering and searching employees
 
@@ -218,3 +232,75 @@ curl -X PATCH https://app.staffinout.com/api/v1/employees/:employeeId \
     "phone": "+1-555-0100"
   }'
 ```
+
+## Activating and deactivating employees via API
+
+You can update an employee's active status directly through the status endpoint:
+
+```bash
+PATCH /api/v1/employees/:employeeId/status
+```
+
+```json
+{
+  "isActive": false
+}
+```
+
+Set `isActive` to `true` to reactivate a previously deactivated employee.
+
+## Assigning and removing shifts
+
+To assign an employee to a shift directly from the employee record:
+
+```bash
+POST /api/v1/employees/:employeeId/shifts
+```
+
+```json
+{
+  "shiftId": "shift_01hx5a2c00"
+}
+```
+
+To remove a specific shift assignment:
+
+```bash
+DELETE /api/v1/employees/:employeeId/shifts/:shiftId
+```
+
+See [Shifts](/workforce/shifts) for full details on creating and managing shifts.
+
+## Assigning and removing routes
+
+To assign an employee to a route directly from the employee record:
+
+```bash
+POST /api/v1/employees/:employeeId/routes
+```
+
+```json
+{
+  "routeId": "route_01hx6b3d00"
+}
+```
+
+To remove a specific route assignment:
+
+```bash
+DELETE /api/v1/employees/:employeeId/routes/:routeId
+```
+
+See [Routes](/workforce/routes) for full details on creating and managing routes.
+
+## Deleting an employee record
+
+Permanently delete an employee record with:
+
+```bash
+DELETE /api/v1/employees/:employeeId
+```
+
+<Warning>
+  Deleting an employee is irreversible. All associated attendance records reference the employee ID and are retained for audit purposes, but the employee's personal details are permanently removed. Consider deactivating the employee instead if you may need to re-activate them later.
+</Warning>

@@ -1,7 +1,7 @@
 ---
-title: "Reports API: Export Activity Logs and Timesheets"
+title: "Reports API: Activity Logs, Timesheets, and Exports"
 sidebarTitle: "Reports"
-description: "Fetch activity log, timesheet, route compliance, and leave balance reports. All reports support XLSX export."
+description: "Fetch activity log, timesheet, route compliance, and leave balance reports as paginated JSON or downloadable XLSX and PDF exports."
 ---
 
 The Reports API gives you structured access to your organization's attendance and compliance data. There are four report types: the activity log captures individual check-in and check-out events, the timesheet aggregates daily hours per employee, route compliance tracks whether employees completed their assigned patrol or field route steps on time, and leave balances summarize time-off usage per employee. Every report is available as a paginated JSON response and as a downloadable XLSX file. All requests require a valid `staffio_session` cookie.
@@ -20,7 +20,7 @@ The Reports API gives you structured access to your organization's attendance an
 | `GET` | `/api/v1/reports/leave-balances/export` | Export leave balances as XLSX |
 
 <Note>
-  All export endpoints return a temporary pre-signed download URL in `data.url`. The URL is valid for a short period — download the file immediately after receiving the response.
+  All export endpoints return a temporary pre-signed download URL in `data.url`. The URL is valid for a short period — download the file immediately after receiving the response. Both `"xlsx"` and `"pdf"` formats are supported.
 </Note>
 
 ---
@@ -115,8 +115,8 @@ Generates an XLSX export of the activity log and returns a temporary download UR
 
 ### Query parameters
 
-<ParamField query="format" type="string">
-  Export format. Currently only `"xlsx"` is supported.
+<ParamField query="format" type="string" required>
+  Export format: `"xlsx"` or `"pdf"`.
 </ParamField>
 
 <ParamField query="from" type="string">
@@ -159,35 +159,34 @@ curl -X GET "https://app.staffinout.com/api/v1/reports/activity-log/export?forma
 
 **`GET /api/v1/reports/timesheet`**
 
-Returns a paginated timesheet report that shows each employee's daily total hours worked, derived from their entry and exit events.
+Returns a timesheet report showing each employee's daily work hours for a given reporting month. Each record contains per-day breakdowns and aggregated totals for worked, overtime, undertime, leave, and absent hours.
 
 **Auth:** Session cookie required.
 
 ### Query parameters
 
-<ParamField query="page" type="number">
-  Page number (1-based). Defaults to `1`.
+<ParamField query="reportDate" type="string">
+  The reference date for the report period in `YYYY-MM-DD` format. The API returns timesheet data for the calendar month containing this date. Defaults to the current month.
 </ParamField>
 
-<ParamField query="pageSize" type="number">
-  Records per page. Defaults to `50`.
+<ParamField query="employeeId[]" type="string[]">
+  Filter the timesheet to specific employees. Use bracket notation for multiple values: `?employeeId[]=emp_01&employeeId[]=emp_02`.
 </ParamField>
 
-<ParamField query="from" type="string">
-  Start date of the timesheet period in `YYYY-MM-DD` format.
+<ParamField query="isActive[]" type="boolean[]">
+  Filter by employee active status.
 </ParamField>
 
-<ParamField query="to" type="string">
-  End date of the timesheet period in `YYYY-MM-DD` format.
+<ParamField query="search" type="string">
+  Search employees by name or username.
 </ParamField>
 
-<ParamField query="employeeId" type="string">
-  Filter the timesheet to a specific employee.
-</ParamField>
+<ParamField query="sortBy" type="string">Sort field.</ParamField>
+<ParamField query="sortDir" type="string">Sort direction: `asc` or `desc`.</ParamField>
 
-<ParamField query="department" type="string">
-  Filter the timesheet to a specific department.
-</ParamField>
+<Note>
+  The timesheet endpoint returns all matching employees in a single response — it does not use page/pageSize pagination. Use `employeeId[]` filters or `search` to narrow large result sets.
+</Note>
 
 ### Response
 
@@ -197,25 +196,46 @@ Returns a paginated timesheet report that shows each employee's daily total hour
   "data": [
     {
       "employeeId": "emp_01hx9z",
-      "employeeName": "Jane Smith",
-      "department": "Engineering",
-      "date": "2024-06-03",
-      "firstEntry": "2024-06-03T08:02:33Z",
-      "lastExit": "2024-06-03T17:05:11Z",
-      "totalMinutes": 542
+      "employeeFullName": "Jane Smith",
+      "days": [
+        { "day": 1, "type": "default", "value": 480 },
+        { "day": 2, "type": "offDay" }
+      ],
+      "expectedTotalWorkHours": 168,
+      "calculatedTotalWorkHours": 162,
+      "overtimeWorkHours": 0,
+      "overtimeWorkHoursInHoliday": 0,
+      "undertimeWorkHours": 6,
+      "absentWorkHours": 0,
+      "offDayWorkHours": 0,
+      "holidayWorkHours": 0,
+      "yearlyLeaveWorkHours": 0,
+      "medicalLeaveWorkHours": 0,
+      "otherLeaveWorkHours": 0,
+      "expectedTotalDays": 21,
+      "calculatedTotalDays": 20,
+      "overtimeDays": 0,
+      "overtimeDaysInHoliday": 0,
+      "undertimeDays": 1,
+      "absentDays": 0,
+      "offDayDays": 0,
+      "holidayDays": 0,
+      "yearlyLeaveDays": 0,
+      "medicalLeaveDays": 0,
+      "otherLeaveDays": 0,
+      "unpaidLeaveDays": 0
     }
-  ],
-  "meta": {
-    "total": 110,
-    "page": 1,
-    "pageSize": 50,
-    "totalPages": 3
-  }
+  ]
 }
 ```
 
+The `days` array contains one entry per calendar day in the reporting month. Each entry includes:
+- `day` — the day number (1–31).
+- `type` — one of `default`, `holiday`, `yearlyLeave`, `medicalLeave`, `otherLeave`, `offDay`, `unpaidLeave`, `absent`, or `uncalculated`.
+- `value` — minutes worked that day, present for `default` day types.
+
 ```bash
-curl -X GET "https://app.staffinout.com/api/v1/reports/timesheet?from=2024-06-01&to=2024-06-30" \
+curl -X GET "https://app.staffinout.com/api/v1/reports/timesheet?reportDate=2024-06-01" \
   -H "Cookie: staffio_session=<your_session_token>"
 ```
 
@@ -227,23 +247,21 @@ curl -X GET "https://app.staffinout.com/api/v1/reports/timesheet?from=2024-06-01
 
 **`GET /api/v1/reports/timesheet/export`**
 
-Generates an XLSX export of the timesheet and returns a temporary download URL.
+Generates an XLSX or PDF export of the timesheet and returns a temporary download URL.
 
 **Auth:** Session cookie required.
 
 ### Query parameters
 
-<ParamField query="format" type="string">
-  Export format. Currently only `"xlsx"` is supported.
+<ParamField query="format" type="string" required>
+  Export format: `"xlsx"` or `"pdf"`.
 </ParamField>
 
-<ParamField query="from" type="string">Start date of the period.</ParamField>
-<ParamField query="to" type="string">End date of the period.</ParamField>
-<ParamField query="employeeId" type="string">Restrict to a specific employee.</ParamField>
-<ParamField query="department" type="string">Restrict to a specific department.</ParamField>
+<ParamField query="reportDate" type="string">Reference date for the reporting month.</ParamField>
+<ParamField query="employeeId[]" type="string[]">Restrict to specific employees.</ParamField>
 
 ```bash
-curl -X GET "https://app.staffinout.com/api/v1/reports/timesheet/export?format=xlsx&from=2024-06-01&to=2024-06-30" \
+curl -X GET "https://app.staffinout.com/api/v1/reports/timesheet/export?format=xlsx&reportDate=2024-06-01" \
   -H "Cookie: staffio_session=<your_session_token>"
 ```
 
@@ -266,7 +284,7 @@ curl -X GET "https://app.staffinout.com/api/v1/reports/timesheet/export?format=x
 
 **`GET /api/v1/reports/route-compliance`**
 
-Returns a paginated report showing how well employees completed their assigned routes. Each record indicates whether an employee checked in at each required location within the expected time window.
+Returns a paginated report of route run records showing how well employees completed their assigned routes. Each record represents a single route run and includes step completion counts, compliance score, and run status.
 
 **Auth:** Session cookie required.
 
@@ -275,21 +293,29 @@ Returns a paginated report showing how well employees completed their assigned r
 <ParamField query="page" type="number">Page number (1-based). Defaults to `1`.</ParamField>
 <ParamField query="pageSize" type="number">Records per page. Defaults to `50`.</ParamField>
 
-<ParamField query="from" type="string">
-  Start date in `YYYY-MM-DD` format.
+<ParamField query="reportDate" type="string">
+  Reference date in `YYYY-MM-DD` format. Returns runs for the calendar month containing this date.
 </ParamField>
 
-<ParamField query="to" type="string">
-  End date in `YYYY-MM-DD` format.
+<ParamField query="employeeId[]" type="string[]">
+  Filter by one or more employee IDs.
 </ParamField>
 
-<ParamField query="employeeId" type="string">
-  Filter by a specific employee.
+<ParamField query="routeId[]" type="string[]">
+  Filter by one or more route IDs.
 </ParamField>
 
-<ParamField query="routeId" type="string">
-  Filter by a specific route.
+<ParamField query="status[]" type="string[]">
+  Filter by run status. Accepted values: `"in_progress"`, `"completed"`, `"abandoned"`, `"abandoned_timeout"`, `"canceled"`.
 </ParamField>
+
+<ParamField query="isActive[]" type="boolean[]">
+  Filter by employee active status.
+</ParamField>
+
+<ParamField query="search" type="string">Search by employee name.</ParamField>
+<ParamField query="sortBy" type="string">Sort field.</ParamField>
+<ParamField query="sortDir" type="string">Sort direction: `asc` or `desc`.</ParamField>
 
 ### Response
 
@@ -298,29 +324,34 @@ Returns a paginated report showing how well employees completed their assigned r
   "ok": true,
   "data": [
     {
+      "runId": "run_01abc",
       "employeeId": "emp_01hx9z",
       "employeeName": "Jane Smith",
       "routeId": "route_01",
       "routeName": "North Campus Patrol",
-      "date": "2024-06-03",
-      "totalSteps": 3,
-      "completedSteps": 3,
-      "missedSteps": 0,
-      "lateSteps": 1,
-      "compliancePercent": 100
+      "status": "completed",
+      "expectedStepCount": 3,
+      "matchedStepCount": 3,
+      "revisitCount": 0,
+      "outOfOrderCount": 0,
+      "missedStepCount": 0,
+      "complianceScore": 100,
+      "startedAt": "2024-06-03T09:00:00Z",
+      "endedAt": "2024-06-03T10:05:00Z"
     }
   ],
   "meta": {
     "total": 62,
     "page": 1,
     "pageSize": 50,
-    "totalPages": 2
+    "totalPages": 2,
+    "appliedFilters": {}
   }
 }
 ```
 
 ```bash
-curl -X GET "https://app.staffinout.com/api/v1/reports/route-compliance?from=2024-06-01&to=2024-06-30" \
+curl -X GET "https://app.staffinout.com/api/v1/reports/route-compliance?reportDate=2024-06-01" \
   -H "Cookie: staffio_session=<your_session_token>"
 ```
 
@@ -332,19 +363,19 @@ curl -X GET "https://app.staffinout.com/api/v1/reports/route-compliance?from=202
 
 **`GET /api/v1/reports/route-compliance/export`**
 
-Generates an XLSX export of the route compliance report.
+Generates an XLSX or PDF export of the route compliance report.
 
 **Auth:** Session cookie required.
 
 ### Query parameters
 
-<ParamField query="format" type="string">Export format. Currently only `"xlsx"` is supported.</ParamField>
-<ParamField query="from" type="string">Start date of the period.</ParamField>
-<ParamField query="to" type="string">End date of the period.</ParamField>
-<ParamField query="routeId" type="string">Restrict to a specific route.</ParamField>
+<ParamField query="format" type="string" required>Export format: `"xlsx"` or `"pdf"`.</ParamField>
+<ParamField query="reportDate" type="string">Reference date for the reporting month.</ParamField>
+<ParamField query="routeId[]" type="string[]">Restrict to specific routes.</ParamField>
+<ParamField query="employeeId[]" type="string[]">Restrict to specific employees.</ParamField>
 
 ```bash
-curl -X GET "https://app.staffinout.com/api/v1/reports/route-compliance/export?format=xlsx&from=2024-06-01&to=2024-06-30" \
+curl -X GET "https://app.staffinout.com/api/v1/reports/route-compliance/export?format=xlsx&reportDate=2024-06-01" \
   -H "Cookie: staffio_session=<your_session_token>"
 ```
 
@@ -367,7 +398,7 @@ curl -X GET "https://app.staffinout.com/api/v1/reports/route-compliance/export?f
 
 **`GET /api/v1/reports/leave-balances`**
 
-Returns a summary of leave usage per employee, including how many days of each leave type have been used and how many remain (where applicable).
+Returns a paginated summary of leave allowances and usage per employee. Balances reflect approved leave days for the period containing the `reportDate`.
 
 **Auth:** Session cookie required.
 
@@ -376,17 +407,17 @@ Returns a summary of leave usage per employee, including how many days of each l
 <ParamField query="page" type="number">Page number (1-based). Defaults to `1`.</ParamField>
 <ParamField query="pageSize" type="number">Records per page. Defaults to `50`.</ParamField>
 
-<ParamField query="year" type="number">
-  The year to calculate balances for. Defaults to the current year.
+<ParamField query="reportDate" type="string">
+  Reference date in `YYYY-MM-DD` format. Balances are calculated for the year containing this date. Defaults to the current date.
 </ParamField>
 
-<ParamField query="employeeId" type="string">
-  Filter to a specific employee.
+<ParamField query="employeeId[]" type="string[]">
+  Filter to specific employees.
 </ParamField>
 
-<ParamField query="department" type="string">
-  Filter to a specific department.
-</ParamField>
+<ParamField query="search" type="string">Search by employee name.</ParamField>
+<ParamField query="sortBy" type="string">Sort field.</ParamField>
+<ParamField query="sortDir" type="string">Sort direction: `asc` or `desc`.</ParamField>
 
 ### Response
 
@@ -397,25 +428,28 @@ Returns a summary of leave usage per employee, including how many days of each l
     {
       "employeeId": "emp_01hx9z",
       "employeeName": "Jane Smith",
-      "department": "Engineering",
-      "year": 2024,
-      "annual": { "used": 5, "remaining": 15 },
-      "sick": { "used": 2, "remaining": null },
-      "unpaid": { "used": 0, "remaining": null },
-      "other": { "used": 1, "remaining": null }
+      "yearlyAllowanceDays": 20,
+      "medicalAllowanceDays": 10,
+      "otherAllowanceDays": 5,
+      "yearlyUsedDays": 5,
+      "medicalUsedDays": 2,
+      "otherUsedDays": 1,
+      "totalAllowanceDays": 35,
+      "totalUsedDays": 8
     }
   ],
   "meta": {
     "total": 42,
     "page": 1,
     "pageSize": 50,
-    "totalPages": 1
+    "totalPages": 1,
+    "appliedFilters": {}
   }
 }
 ```
 
 ```bash
-curl -X GET "https://app.staffinout.com/api/v1/reports/leave-balances?year=2024" \
+curl -X GET "https://app.staffinout.com/api/v1/reports/leave-balances?reportDate=2024-06-01" \
   -H "Cookie: staffio_session=<your_session_token>"
 ```
 
@@ -427,18 +461,18 @@ curl -X GET "https://app.staffinout.com/api/v1/reports/leave-balances?year=2024"
 
 **`GET /api/v1/reports/leave-balances/export`**
 
-Generates an XLSX export of the leave balances report.
+Generates an XLSX or PDF export of the leave balances report.
 
 **Auth:** Session cookie required.
 
 ### Query parameters
 
-<ParamField query="format" type="string">Export format. Currently only `"xlsx"` is supported.</ParamField>
-<ParamField query="year" type="number">The year to export balances for.</ParamField>
-<ParamField query="department" type="string">Restrict to a specific department.</ParamField>
+<ParamField query="format" type="string" required>Export format: `"xlsx"` or `"pdf"`.</ParamField>
+<ParamField query="reportDate" type="string">Reference date for the reporting period.</ParamField>
+<ParamField query="employeeId[]" type="string[]">Restrict to specific employees.</ParamField>
 
 ```bash
-curl -X GET "https://app.staffinout.com/api/v1/reports/leave-balances/export?format=xlsx&year=2024" \
+curl -X GET "https://app.staffinout.com/api/v1/reports/leave-balances/export?format=xlsx&reportDate=2024-06-01" \
   -H "Cookie: staffio_session=<your_session_token>"
 ```
 

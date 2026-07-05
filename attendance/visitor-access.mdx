@@ -1,5 +1,5 @@
 ---
-title: "Track Visitor Check-Ins in StaffInOut"
+title: "Track and Manage Visitor Check-Ins at Your Locations"
 sidebarTitle: "Visitor Access"
 description: "Record guest and contractor check-ins at your locations without creating full employee accounts. Manage visitor records and view visit history."
 ---
@@ -77,7 +77,7 @@ POST /api/v1/visitors
 When a visitor arrives at a location, they check in through the visitor credentials form on the kiosk or reception screen. They only need to provide their name and phone number — no password required.
 
 ```bash
-POST /api/v1/access/visitor
+POST /api/v1/access/visitor-credentials
 ```
 
 ```json
@@ -99,7 +99,19 @@ StaffInOut matches the submission against existing visitor records using the pho
 
 ### List visitors
 
-Retrieve all visitor records for your organisation from the **Visitors** page in the dashboard, or via the API. You can search by name, phone number, company, or email to find a specific guest quickly.
+Retrieve all visitor records for your organisation from the **Visitors** page in the dashboard, or via the API:
+
+```bash
+GET /api/v1/visitors
+```
+
+You can search by name, phone number, company, or email to find a specific guest quickly.
+
+### Get a single visitor
+
+```bash
+GET /api/v1/visitors/:visitorId
+```
 
 ### Update a visitor
 
@@ -114,10 +126,6 @@ PATCH /api/v1/visitors/:visitorId
   "notes": "Regular contractor — pre-approved for unescorted access to Workshop B"
 }
 ```
-
-### Import and export
-
-You can **import** a list of expected visitors in bulk using a CSV file, which is useful before large events or recurring contractor visits. You can also **export** your full visitor list to CSV for record-keeping, compliance reporting, or integration with a third-party visitor management system.
 
 ## View Visit History
 

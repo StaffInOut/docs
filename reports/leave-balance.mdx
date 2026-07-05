@@ -1,7 +1,7 @@
 ---
 title: "Leave Balance Report: Track Employee Leave Allowances"
 sidebarTitle: "Leave Balance"
-description: "View remaining leave days for every employee. See used and total allowances for annual, medical, and other leave types."
+description: "View remaining leave days for every employee. See used and total allowances for annual, medical, and other leave types across your organization."
 ---
 
 The Leave Balance report gives you an at-a-glance view of how much paid leave each employee has used and how much they have remaining across all leave categories. Use it to answer employee queries, plan staffing around upcoming leave, or audit leave consumption before the end of a leave cycle.
@@ -93,6 +93,19 @@ Example:
 ```http
 GET /api/v1/reports/leave-balances/export?format=xlsx&reportDate=2025-06-01
 ```
+
+The export endpoint returns a download URL rather than the file directly:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://..."
+  }
+}
+```
+
+Use the `url` value to download the generated `.xlsx` file. The link is time-limited, so download it promptly after receiving the response.
 
 ### Example: fetch leave balances
 

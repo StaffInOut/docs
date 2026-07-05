@@ -1,7 +1,7 @@
 ---
-title: "Devices API: Manage Paired Kiosk Displays"
+title: "Devices API: Manage Paired Kiosk Displays and Tablets"
 sidebarTitle: "Devices"
-description: "List, inspect, and unpair kiosk devices registered to your organization. Finalize device pairing with a token."
+description: "List, inspect, and unpair kiosk devices registered to your organization. Finalize device pairing using a short-lived token from the admin dashboard."
 ---
 
 The Devices API lets you manage the kiosk tablets and dedicated displays that are paired to your StaffInOut organization. Pairing a device associates it with a specific location and grants it the permissions needed to display the check-in interface and record access events. You can list all paired devices, inspect a device's current status, finalize the pairing of a new device using a pairing token, and unpair devices that are no longer in service. All requests require a valid `staffio_session` cookie.
@@ -145,9 +145,7 @@ Removes the pairing between your organization and a device. The device will be s
 {
   "ok": true,
   "data": {
-    "id": "dev_01uvw",
-    "isPaired": false,
-    "unpairedAt": "2024-06-01T12:00:00Z"
+    "success": true
   }
 }
 ```

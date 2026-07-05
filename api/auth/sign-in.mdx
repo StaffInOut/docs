@@ -1,7 +1,7 @@
 ---
-title: "POST /api/v1/auth/sign-in — User Sign In"
+title: "Sign In with Email and Password — POST /auth/sign-in"
 sidebarTitle: "Sign In"
-description: "Sign in with email and password to obtain a session cookie. Returns the authenticated principal with organization context."
+description: "Sign in with your email and password to obtain a session cookie. Returns the authenticated principal including your organization ID, slug, and roles."
 ---
 
 Use this endpoint to authenticate an admin user with their email address and password. A successful request sets the `staffio_session` HTTP-only cookie and returns the authenticated principal, which tells you the user's ID, their platform role, and the organization context they are signed into.

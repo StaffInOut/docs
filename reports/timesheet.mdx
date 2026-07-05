@@ -1,5 +1,5 @@
 ---
-title: "Monthly Timesheet Report for Payroll and HR"
+title: "Monthly Timesheet Report for HR and Payroll Processing"
 sidebarTitle: "Timesheet"
 description: "View a monthly breakdown of each employee's work hours, overtime, undertime, absences, and approved leave days for payroll processing."
 ---
@@ -48,9 +48,11 @@ Each day in the grid is classified into one of the following types. The type det
 |---|---|
 | `expectedTotalWorkHours` | The total hours the employee was scheduled to work this month. |
 | `calculatedTotalWorkHours` | The total hours actually recorded for the employee. |
-| `overtimeWorkHours` | Hours worked beyond the scheduled expectation. |
+| `overtimeWorkHours` | Hours worked beyond the scheduled expectation on regular working days. |
+| `overtimeWorkHoursInHoliday` | Overtime hours worked on holiday days. |
 | `undertimeWorkHours` | Hours that fell short of the scheduled expectation on days the employee did attend. |
 | `absentWorkHours` | Hours lost to unexcused absence (absent days). |
+| `offDayWorkHours` | Hours worked on scheduled rest (off) days. |
 | `holidayWorkHours` | Hours attributed to holiday days. |
 | `yearlyLeaveWorkHours` | Hours attributed to approved annual leave. |
 | `medicalLeaveWorkHours` | Hours attributed to approved medical leave. |
@@ -62,7 +64,8 @@ Each day in the grid is classified into one of the following types. The type det
 |---|---|
 | `expectedTotalDays` | The number of working days scheduled for the employee this month. |
 | `calculatedTotalDays` | The number of days with a recorded attendance entry. |
-| `overtimeDays` | Days on which the employee worked more hours than scheduled. |
+| `overtimeDays` | Days on which the employee worked more hours than scheduled (regular days). |
+| `overtimeDaysInHoliday` | Holiday days on which the employee worked overtime. |
 | `undertimeDays` | Days on which the employee worked fewer hours than scheduled. |
 | `absentDays` | Days marked as absent. |
 | `offDayDays` | Scheduled rest days within the month. |
@@ -112,6 +115,19 @@ Include filter parameters as needed:
 GET /api/v1/reports/timesheet/export?format=xlsx&reportDate=2025-06-01&isActive=true
 ```
 
+The export endpoint returns a download URL rather than the file directly:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://..."
+  }
+}
+```
+
+Use the `url` value to download the generated `.xlsx` file. The link is time-limited, so download it promptly after receiving the response.
+
 ### Example: fetch the timesheet for a specific month
 
 ```http
@@ -136,8 +152,10 @@ Authorization: Bearer <your_api_token>
   "expectedTotalWorkHours": 176,
   "calculatedTotalWorkHours": 162,
   "overtimeWorkHours": 4,
+  "overtimeWorkHoursInHoliday": 0,
   "undertimeWorkHours": 2,
   "absentWorkHours": 8,
+  "offDayWorkHours": 0,
   "holidayWorkHours": 0,
   "yearlyLeaveWorkHours": 8,
   "medicalLeaveWorkHours": 0,
@@ -145,6 +163,7 @@ Authorization: Bearer <your_api_token>
   "expectedTotalDays": 22,
   "calculatedTotalDays": 19,
   "overtimeDays": 1,
+  "overtimeDaysInHoliday": 0,
   "undertimeDays": 1,
   "absentDays": 1,
   "offDayDays": 8,

@@ -1,7 +1,7 @@
 ---
-title: "Frequently Asked Questions About StaffInOut"
+title: "StaffInOut FAQ: Attendance, Devices, and Billing Help"
 sidebarTitle: "FAQ"
-description: "Answers to common questions about StaffInOut's attendance methods, device support, languages, exports, and billing."
+description: "Answers to the most common questions about StaffInOut: attendance methods, device pairing, language options, report exports, and billing."
 ---
 
 Find answers to the most common questions about StaffInOut below. If you cannot find what you are looking for here, reach out to the support team from within the app or consult the relevant section of this documentation.
@@ -25,7 +25,7 @@ Find answers to the most common questions about StaffInOut below. If you cannot 
   <Accordion title="Can one user account manage multiple organizations?">
     Yes. A single StaffInOut account can be a member of multiple organizations and switch between them without logging out. Each organization has its own isolated data, employees, and settings — your actions in one organization have no effect on another.
 
-    To switch your active organization, go to **Settings → Switch Organization** in the app, or call the `POST /api/v1/org/switch` API endpoint with the target organization's slug. Your session is updated immediately and all subsequent requests apply to the new active organization.
+    To switch your active organization, go to **Settings → Switch Organization** in the app, or call the `POST /api/v1/org/switch` API endpoint with the target `organizationId`. Your session is updated immediately and all subsequent requests apply to the new active organization.
 
     <Tip>
       Group company administrators and consultants who manage several clients find this feature especially useful for consolidating access under one set of credentials.

@@ -98,7 +98,7 @@ All API endpoints validate incoming request data using **Zod schemas** before an
 
 - **Type safety** — unexpected types are rejected at the boundary
 - **Injection prevention** — all values are validated against an explicit schema before being passed to Drizzle ORM's parameterized queries
-- **Structured error responses** — invalid inputs receive a 422 response with details, not a raw server error
+- **Structured error responses** — invalid inputs receive a 400 response with details, not a raw server error
 
 ---
 

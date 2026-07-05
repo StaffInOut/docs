@@ -1,7 +1,7 @@
 ---
-title: "Create Patrol Routes with Location Steps"
+title: "Create Location-Based Patrol Routes with Ordered Steps"
 sidebarTitle: "Routes"
-description: "Define ordered location sequences for security rounds or field visits. Track employee route compliance with step-by-step scoring."
+description: "Define ordered location sequences for security rounds or field service visits. Track employee route compliance with step-by-step scoring."
 ---
 
 A route is an ordered sequence of locations that an employee must visit within a single patrol or service session. Each step in the route has an expected arrival time, so StaffInOut can measure not just whether the employee visited every location but also whether they arrived on schedule. Route compliance tracking gives supervisors a clear, quantified picture of how well patrol rounds and field visits are being completed.
@@ -103,9 +103,45 @@ curl -X POST https://app.staffinout.com/api/v1/routes \
 
 The response returns the `RouteRecord` with the system-assigned `id`, plus the array of created `RouteStepRecord` objects.
 
+## Retrieving a route
+
+Fetch the full details of a specific route, including all of its steps:
+
+```bash
+GET /api/v1/routes/:routeId
+```
+
+To retrieve the list of employees currently assigned to a route:
+
+```bash
+GET /api/v1/routes/:routeId/employees
+```
+
+To see routes scheduled for today or currently active:
+
+```bash
+GET /api/v1/routes/today
+GET /api/v1/routes/active
+```
+
 ## Assigning employees to a route
 
 After creating a route, assign the employees who will perform it. Open the route's detail page, navigate to the **Employee Assignment** tab, and select the employees who carry out this patrol or service run.
+
+You can also assign employees via the API:
+
+```bash
+POST /api/v1/routes/:routeId/employees
+```
+
+```json
+{
+  "employeeIds": [
+    "emp_01hx3k2b9n",
+    "emp_01hx3k2baa"
+  ]
+}
+```
 
 Employees assigned to a route will have their location scans evaluated for route compliance whenever they scan at a location that belongs to the route.
 
@@ -158,6 +194,22 @@ Deactivating a route stops compliance tracking for new sessions without deleting
 ## Editing a route
 
 You can update a route's display name or modify its steps at any time. Changes to step definitions apply to new compliance runs only — runs already in progress continue to be evaluated against the step configuration that was active when they started.
+
+```bash
+PATCH /api/v1/routes/:routeId
+```
+
+## Deleting a route
+
+Permanently remove a route record:
+
+```bash
+DELETE /api/v1/routes/:routeId
+```
+
+<Warning>
+  Deleting a route removes all employee assignments and stops compliance tracking for new sessions. Historical compliance run data is retained for reporting purposes. Consider deactivating the route instead if you may need to restore it later.
+</Warning>
 
 ## Viewing route compliance reports
 

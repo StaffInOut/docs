@@ -1,7 +1,7 @@
 ---
-title: "Employees API: Manage Your Workforce Records"
+title: "Employees API: Manage Workforce Records and Access"
 sidebarTitle: "Employees"
-description: "Create, update, and manage employee records. Assign shifts and routes, check credentials, and view attendance history."
+description: "Create, update, and manage employee records. Assign employees to shifts and routes, activate or deactivate accounts, and view attendance history."
 ---
 
 The Employees API lets you manage every person in your organization who can clock in or out. You can create employee records, assign them to shifts and routes, activate or deactivate accounts, and retrieve full audit histories. All requests require a valid `staffio_session` cookie obtained through your admin login.
@@ -52,8 +52,28 @@ Returns a paginated list of all employees in your organization.
   Filter employees by name, username, or email.
 </ParamField>
 
+<ParamField query="sortBy" type="string">
+  Field to sort results by (e.g. `fullName`, `createdAt`).
+</ParamField>
+
+<ParamField query="sortDir" type="string">
+  Sort direction: `asc` (default) or `desc`.
+</ParamField>
+
 <ParamField query="isActive" type="boolean">
   Filter by active (`true`) or inactive (`false`) status.
+</ParamField>
+
+<ParamField query="department[]" type="string[]">
+  Filter by one or more department names. Use bracket notation for multiple values: `?department[]=Engineering&department[]=Product`.
+</ParamField>
+
+<ParamField query="createdAtFrom" type="string">
+  Return only employees created on or after this date (`YYYY-MM-DD`, interpreted as UTC).
+</ParamField>
+
+<ParamField query="createdAtTo" type="string">
+  Return only employees created on or before this date (`YYYY-MM-DD`, interpreted as UTC).
 </ParamField>
 
 ### Response
@@ -513,7 +533,7 @@ curl -X GET "https://app.staffinout.com/api/v1/employees/check-username?username
 **Response:**
 
 ```json
-{ "ok": true, "data": { "available": false } }
+{ "ok": true, "data": { "isAvailable": false } }
 ```
 
 ---
@@ -536,7 +556,7 @@ curl -X GET "https://app.staffinout.com/api/v1/employees/check-pin?pin=4829" \
 **Response:**
 
 ```json
-{ "ok": true, "data": { "available": true } }
+{ "ok": true, "data": { "isAvailable": true } }
 ```
 
 ---

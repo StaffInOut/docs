@@ -1,5 +1,5 @@
 ---
-title: "Set Up Locations for Attendance Tracking"
+title: "Set Up and Manage Locations for Attendance Tracking"
 sidebarTitle: "Locations"
 description: "Create and configure locations in StaffInOut. Group locations together, enable geofencing, and assign entry methods to each group."
 ---
@@ -103,6 +103,26 @@ Geofencing lets you reject check-in attempts from employees who are not physical
 </Tip>
 
 If you leave `latitude`, `longitude`, and `radiusMeters` empty, geofencing is disabled for that location and check-ins are accepted regardless of the employee's GPS position.
+
+## Retrieve a Location
+
+Fetch the details of a specific location:
+
+```bash
+GET /api/v1/locations/:locationId
+```
+
+## Delete a Location
+
+Permanently remove a location record:
+
+```bash
+DELETE /api/v1/locations/:locationId
+```
+
+<Warning>
+  Deleting a location is permanent. Any access events that referenced this location will retain the location ID in their records for audit purposes, but the location name and settings will no longer be available. Consider setting the location to inactive instead if you may need to reference it in future reports.
+</Warning>
 
 ## Update a Location
 

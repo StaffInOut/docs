@@ -1,7 +1,7 @@
 ---
-title: "API Error Codes and Response Format"
+title: "StaffInOut API Error Codes and Error Response Format"
 sidebarTitle: "Errors"
-description: "All StaffInOut API errors follow a consistent format with machine-readable codes. Reference all error codes and their meanings here."
+description: "All StaffInOut API errors follow a consistent format with machine-readable codes. Reference the complete list of error codes and their meanings here."
 ---
 
 When something goes wrong, the StaffInOut API always responds with `ok: false` and a structured `error` object. The `code` field is a stable, machine-readable string you can branch on in your code — it never changes between API versions. The `message` field provides a human-readable explanation, while `i18nKey` maps to a localization key for building translated UIs.

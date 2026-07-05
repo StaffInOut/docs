@@ -1,5 +1,5 @@
 ---
-title: "Manage Employee Leave Requests and Approvals"
+title: "Manage Employee Leave Requests and Annual Allowances"
 sidebarTitle: "Leave Management"
 description: "Review, approve, and reject employee leave requests. Configure yearly leave allowances and monitor leave balances across your team."
 ---
@@ -33,6 +33,38 @@ A leave request moves through a simple approval workflow from the moment it is s
 | `pending` | `rejected` | Manager |
 | `pending` | `withdrawn` | Employee |
 | `approved` | — | Cannot be changed after approval |
+
+## Listing leave requests
+
+### Manager view
+
+Retrieve all leave requests across your organisation:
+
+```bash
+GET /api/v1/leave-requests
+```
+
+You can filter by `status`, `type`, date ranges, and employee ID using query parameters. The response is paginated.
+
+To fetch a single leave request:
+
+```bash
+GET /api/v1/leave-requests/:leaveRequestId
+```
+
+### Employee view
+
+An employee can list their own leave requests from the employee portal:
+
+```bash
+GET /api/v1/employee/leave-requests
+```
+
+To fetch one of their own requests:
+
+```bash
+GET /api/v1/employee/leave-requests/:leaveRequestId
+```
 
 ## Submitting a leave request
 
@@ -115,6 +147,37 @@ curl -X POST https://app.staffinout.com/api/v1/leave-requests/:leaveRequestId/ap
 ```bash
 curl -X POST https://app.staffinout.com/api/v1/leave-requests/:leaveRequestId/reject \
   -H "Authorization: Bearer <token>"
+```
+
+## Updating a leave request
+
+### Manager updating a request
+
+A manager can update the details of a pending leave request — for example to correct the type or dates before approving:
+
+```bash
+PATCH /api/v1/leave-requests/:leaveRequestId
+```
+
+```json
+{
+  "type": "annual",
+  "dates": ["2024-08-05", "2024-08-06"]
+}
+```
+
+### Employee updating their own request
+
+An employee can update their own pending request from the employee portal:
+
+```bash
+PATCH /api/v1/employee/leave-requests/:leaveRequestId
+```
+
+```json
+{
+  "reason": "Updated: family holiday rescheduled"
+}
 ```
 
 ## Employee withdrawal

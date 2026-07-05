@@ -1,5 +1,5 @@
 ---
-title: "Authentication Security in StaffInOut"
+title: "Authentication Security: Sessions, Tokens, and Credentials"
 sidebarTitle: "Auth Security"
 description: "How StaffInOut secures user, employee, and device sessions. Covers session cookies, password hashing, token lifecycle, and reset flows."
 ---
@@ -28,7 +28,7 @@ All three session cookies share the same security properties:
 |----------|-------|---------|
 | `HttpOnly` | `true` | Prevents JavaScript from reading the cookie, blocking XSS-based session theft |
 | `Secure` | `true` | Ensures the cookie is only sent over HTTPS connections |
-| `SameSite` | `Lax` or `Strict` | Mitigates cross-site request forgery (CSRF) |
+| `SameSite` | `Lax` | Mitigates cross-site request forgery (CSRF) |
 | `Path` | `/` | Cookie is sent with all requests to the application |
 
 <Warning>

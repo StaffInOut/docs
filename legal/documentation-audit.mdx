@@ -74,7 +74,7 @@ The following facts were confirmed directly from the source code and configurati
 | Email verification is required | Authentication security specification |
 | Rate limiting is applied to sensitive endpoints | Authentication security specification |
 | `saasRole` enum: `admin`, `user` | Authorization specification |
-| `orgRole` per org: `owner`, `member` | Authorization specification |
+| `orgRole` session values: `owner`, `member`, `employee`; `OrganizationMemberRecord` uses field name `role` with values `owner` or `member` | `auth.ts` + `org.ts` |
 | Employee sessions are isolated per organization | Authorization specification |
 | `ENTITLEMENT_DENIED` error code for subscription limit violations | Authorization specification |
 | `Organization` has: id, slug, displayName, legalName, timezone, countryCode, isActive | Data model specification |
@@ -85,8 +85,8 @@ The following facts were confirmed directly from the source code and configurati
 | `Device` has: id, organizationId, displayName, authSecretHash, authVersion, userAgent, browserName, osName, deviceType, lastSeenAt | Data model specification |
 | `Shift` has: id, organizationId, displayName, startTime, endTime, daysOfWeek[] | Data model specification |
 | `Route` + `RouteStep` entities with locationId, stepOrder, expectedAt | Data model specification |
-| `AccessEvent` has: actorType (employee/user/visitor), eventType (entry/exit/check), loginStrategy (5 strategies), locationId, occurredAt, deviceId, userAgent, meta | Data model specification |
-| `LeaveRequest` has: type (annual/sick/unpaid/other), status (pending/approved/rejected/withdrawn), dates[], reason, reviewedByUserId, reviewReason | Data model specification |
+| `AccessEvent` has: actorType (employee/user/visitor), separate `actorEmployeeId`/`actorUserId`/`actorVisitorId` (not a single `actorId`), eventType (entry/exit/check), loginStrategy (5 strategies), locationId (required), occurredAt, deviceId?, userAgent?, meta | Data model specification |
+| `LeaveRequest` has: id, organizationId, employeeId, createdByUserId?, type (annual/sick/unpaid/other), status (pending/approved/rejected/withdrawn), reason?, reviewedByUserId?, reviewReason?, reviewedAt?; leave dates stored in separate `LeaveRequestDate` table | Data model specification |
 | `Visitor` has: id, organizationId, firstName, lastName, email, phone, company, notes | Data model specification |
 | `Subscription` has: planName, status (active/paused/canceled/expired), startsAt, endsAt, limits (user/location/employee) | Data model specification |
 | Middleware chain order: slug resolution → auth → admin guard | Authorization specification |
@@ -109,10 +109,10 @@ The following content was reasonably inferred from context, common practice, or 
 | `authVersion` increment invalidates device tokens on re-pair | Standard token versioning pattern; field name strongly implies this | High |
 | After password reset, all existing sessions are invalidated | Security best practice; consistent with Redis session architecture | Medium |
 | Session TTL is refreshed on each active request (sliding window) | Standard session refresh pattern for Redis-backed sessions | Medium |
-| Zod validation returns HTTP 422 for invalid input | Standard H3/Nuxt API validation response code | Medium |
+| Zod validation returns HTTP 400 for invalid input | Confirmed from `server/core/errors.ts` — ZodError handler returns status 400 | High |
 | All database queries filter by `organizationId` by design | Follows from multi-tenant architecture description | High |
 | GPS coordinates in `AccessEvent.meta` are not stored as a persistent location trail | Follows from geofence validation-only pattern; GPS is an input, not a record | Medium |
-| The SameSite cookie attribute is set to Lax or Strict | Security best practice for session cookies | Medium |
+| The SameSite cookie attribute is set to `Lax` | Confirmed from `server/services/_shared/session-auth.ts` and device pairing finalize endpoint | High |
 | Visitor can be the `actorType` in an AccessEvent | Data model specifies `actorType: employee|user|visitor` | High |
 
 ---

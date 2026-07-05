@@ -1,7 +1,7 @@
 ---
-title: "POST /api/v1/auth/sign-up — Create Account"
+title: "POST /api/v1/auth/sign-up — Create Account and Org"
 sidebarTitle: "Sign Up"
-description: "Create a new StaffInOut account and organization. Returns a session and starts a 14-day trial subscription on the new organization."
+description: "Create a new StaffInOut user account and organization in one request. Automatically signs you in and starts a 14-day free trial on the new organization."
 ---
 
 Use this endpoint to create a new StaffInOut user account and organization in a single request. When registration succeeds, the API automatically signs you in, sets the `staffio_session` cookie, and starts a **14-day free trial** subscription for the new organization. You are assigned as the `owner` of the organization.

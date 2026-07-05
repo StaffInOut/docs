@@ -1,7 +1,7 @@
 ---
-title: "Access API: Record Attendance Check-In Events"
+title: "Access API: Record Employee and Visitor Check-In Events"
 sidebarTitle: "Access"
-description: "Trigger attendance events via QR scan, PIN, or credentials. The access endpoints are called by kiosk devices and employee apps."
+description: "Trigger attendance events via QR scan, PIN, credentials, or visitor check-in. These endpoints are called by kiosk devices, mobile apps, and integrations."
 ---
 
 The Access API is the core of StaffInOut's check-in system. These endpoints are called by kiosk devices, mobile apps, and any integration that needs to record an employee or visitor arriving at or departing from a location. Each successful call creates an access event tied to an actor (employee, user, or visitor), a location, and a login strategy. Before recording a check-in, use the `prepare` endpoint to fetch the location's configuration and available strategies. All requests require a valid `staffio_session` cookie.
@@ -125,10 +125,10 @@ curl -X POST "https://app.staffinout.com/api/v1/access/scan" \
 
 ### Error codes
 
-| Code | Description |
-|------|-------------|
-| `OUT_OF_GEOFENCE` | The provided coordinates are outside the location's allowed radius. |
-| `UNAUTHENTICATED` | The QR token is invalid or has expired. |
+| Code | HTTP Status | Description |
+|------|-------------|-------------|
+| `OUT_OF_GEOFENCE` | 403 | The provided coordinates are outside the location's allowed radius. |
+| `UNAUTHENTICATED` | 401 | The QR token is invalid or has expired. |
 
 ---
 
@@ -335,6 +335,6 @@ curl -X POST "https://app.staffinout.com/api/v1/access/visitor-credentials" \
 
 | Code | HTTP Status | Description |
 |------|-------------|-------------|
-| `OUT_OF_GEOFENCE` | 422 | The actor's coordinates are outside the location's configured geofence radius. |
+| `OUT_OF_GEOFENCE` | 403 | The actor's coordinates are outside the location's configured geofence radius. |
 | `INVALID_CREDENTIALS` | 401 | The provided username/password or PIN did not match an active employee. |
 | `UNAUTHENTICATED` | 401 | The QR token is invalid, expired, or does not belong to this location. |

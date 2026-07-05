@@ -95,6 +95,19 @@ Example with filters applied:
 GET /api/v1/reports/route-compliance/export?format=xlsx&reportDate=2025-06-01&status=completed&status=abandoned
 ```
 
+The export endpoint returns a download URL rather than the file directly:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://..."
+  }
+}
+```
+
+Use the `url` value to download the generated `.xlsx` file. The link is time-limited, so download it promptly after receiving the response.
+
 ### Example: fetch route compliance for a specific month
 
 ```http

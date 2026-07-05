@@ -1,7 +1,7 @@
 ---
-title: "Leave Requests API: Create and Approve Time Off"
+title: "Leave Requests API: Manage and Approve Employee Time Off"
 sidebarTitle: "Leave Requests"
-description: "Create, review, approve, and reject leave requests for employees. Both manager and employee self-service endpoints included."
+description: "Create, review, approve, and reject employee leave requests. Covers both manager-facing endpoints and employee self-service submission and withdrawal."
 ---
 
 The Leave Requests API covers the full lifecycle of time-off management in StaffInOut. Managers can create leave requests on behalf of employees, review pending requests, and approve or reject them. Employees can submit their own requests, check the status of existing ones, and withdraw requests that haven't yet been actioned. Both manager and employee self-service paths share the same request and response shapes — they differ only in who is authorized to call them and which records are returned. All requests require a valid `staffio_session` cookie.

@@ -1,5 +1,5 @@
 ---
-title: "Activity Log Report: View All Attendance Events"
+title: "Activity Log Report: View All Attendance Events Live"
 sidebarTitle: "Activity Log"
 description: "Browse and export every entry, exit, and check event across all locations. Filter by employee, location, login method, or date range."
 ---
@@ -62,8 +62,8 @@ When StaffInOut matches an event to a scheduled shift or an active route run, th
 - `offsetToTargetTimeMinutes`: how many minutes early or late the actor was relative to the shift boundary. A negative value means they arrived early; a positive value means they were late. For example, `-5` means 5 minutes early, and `10` means 10 minutes late. This field is `null` if no shift was matched.
 
 **Route context** shows:
-- The route name and the specific step name that was matched
-- The step's expected scan time
+- The route's display name (`displayName`) and the specific step name (`stepName`) that was matched
+- The step's expected scan time (`stepExpectedTime`)
 - Whether the step was visited out of order (`isOutOfOrder: true`)
 - Whether the step was a revisit to an already-completed checkpoint (`isRevisit: true`)
 
@@ -100,6 +100,10 @@ Use the filter panel to narrow the Activity Log to exactly what you need.
 
 <ParamField query="employeeId" type="array">
   Filter to one or more specific employees by their IDs. Combine with `actorType: employee` for best results.
+</ParamField>
+
+<ParamField query="lifecycle" type="array">
+  Filter by the event lifecycle stage. Use this to narrow results to specific phases of an attendance session.
 </ParamField>
 
 <ParamField query="locationId" type="array">
@@ -139,6 +143,19 @@ Pass any combination of filter parameters as query string arguments:
 ```http
 GET /api/v1/reports/activity-log/export?format=xlsx&actorType=employee&eventType=entry&occurredAtFrom=2025-06-01T00:00:00Z&occurredAtTo=2025-06-30T23:59:59Z
 ```
+
+The export endpoint returns a download URL rather than the file directly:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://..."
+  }
+}
+```
+
+Use the `url` value to download the generated `.xlsx` file. The link is time-limited, so download it promptly after receiving the response.
 
 <Tip>
   For large date ranges, apply an `employeeId` or `locationId` filter before exporting to reduce file size and processing time.

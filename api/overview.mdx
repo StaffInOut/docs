@@ -1,7 +1,7 @@
 ---
-title: "StaffInOut REST API Overview and Base URL"
+title: "StaffInOut REST API: Overview, Base URL, and Versioning"
 sidebarTitle: "Overview"
-description: "Introduction to the StaffInOut REST API. All endpoints return JSON with a consistent ok/data/error envelope. Base URL and versioning explained."
+description: "Introduction to the StaffInOut REST API. All endpoints use a consistent ok/data/error JSON envelope. Base URL, versioning, and datetime policy explained."
 ---
 
 The StaffInOut REST API gives you programmatic access to your workforce attendance data. Every endpoint speaks JSON, uses a consistent response envelope, and authenticates via secure HTTP-only session cookies. Whether you are building a custom integration, automating shift management, or pulling attendance reports, this reference covers everything you need.
@@ -83,7 +83,7 @@ See the [Errors](/api/errors) page for a complete list of error codes and their 
 
 The StaffInOut API authenticates requests using HTTP-only session cookies. You obtain a cookie by signing in via `POST /api/v1/auth/sign-in`, and the browser (or your HTTP client) attaches it automatically on every subsequent request. No API keys or Bearer tokens are required.
 
-See the [Authentication](/api/authentication) guide for full details, including how to refresh sessions and handle employee auth.
+See the [Authentication](/api/authentication) guide for full details, including how to refresh sessions, switch organizations, handle employee auth, and manage your account profile via the `/api/v1/account/` endpoints.
 
 ## API versioning
 

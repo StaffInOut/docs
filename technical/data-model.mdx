@@ -1,13 +1,13 @@
 ---
-title: "StaffInOut Data Model: Entities and Relationships"
+title: "StaffInOut Data Model: Entities and Field Reference"
 sidebarTitle: "Data Model"
-description: "Reference for all core entities in StaffInOut including Organizations, Employees, Locations, Shifts, Routes, Access Events, and Leave Requests."
+description: "Field-by-field reference for all core entities in StaffInOut: Organizations, Employees, Locations, Shifts, Routes, Access Events, and Leave Requests."
 ---
 
 StaffInOut's database schema is managed through **Drizzle ORM** against a PostgreSQL backend. Every entity — with the exception of platform-level `User` records — is scoped to an `Organization` via a foreign-key relationship on `organizationId`. This document provides a field-by-field reference for each core entity and explains how the entities relate to each other.
 
 <Info>
-  All tables use auto-generated UUIDs as primary keys unless otherwise noted. Timestamps (`createdAt`, `updatedAt`) are present on most entities but omitted from field tables below for brevity.
+  All tables use auto-generated UUIDs as primary keys unless otherwise noted. Timestamps (`createdAt`, `updatedAt`) are present on all entities and are included in the field tables below.
 </Info>
 
 ## Entity Relationship Summary
@@ -39,10 +39,14 @@ The `Organization` is the top-level multi-tenant container. Every piece of opera
 | `id` | UUID | Primary key |
 | `slug` | string (unique) | URL-safe identifier used in all routes (e.g., `acme-corp`) |
 | `displayName` | string | Human-readable organization name shown in the UI |
-| `legalName` | string | Legal entity name, used in compliance documents |
+| `legalName` | string (nullable) | Legal entity name, used in compliance documents |
 | `timezone` | string | IANA timezone string (e.g., `Europe/Istanbul`) |
-| `countryCode` | string | ISO 3166-1 alpha-2 country code (e.g., `TR`) |
+| `countryCode` | string (nullable) | ISO 3166-1 alpha-2 country code (e.g., `TR`) |
 | `isActive` | boolean | Whether the organization is currently active on the platform |
+| `isArchived` | boolean | Whether the organization has been archived |
+| `archivedAt` | timestamp (nullable) | When the organization was archived |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
 
 <Note>
   The `slug` field is used in every URL path for organization-scoped resources (e.g., `/acme-corp/dashboard`). It must be globally unique and cannot be changed without updating all resource links.
@@ -57,23 +61,34 @@ The `Organization` is the top-level multi-tenant container. Every piece of opera
 | Field | Type | Description |
 |-------|------|-------------|
 | `id` | UUID | Primary key |
-| `email` | string (unique) | Login email address; must be verified before access is granted |
+| `email` | string (unique) | Login email address |
+| `emailVerifiedAt` | timestamp (nullable) | When the email address was verified; null = unverified |
 | `passwordHash` | string | bcryptjs-hashed password; never returned in API responses |
 | `firstName` | string | User's given name |
 | `lastName` | string | User's family name |
 | `phone` | string (nullable) | Optional phone number |
 | `isActive` | boolean | Whether the user account is enabled |
-| `saasRole` | enum | Platform role: `admin` (StaffInOut staff) or `user` (organization member) |
+| `isArchived` | boolean | Whether the user account has been archived |
+| `archivedAt` | timestamp (nullable) | When the account was archived |
+| `lastLoginAt` | timestamp (nullable) | Timestamp of the most recent successful login |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
 
 ### Organization Membership
 
-A separate junction record links a `User` to an `Organization` with an `orgRole`:
+A separate junction record links a `User` to an `Organization` with a role:
 
 | Field | Type | Description |
 |-------|------|-------------|
+| `id` | UUID | Primary key |
 | `userId` | UUID | Foreign key → User |
 | `organizationId` | UUID | Foreign key → Organization |
-| `orgRole` | enum | `owner` (full control) or `member` (operational access) |
+| `role` | enum | `owner` (full control) or `member` (operational access) |
+| `isActive` | boolean | Whether this membership is currently active |
+| `isArchived` | boolean | Whether this membership has been archived |
+| `joinedAt` | timestamp | When the user joined the organization |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
 
 See the [Authorization Model](/technical/authorization-model) for a full explanation of role permissions.
 
@@ -97,6 +112,10 @@ See the [Authorization Model](/technical/authorization-model) for a full explana
 | `employmentStartDate` | date (nullable) | Start of employment |
 | `employmentEndDate` | date (nullable) | End of employment; null = currently employed |
 | `isActive` | boolean | Whether the employee can currently check in |
+| `isArchived` | boolean | Whether the employee record has been archived |
+| `archivedAt` | timestamp (nullable) | When the employee record was archived |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
 
 <Note>
   Employee records are scoped to a single organization. An employee's `username` and `pin` are unique within their organization but may duplicate across different organizations.
@@ -112,11 +131,16 @@ A `Location` represents a physical place where attendance can be recorded — a 
 |-------|------|-------------|
 | `id` | UUID | Primary key |
 | `organizationId` | UUID | Foreign key → Organization |
-| `locationGroupId` | UUID (nullable) | Foreign key → LocationGroup |
+| `locationGroupId` | UUID | Foreign key → LocationGroup (required) |
 | `displayName` | string | Human-readable name (e.g., "Main Entrance") |
 | `latitude` | decimal (nullable) | GPS latitude for geofence center |
 | `longitude` | decimal (nullable) | GPS longitude for geofence center |
 | `radiusMeters` | integer (nullable) | Geofence radius in meters; null = no geofencing |
+| `isActive` | boolean | Whether the location is currently active |
+| `isArchived` | boolean | Whether the location has been archived |
+| `archivedAt` | timestamp (nullable) | When the location was archived |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
 
 When `latitude`, `longitude`, and `radiusMeters` are all set, the server validates the employee's reported GPS position against the geofence on every access event.
 
@@ -132,6 +156,11 @@ When `latitude`, `longitude`, and `radiusMeters` are all set, the server validat
 | `organizationId` | UUID | Foreign key → Organization |
 | `displayName` | string | Human-readable group name |
 | `loginStrategiesMask` | integer | Bitmask of enabled login strategies |
+| `isActive` | boolean | Whether the location group is currently active |
+| `isArchived` | boolean | Whether the location group has been archived |
+| `archivedAt` | timestamp (nullable) | When the location group was archived |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
 
 ### Login Strategy Bitmask
 
@@ -142,8 +171,7 @@ The `loginStrategiesMask` field encodes which authentication methods are permitt
 | `1` | `dynamicQr` | Time-limited QR code scanned on a kiosk |
 | `2` | `staticQr` | Persistent QR code attached to a location |
 | `4` | `pin` | Numeric PIN entry |
-| `8` | `credentials` | Username + password |
-| `16` | `manual` | Manually recorded by an administrator |
+| `8` | `form` | Username + password form login |
 
 ---
 
@@ -158,11 +186,18 @@ The `loginStrategiesMask` field encodes which authentication methods are permitt
 | `displayName` | string | Administrator-assigned name (e.g., "Lobby Kiosk") |
 | `authSecretHash` | string | Hashed device authentication secret |
 | `authVersion` | integer | Incremented on re-pairing to invalidate old tokens |
-| `userAgent` | string | Full browser user agent string at time of pairing |
-| `browserName` | string | Parsed browser name |
-| `osName` | string | Parsed operating system name |
-| `deviceType` | string | e.g., `tablet`, `desktop` |
+| `userAgent` | string (nullable) | Full browser user agent string at time of pairing |
+| `browserName` | string (nullable) | Parsed browser name |
+| `browserVersion` | string (nullable) | Parsed browser version |
+| `osName` | string (nullable) | Parsed operating system name |
+| `osVersion` | string (nullable) | Parsed operating system version |
+| `deviceType` | string (nullable) | e.g., `tablet`, `desktop` |
 | `lastSeenAt` | timestamp (nullable) | Timestamp of the most recent authenticated request |
+| `isActive` | boolean | Whether the device is active |
+| `isArchived` | boolean | Whether the device has been archived |
+| `archivedAt` | timestamp (nullable) | When the device was archived |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
 
 ---
 
@@ -178,6 +213,11 @@ A `Shift` defines a recurring work schedule with a start time, end time, and set
 | `startTime` | time | Shift start time (HH:MM) |
 | `endTime` | time | Shift end time (HH:MM) |
 | `daysOfWeek` | integer[] | Array of ISO weekday numbers (1=Monday … 7=Sunday) |
+| `isActive` | boolean | Whether the shift is currently active |
+| `isArchived` | boolean | Whether the shift has been archived |
+| `archivedAt` | timestamp (nullable) | When the shift was archived |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
 
 Shifts are assigned to employees via a junction table that records the relationship between an employee and a shift.
 
@@ -194,15 +234,21 @@ A `Route` defines an ordered sequence of locations that an employee or vehicle i
 | `id` | UUID | Primary key |
 | `organizationId` | UUID | Foreign key → Organization |
 | `displayName` | string | Human-readable route name (e.g., "Security Round A") |
+| `isActive` | boolean | Whether the route is currently active |
+| `isArchived` | boolean | Whether the route has been archived |
+| `archivedAt` | timestamp (nullable) | When the route was archived |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
 
 ### RouteStep
 
 | Field | Type | Description |
 |-------|------|-------------|
+| `id` | UUID | Primary key |
 | `routeId` | UUID | Foreign key → Route |
 | `locationId` | UUID | Foreign key → Location |
 | `stepOrder` | integer | Position in the route sequence (1-indexed) |
-| `expectedAt` | time (nullable) | Expected arrival time at this step |
+| `expectedAt` | time | Expected arrival time at this step |
 
 ---
 
@@ -215,17 +261,20 @@ A `Route` defines an ordered sequence of locations that an employee or vehicle i
 | `id` | UUID | Primary key |
 | `organizationId` | UUID | Foreign key → Organization |
 | `actorType` | enum | Who performed the action: `employee`, `user`, or `visitor` |
-| `actorId` | UUID (nullable) | Foreign key to the Employee, User, or Visitor record |
-| `eventType` | enum | `entry`, `exit`, or `check` |
-| `loginStrategy` | enum | How the actor authenticated: `dynamicQr`, `staticQr`, `pin`, `credentials`, `manual` |
-| `locationId` | UUID (nullable) | Foreign key → Location |
-| `occurredAt` | timestamp | When the event happened (server-assigned UTC timestamp) |
+| `actorEmployeeId` | UUID (nullable) | Foreign key → Employee (set when `actorType = employee`) |
+| `actorUserId` | UUID (nullable) | Foreign key → User (set when `actorType = user`) |
+| `actorVisitorId` | UUID (nullable) | Foreign key → Visitor (set when `actorType = visitor`) |
 | `deviceId` | UUID (nullable) | Foreign key → Device (null for manual entries) |
+| `locationId` | UUID | Foreign key → Location |
+| `eventType` | enum | `entry`, `exit`, or `check` |
+| `occurredAt` | timestamp | When the event happened (server-assigned UTC timestamp) |
+| `loginStrategy` | enum | How the actor authenticated: `dynamicQr`, `staticQr`, `pin`, `credentials`, `manual` |
 | `userAgent` | string (nullable) | Browser/device user agent string at time of event |
-| `meta` | jsonb (nullable) | Extensible metadata (GPS coordinates reported by device, notes, etc.) |
+| `meta` | jsonb | Extensible metadata (GPS coordinates reported by device, notes, etc.) |
+| `createdAt` | timestamp | Record creation timestamp |
 
 <Note>
-  The `actorType` field determines which table `actorId` points to. This is a polymorphic relationship — application code resolves the correct join based on `actorType`.
+  The `actorType` field determines which of the three actor ID fields is populated. Exactly one of `actorEmployeeId`, `actorUserId`, or `actorVisitorId` will be non-null on any given event record.
 </Note>
 
 ---
@@ -239,12 +288,17 @@ A `Route` defines an ordered sequence of locations that an employee or vehicle i
 | `id` | UUID | Primary key |
 | `organizationId` | UUID | Foreign key → Organization |
 | `employeeId` | UUID | Foreign key → Employee |
+| `createdByUserId` | UUID (nullable) | Foreign key → User who created the request on behalf of the employee |
 | `type` | enum | Leave type: `annual`, `sick`, `unpaid`, or `other` |
 | `status` | enum | Lifecycle state: `pending`, `approved`, `rejected`, or `withdrawn` |
-| `dates` | date[] | Array of specific dates covered by the request |
 | `reason` | string (nullable) | Employee-supplied reason for the leave |
 | `reviewedByUserId` | UUID (nullable) | Foreign key → User who approved or rejected the request |
 | `reviewReason` | string (nullable) | Manager-supplied reason for approval or rejection |
+| `reviewedAt` | timestamp (nullable) | When the review decision was made |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
+
+The specific dates covered by a leave request are stored in a related `LeaveRequestDate` table (one row per date), linked by `leaveRequestId`.
 
 ---
 
@@ -256,12 +310,17 @@ A `Route` defines an ordered sequence of locations that an employee or vehicle i
 |-------|------|-------------|
 | `id` | UUID | Primary key |
 | `organizationId` | UUID | Foreign key → Organization |
-| `firstName` | string | Visitor's given name |
-| `lastName` | string | Visitor's family name |
+| `firstName` | string (nullable) | Visitor's given name |
+| `lastName` | string (nullable) | Visitor's family name |
 | `email` | string (nullable) | Optional email address |
 | `phone` | string (nullable) | Optional phone number |
 | `company` | string (nullable) | Visitor's affiliated organization |
 | `notes` | string (nullable) | Free-text notes about the visitor |
+| `isActive` | boolean | Whether the visitor record is active |
+| `isArchived` | boolean | Whether the visitor record has been archived |
+| `archivedAt` | timestamp (nullable) | When the visitor record was archived |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
 
 ---
 
@@ -272,14 +331,16 @@ The `Subscription` entity tracks the organization's current plan and enforces re
 | Field | Type | Description |
 |-------|------|-------------|
 | `id` | UUID | Primary key |
-| `organizationId` | UUID | Foreign key → Organization (one-to-one) |
+| `planId` | UUID | Foreign key → SubscriptionPlan |
 | `planName` | string | Name of the subscribed plan |
 | `status` | enum | `active`, `paused`, `canceled`, or `expired` |
 | `startsAt` | timestamp | Plan start date |
 | `endsAt` | timestamp (nullable) | Plan end date; null = no fixed end |
-| `limits.user` | integer | Maximum number of user (admin/manager) seats |
-| `limits.location` | integer | Maximum number of locations |
-| `limits.employee` | integer | Maximum number of active employees |
+| `canceledAt` | timestamp (nullable) | When the subscription was canceled |
+| `pausedAt` | timestamp (nullable) | When the subscription was paused |
+| `limits` | object | Resource limits (user seats, locations, employees) as key/value pairs |
+| `createdAt` | timestamp | Record creation timestamp |
+| `updatedAt` | timestamp | Record last-updated timestamp |
 
 When any limit is exceeded, the server returns an `ENTITLEMENT_DENIED` error code. See [Authorization Model](/technical/authorization-model) for more detail.
 

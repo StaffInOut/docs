@@ -1,7 +1,7 @@
 ---
-title: "Create and Assign Work Shifts in StaffInOut"
+title: "Create and Assign Recurring Work Shifts in StaffInOut"
 sidebarTitle: "Shifts"
-description: "Define repeating work shifts with start and end times, assign employees, and track attendance against scheduled shift windows."
+description: "Define repeating work shifts with start and end times, assign employees to them, and track attendance against scheduled shift windows."
 ---
 
 A shift defines a recurring block of working time — for example, a morning shift from 08:00 to 16:00 that runs Monday through Friday. Once you create a shift and assign employees to it, StaffInOut automatically compares each employee's attendance scans against the scheduled window and categorizes them as on-time, early, late, or outside the shift entirely.
@@ -110,7 +110,7 @@ curl -X POST https://app.staffinout.com/api/v1/shifts/:shiftId/employees \
 ```
 
 <Note>
-  Sending a new `employeeIds` array replaces the current assignment list for that shift. To add employees without removing existing ones, retrieve the current list first and include all IDs in your request.
+  This endpoint assigns the listed employees to the shift. Employees already assigned to the shift are not affected — only the new IDs in the request are added.
 </Note>
 
 ## How shift matching works
@@ -164,6 +164,20 @@ Deactivating a shift stops it from being matched against new attendance scans wi
 
 To deactivate a shift, open the shift record and toggle it to **Inactive**. Reactivate it at any time using the same toggle. Inactive shifts are hidden from the default list view but remain visible when you filter by **All statuses**.
 
+## Retrieving a single shift
+
+Fetch the full details of a specific shift, including its current employee assignments:
+
+```bash
+GET /api/v1/shifts/:shiftId
+```
+
+To retrieve the list of employees currently assigned to a shift:
+
+```bash
+GET /api/v1/shifts/:shiftId/employees
+```
+
 ## Editing a shift
 
 You can update any field of a shift at any time. Changes take effect for all future attendance evaluations — past records are not retroactively recalculated.
@@ -177,3 +191,15 @@ curl -X PATCH https://app.staffinout.com/api/v1/shifts/:shiftId \
     "endTime": "15:30"
   }'
 ```
+
+## Deleting a shift
+
+Permanently remove a shift record:
+
+```bash
+DELETE /api/v1/shifts/:shiftId
+```
+
+<Warning>
+  Deleting a shift removes all employee assignments for that shift and stops compliance matching for future scans. Historical attendance records that were already evaluated against this shift retain their match data. Consider deactivating the shift instead if you may need to restore it later.
+</Warning>

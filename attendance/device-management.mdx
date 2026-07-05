@@ -1,5 +1,5 @@
 ---
-title: "Pair and Manage Kiosk Devices in StaffInOut"
+title: "Pair and Manage Kiosk Devices for Attendance Check-In"
 sidebarTitle: "Device Management"
 description: "Set up tablets, PCs, or any display as a dedicated attendance kiosk. Devices show QR codes and login forms for employees to check in."
 ---
@@ -18,16 +18,22 @@ Before a device is trusted by your organisation it goes through a one-time **pai
     https://app.staffinout.com/display?locationId=loc_01habc
     ```
 
-    The screen will render the check-in interface and simultaneously register itself as an **unpaired device** in the background using the real-time WebSocket handshake at `/api/v1/devices/pairing/auto`.
+    The screen will render the check-in interface and simultaneously register itself as an **unpaired device** in the background.
   </Step>
   <Step title="Find the device in the admin panel">
     In a separate browser window (logged in as an administrator), go to **Attendance → Devices**. You will see the new device listed with a status of **Pending** — it shows the browser name, operating system, and device type detected from its user-agent string.
   </Step>
   <Step title="Pair the device">
-    Click **Pair** next to the pending device. StaffInOut finalises the pairing via:
+    Click **Pair** next to the pending device. StaffInOut finalises the pairing by sending the device's pairing token:
 
     ```bash
     POST /api/v1/devices/pairing/finalize
+    ```
+
+    ```json
+    {
+      "pairingToken": "<token-from-device>"
+    }
     ```
 
     The device status changes to **Finalized** and the kiosk screen refreshes automatically — no action needed on the device itself.
@@ -38,7 +44,7 @@ Before a device is trusted by your organisation it goes through a one-time **pai
 </Steps>
 
 <Note>
-  The pairing flow uses a WebSocket connection (`/api/v1/devices/pairing/auto`) so that the kiosk screen updates in real time the moment an administrator completes the pairing — no manual page refresh is required.
+  The pairing flow uses a real-time connection so that the kiosk screen updates automatically the moment an administrator completes the pairing — no manual page refresh is required on the device.
 </Note>
 
 ## Pairing Statuses
