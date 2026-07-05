@@ -1,0 +1,161 @@
+---
+title: "Monthly Timesheet Report for Payroll and HR"
+sidebarTitle: "Timesheet"
+description: "View a monthly breakdown of each employee's work hours, overtime, undertime, absences, and approved leave days for payroll processing."
+---
+
+The Timesheet report gives your HR and payroll team a complete monthly picture of each employee's attendance. For every employee in scope, you see a day-by-day grid of what happened on each calendar day — worked, absent, on leave, or off — along with rolled-up hour and day totals that map directly to your payroll calculations.
+
+## What the Timesheet shows
+
+Each row in the Timesheet represents one employee for the selected month. The row contains:
+
+- A **day grid** with one cell per calendar day, colour-coded by day type
+- **Hour summaries**: expected, calculated, overtime, undertime, absent, and leave hours
+- **Day summaries**: the same breakdown expressed as working-day counts
+
+All hours and day counts are calculated against the employee's assigned work schedule for the month and are shown in your organization's configured timezone.
+
+<Note>
+  All timesheet calculations respect the timezone set in your [Organization Settings](/organization/settings). If you change the timezone mid-month, the display of previously recorded events will shift accordingly.
+</Note>
+
+## Day cell types
+
+Each day in the grid is classified into one of the following types. The type determines how that day is counted in the hour and day totals.
+
+| Cell Type | Meaning |
+|---|---|
+| `default` | A regular working day with a recorded attendance value. The `value` field holds the number of hours worked. |
+| `holiday` | A public or organization-defined holiday. |
+| `yearlyLeave` | An approved annual (vacation) leave day. |
+| `medicalLeave` | An approved medical leave day. |
+| `otherLeave` | An approved leave day that falls outside the annual or medical categories. |
+| `offDay` | A scheduled rest day (e.g., weekend or rostered day off) with no attendance expectation. |
+| `unpaidLeave` | An approved unpaid leave day. Does not consume a paid leave allowance. |
+| `absent` | A working day for which no attendance was recorded and no leave was approved. |
+| `uncalculated` | The day exists within the month range but its attendance data has not yet been processed (e.g., today or future days). |
+
+<Info>
+  Days marked `uncalculated` appear in the grid for the current and future dates within the selected month. They do not affect any totals.
+</Info>
+
+## Summary metrics per employee
+
+### Hours
+
+| Field | Description |
+|---|---|
+| `expectedTotalWorkHours` | The total hours the employee was scheduled to work this month. |
+| `calculatedTotalWorkHours` | The total hours actually recorded for the employee. |
+| `overtimeWorkHours` | Hours worked beyond the scheduled expectation. |
+| `undertimeWorkHours` | Hours that fell short of the scheduled expectation on days the employee did attend. |
+| `absentWorkHours` | Hours lost to unexcused absence (absent days). |
+| `holidayWorkHours` | Hours attributed to holiday days. |
+| `yearlyLeaveWorkHours` | Hours attributed to approved annual leave. |
+| `medicalLeaveWorkHours` | Hours attributed to approved medical leave. |
+| `otherLeaveWorkHours` | Hours attributed to other approved leave types. |
+
+### Days
+
+| Field | Description |
+|---|---|
+| `expectedTotalDays` | The number of working days scheduled for the employee this month. |
+| `calculatedTotalDays` | The number of days with a recorded attendance entry. |
+| `overtimeDays` | Days on which the employee worked more hours than scheduled. |
+| `undertimeDays` | Days on which the employee worked fewer hours than scheduled. |
+| `absentDays` | Days marked as absent. |
+| `offDayDays` | Scheduled rest days within the month. |
+| `holidayDays` | Public or org holiday days within the month. |
+| `yearlyLeaveDays` | Approved annual leave days taken. |
+| `medicalLeaveDays` | Approved medical leave days taken. |
+| `otherLeaveDays` | Other approved leave days taken. |
+| `unpaidLeaveDays` | Unpaid leave days taken. |
+
+## Selecting the report month
+
+The Timesheet is a monthly report. Use the `reportDate` parameter to specify which month you want to view. Pass any date within the target month in `YYYY-MM-DD` format — the system derives the full month automatically.
+
+| Example `reportDate` | Month displayed |
+|---|---|
+| `2025-06-01` | June 2025 |
+| `2025-06-15` | June 2025 |
+| `2025-06-30` | June 2025 |
+
+If you omit `reportDate`, the report defaults to the current calendar month.
+
+## Filtering the report
+
+<ParamField query="reportDate" type="string">
+  Any date within the desired month in `YYYY-MM-DD` format. Determines which month's data is returned.
+</ParamField>
+
+<ParamField query="employeeId" type="array">
+  Limit results to one or more specific employees by their IDs.
+</ParamField>
+
+<ParamField query="isActive" type="array of boolean">
+  Filter by employee active status. Pass `[true]` to show only currently active employees, `[false]` for deactivated employees, or omit to include both.
+</ParamField>
+
+## Exporting the Timesheet
+
+Export the full monthly timesheet as an Excel file (`.xlsx`). The export includes the day grid and all summary columns for every employee matching your current filters.
+
+```http
+GET /api/v1/reports/timesheet/export?format=xlsx
+```
+
+Include filter parameters as needed:
+
+```http
+GET /api/v1/reports/timesheet/export?format=xlsx&reportDate=2025-06-01&isActive=true
+```
+
+### Example: fetch the timesheet for a specific month
+
+```http
+GET /api/v1/reports/timesheet?reportDate=2025-06-01&isActive=true
+Authorization: Bearer <your_api_token>
+```
+
+**Example response item:**
+
+```json
+{
+  "employeeId": "emp_4rTz9",
+  "employeeFullName": "Carlos Mendez",
+  "days": [
+    { "day": 1, "type": "default", "value": 8.0 },
+    { "day": 2, "type": "default", "value": 8.5 },
+    { "day": 3, "type": "offDay" },
+    { "day": 4, "type": "offDay" },
+    { "day": 5, "type": "absent" },
+    { "day": 6, "type": "yearlyLeave" }
+  ],
+  "expectedTotalWorkHours": 176,
+  "calculatedTotalWorkHours": 162,
+  "overtimeWorkHours": 4,
+  "undertimeWorkHours": 2,
+  "absentWorkHours": 8,
+  "holidayWorkHours": 0,
+  "yearlyLeaveWorkHours": 8,
+  "medicalLeaveWorkHours": 0,
+  "otherLeaveWorkHours": 0,
+  "expectedTotalDays": 22,
+  "calculatedTotalDays": 19,
+  "overtimeDays": 1,
+  "undertimeDays": 1,
+  "absentDays": 1,
+  "offDayDays": 8,
+  "holidayDays": 0,
+  "yearlyLeaveDays": 1,
+  "medicalLeaveDays": 0,
+  "otherLeaveDays": 0,
+  "unpaidLeaveDays": 0
+}
+```
+
+<Tip>
+  When preparing payroll, use the `overtimeWorkHours` and `undertimeWorkHours` fields alongside your payroll policy to calculate adjustments. Export to XLSX for direct import into most payroll platforms.
+</Tip>

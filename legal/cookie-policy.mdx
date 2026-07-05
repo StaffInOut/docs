@@ -1,0 +1,109 @@
+---
+title: "Cookie Policy for StaffInOut (Draft)"
+sidebarTitle: "Cookie Policy"
+description: "Draft cookie policy describing session cookies used by StaffInOut and how to manage your cookie preferences."
+---
+
+StaffInOut uses a small number of cookies that are strictly necessary for the platform to function. This Cookie Policy explains what cookies are set, what they do, and how you can manage your preferences. We do not use advertising cookies, tracking cookies, or third-party analytics cookies.
+
+<Warning>
+This page is a draft prepared for informational and documentation purposes only. It does not constitute legal advice and must be reviewed by qualified legal counsel before publication or use.
+</Warning>
+
+---
+
+## What Is a Cookie?
+
+A cookie is a small text file that a website stores on your device when you visit. Cookies allow websites to remember information about your visit — such as whether you are logged in — so you do not need to re-enter your credentials on every page.
+
+---
+
+## Cookies Used by StaffInOut
+
+StaffInOut sets the following cookies:
+
+### Authentication Cookies (Strictly Necessary)
+
+These cookies are essential for the platform to function. Without them, you cannot log in, and the platform cannot recognize you as an authenticated user between requests.
+
+| Cookie Name | Type | Purpose | Duration |
+|-------------|------|---------|----------|
+| `staffio_session` | Session | Stores the session identifier for **administrator and manager accounts**. Used to authenticate user API requests. The session data itself is stored securely server-side in Redis — only the session ID is in the cookie. | Until logout or session expiry |
+| `staffio_employee_session` | Session | Stores the session identifier for **employee kiosk sessions**. Used when an employee authenticates at a kiosk terminal. | Until logout or session expiry |
+| `staffio_device_token` | Persistent | Stores the authentication token for a **paired kiosk device**. This allows a dedicated kiosk to remain authenticated between page reloads without requiring re-pairing. | Until device is unpaired or token revoked |
+
+**Security properties of all authentication cookies:**
+- `HttpOnly: true` — cannot be read by JavaScript; protects against XSS-based theft
+- `Secure: true` — transmitted only over HTTPS connections
+- `SameSite: Lax` or `Strict` — mitigates cross-site request forgery (CSRF) attacks
+
+### Preference Cookies
+
+| Cookie Name | Type | Purpose | Duration |
+|-------------|------|---------|----------|
+| Language preference cookie | Persistent | Remembers your selected interface language (Turkish, English, or German) so you don't have to re-select it on each visit. | [REQUIRED INPUT: duration, e.g., 1 year] |
+
+---
+
+## Cookies We Do NOT Use
+
+Based on a review of the StaffInOut codebase, the following types of cookies are **not** used:
+
+| Cookie Type | Status |
+|------------|--------|
+| Analytics / statistics cookies (e.g., Google Analytics) | ❌ Not used |
+| Advertising / targeting cookies | ❌ Not used |
+| Social media cookies | ❌ Not used |
+| Third-party tracking pixels | ❌ Not used |
+| Fingerprinting or supercookies | ❌ Not used |
+
+<Note>
+  **Verify before publication**: Confirm that no analytics, monitoring, or marketing scripts have been added since this policy was drafted. Third-party integrations (e.g., customer support widgets, uptime monitoring) may set their own cookies.
+</Note>
+
+---
+
+## Cookie Consent
+
+### Strictly Necessary Cookies
+
+Under the ePrivacy Directive, consent is **not required** for cookies that are strictly necessary for the operation of a service explicitly requested by the user. The three authentication cookies (`staffio_session`, `staffio_employee_session`, `staffio_device_token`) fall into this category — they are required to deliver the login functionality you are actively requesting.
+
+### Non-Essential Cookies
+
+If StaffInOut sets any non-essential cookies (such as the language preference cookie), we display a cookie consent banner the first time you visit. From the consent banner, you can:
+
+- **Accept all** — allow all cookies, including preference cookies
+- **Reject non-essential** — decline non-essential cookies; the platform will still function, but your language preference may not be remembered
+
+You can change your cookie preferences at any time by clearing your browser cookies or [REQUIRED INPUT: link to cookie settings panel, if implemented].
+
+---
+
+## How to Manage Cookies in Your Browser
+
+You can control or delete cookies through your browser settings. Note that deleting authentication cookies will log you out of the platform.
+
+| Browser | Instructions |
+|---------|-------------|
+| Chrome | Settings → Privacy and security → Cookies and other site data |
+| Firefox | Settings → Privacy & Security → Cookies and Site Data |
+| Safari | Preferences → Privacy → Manage Website Data |
+| Edge | Settings → Cookies and site permissions |
+
+---
+
+## Changes to This Cookie Policy
+
+We may update this Cookie Policy when we change how we use cookies. The date of the most recent revision is shown below.
+
+**Last updated:** [REQUIRED INPUT: Date]
+
+---
+
+## Contact
+
+For questions about our use of cookies:
+
+**[REQUIRED INPUT: Company Legal Name]**
+**Email:** [REQUIRED INPUT: privacy@yourdomain.com]

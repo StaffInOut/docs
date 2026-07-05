@@ -1,0 +1,102 @@
+---
+title: "Update Billing Information for Your Organization"
+sidebarTitle: "Billing"
+description: "Add or update your organization's billing profile including company name, tax ID, billing email, and address details."
+---
+
+Your organization's billing profile stores the company and tax information that StaffInOut uses to generate invoices and process subscription payments. Keeping this information accurate ensures that invoices are issued correctly and delivered to the right address. Only organization owners can view or update billing information.
+
+## Billing profile fields
+
+| Field | Description |
+|---|---|
+| `companyName` | The legal name of your organization as it should appear on invoices. |
+| `taxId` | Your organization's tax identification number (e.g., VAT number, EIN, or local equivalent). |
+| `taxOffice` | The name of the tax office or authority your organization is registered with, if applicable. |
+| `billingEmail` | The email address where invoices and billing notifications will be sent. |
+| `address` | The first line of your organization's billing address (e.g., street number and name). |
+| `city` | The city of your billing address. |
+| `region` | The state, province, or region of your billing address. |
+| `postalCode` | The ZIP or postal code of your billing address. |
+| `countryCode` | The two-letter ISO 3166-1 alpha-2 country code (e.g., `US`, `GB`, `MY`). |
+
+<Info>
+  All billing profile fields are optional, but we strongly recommend completing at least `companyName`, `billingEmail`, `taxId`, and `countryCode` to ensure invoices are valid for your jurisdiction.
+</Info>
+
+## Updating your billing profile
+
+Send a `PATCH` request with the fields you want to update. Fields you omit are left unchanged.
+
+```http
+PATCH /api/v1/org/billing
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+```
+
+**Request body:**
+
+```json
+{
+  "companyName": "Acme Logistics Sdn Bhd",
+  "taxId": "201901234567",
+  "taxOffice": "Lembaga Hasil Dalam Negeri",
+  "billingEmail": "finance@acmelogistics.com",
+  "address": "Level 12, Menara Acme, Jalan Ampang",
+  "city": "Kuala Lumpur",
+  "region": "Wilayah Persekutuan",
+  "postalCode": "50450",
+  "countryCode": "MY"
+}
+```
+
+**Successful response (200 OK):**
+
+```json
+{
+  "organizationId": "org_3xKpL9",
+  "companyName": "Acme Logistics Sdn Bhd",
+  "taxId": "201901234567",
+  "taxOffice": "Lembaga Hasil Dalam Negeri",
+  "billingEmail": "finance@acmelogistics.com",
+  "address": "Level 12, Menara Acme, Jalan Ampang",
+  "city": "Kuala Lumpur",
+  "region": "Wilayah Persekutuan",
+  "postalCode": "50450",
+  "countryCode": "MY"
+}
+```
+
+## Viewing your current billing profile
+
+Retrieve your current billing information with a `GET` request:
+
+```http
+GET /api/v1/org/billing
+Authorization: Bearer <your_api_token>
+```
+
+## Who can manage billing
+
+Only the organization **owner** can read or update the billing profile. Organization members with the `member` role do not have access to billing information.
+
+<Note>
+  If your organization's owner has changed and you need to update billing details, the current owner must first [transfer ownership](/organization/members#transferring-ownership) or update the information themselves before transferring.
+</Note>
+
+## How billing information is used
+
+Your billing profile is used in the following ways:
+
+- **Invoice generation** — `companyName`, `taxId`, `taxOffice`, and address fields appear on all invoices issued by StaffInOut.
+- **Invoice delivery** — invoices and payment confirmations are sent to the `billingEmail` address.
+- **Subscription processing** — your `countryCode` may be used to determine applicable taxes or currency for your subscription plan.
+
+<Warning>
+  Changes to billing information take effect on the next invoice generated. Previously issued invoices are not retroactively updated. Contact StaffInOut support if you need a corrected invoice for a previous billing period.
+</Warning>
+
+## Related pages
+
+- [Subscriptions](/organization/subscriptions) — view your active plan, usage limits, and request subscription changes
+- [Members](/organization/members) — manage who has owner access to your organization

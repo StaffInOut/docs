@@ -1,0 +1,253 @@
+---
+title: "Devices API: Manage Paired Kiosk Displays"
+sidebarTitle: "Devices"
+description: "List, inspect, and unpair kiosk devices registered to your organization. Finalize device pairing with a token."
+---
+
+The Devices API lets you manage the kiosk tablets and dedicated displays that are paired to your StaffInOut organization. Pairing a device associates it with a specific location and grants it the permissions needed to display the check-in interface and record access events. You can list all paired devices, inspect a device's current status, finalize the pairing of a new device using a pairing token, and unpair devices that are no longer in service. All requests require a valid `staffio_session` cookie.
+
+## Endpoint summary
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/v1/devices` | List all paired devices |
+| `GET` | `/api/v1/devices/:deviceId` | Get a single device |
+| `DELETE` | `/api/v1/devices/:deviceId/pairing` | Unpair a device |
+| `POST` | `/api/v1/devices/pairing/finalize` | Finalize device pairing |
+
+---
+
+## List devices
+
+<br />
+
+**`GET /api/v1/devices`**
+
+Returns a paginated list of all devices currently paired to your organization.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="page" type="number">
+  Page number (1-based). Defaults to `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Records per page. Defaults to `20`.
+</ParamField>
+
+<ParamField query="locationId" type="string">
+  Filter devices assigned to a specific location.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "dev_01uvw",
+      "organizationId": "org_abc123",
+      "locationId": "loc_01abc",
+      "locationName": "Head Office - Main Entrance",
+      "displayName": "Lobby Kiosk",
+      "platform": "android",
+      "appVersion": "3.2.1",
+      "lastSeenAt": "2024-06-01T08:45:00Z",
+      "pairedAt": "2024-01-20T14:00:00Z",
+      "isPaired": true
+    }
+  ],
+  "meta": {
+    "total": 4,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/devices" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Get a device
+
+<br />
+
+**`GET /api/v1/devices/:deviceId`**
+
+Retrieves details about a single paired device.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="deviceId" type="string" required>
+  The unique ID of the device.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "dev_01uvw",
+    "organizationId": "org_abc123",
+    "locationId": "loc_01abc",
+    "locationName": "Head Office - Main Entrance",
+    "displayName": "Lobby Kiosk",
+    "platform": "android",
+    "appVersion": "3.2.1",
+    "lastSeenAt": "2024-06-01T08:45:00Z",
+    "pairedAt": "2024-01-20T14:00:00Z",
+    "isPaired": true
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/devices/dev_01uvw" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Unpair a device
+
+<br />
+
+**`DELETE /api/v1/devices/:deviceId/pairing`**
+
+Removes the pairing between your organization and a device. The device will be signed out of the kiosk app and will no longer be able to record access events until it is paired again.
+
+**Auth:** Session cookie required.
+
+<Warning>
+  Unpairing a device takes effect immediately. If the device is actively in use at a location, employees will be unable to check in until a replacement device is paired or another check-in method is available.
+</Warning>
+
+### Path parameters
+
+<ParamField path="deviceId" type="string" required>
+  The unique ID of the device to unpair.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "dev_01uvw",
+    "isPaired": false,
+    "unpairedAt": "2024-06-01T12:00:00Z"
+  }
+}
+```
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/devices/dev_01uvw/pairing" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Finalize device pairing
+
+<br />
+
+**`POST /api/v1/devices/pairing/finalize`**
+
+Completes the pairing of a new kiosk device. To pair a device, you first generate a pairing token from within the StaffInOut admin dashboard, then enter or scan that token on the device to initiate pairing. The device then calls this endpoint with the token to finalize the connection.
+
+**Auth:** Session cookie required.
+
+<Note>
+  The pairing token is short-lived and single-use. Generate it from the **Devices** section of your admin dashboard immediately before pairing the device.
+</Note>
+
+### Request body
+
+<ParamField body="pairingToken" type="string" required>
+  The pairing token generated from the StaffInOut admin dashboard. Typically a short alphanumeric string displayed as a QR code or numeric code on the dashboard.
+</ParamField>
+
+### Response
+
+Returns the newly paired device record.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "dev_02xyz",
+    "organizationId": "org_abc123",
+    "locationId": "loc_02def",
+    "locationName": "Warehouse - Loading Bay",
+    "displayName": "Loading Bay Kiosk",
+    "platform": "ios",
+    "appVersion": "3.2.1",
+    "lastSeenAt": "2024-06-05T07:30:00Z",
+    "pairedAt": "2024-06-05T07:30:00Z",
+    "isPaired": true
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/devices/pairing/finalize" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"pairingToken": "A7K2NP"}'
+```
+
+---
+
+## Device object reference
+
+<ResponseField name="id" type="string">
+  Unique identifier for the device.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  The organization this device is paired to.
+</ResponseField>
+
+<ResponseField name="locationId" type="string">
+  The ID of the location this device is assigned to.
+</ResponseField>
+
+<ResponseField name="locationName" type="string">
+  Display name of the assigned location.
+</ResponseField>
+
+<ResponseField name="displayName" type="string">
+  Human-readable name for the device (e.g. `"Lobby Kiosk"`).
+</ResponseField>
+
+<ResponseField name="platform" type="string">
+  The operating system of the device: `"android"` or `"ios"`.
+</ResponseField>
+
+<ResponseField name="appVersion" type="string">
+  The version of the StaffInOut kiosk app installed on the device.
+</ResponseField>
+
+<ResponseField name="lastSeenAt" type="string">
+  ISO 8601 timestamp of the most recent heartbeat or activity from the device.
+</ResponseField>
+
+<ResponseField name="pairedAt" type="string">
+  ISO 8601 timestamp when the device was paired.
+</ResponseField>
+
+<ResponseField name="isPaired" type="boolean">
+  Whether the device is currently paired and active.
+</ResponseField>

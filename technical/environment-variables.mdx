@@ -1,0 +1,139 @@
+---
+title: "Environment Variables for Deploying StaffInOut"
+sidebarTitle: "Environment Variables"
+description: "Required and optional environment variables for running StaffInOut in production, including database, Redis, email, and AI service configuration."
+---
+
+StaffInOut is configured entirely through environment variables, following the [12-factor app](https://12factor.net/config) methodology. All sensitive values — API keys, database credentials, secrets — must be supplied at runtime and must **never** be committed to source control. A `.env.example` file in the repository lists all recognized variables with empty values as a starting template.
+
+<Warning>
+  Never commit real credentials to your `.env` file into version control. Use your deployment platform's secret management features (e.g., Docker secrets, Kubernetes secrets, or a vault service) to inject these values at runtime.
+</Warning>
+
+## Quick Reference
+
+Copy `.env.example` to `.env` and populate each value before running the application:
+
+```bash
+cp .env.example .env
+```
+
+---
+
+## Variable Reference
+
+### Application
+
+| Variable | Required | Description | Example |
+|----------|----------|-------------|---------|
+| `BASE_URL` | ✅ Required | The public-facing base URL of the application, used for generating absolute links in emails and QR codes. Must not have a trailing slash. | `https://app.staffinout.com` |
+
+---
+
+### Database (PostgreSQL)
+
+| Variable | Required | Description | Example |
+|----------|----------|-------------|---------|
+| `POSTGRES_URL` | ✅ Required | Full PostgreSQL connection string including host, port, user, and password. | `postgresql://user:password@localhost:5432/staffinout` |
+| `DATABASE_NAME` | ✅ Required | The name of the PostgreSQL database to connect to. This should match the database name in `POSTGRES_URL`. | `staffinout` |
+
+<Note>
+  Before running the application for the first time, apply all database migrations with:
+  ```bash
+  pnpm db:migrate
+  ```
+  This command uses Drizzle ORM's migration runner to apply all pending schema changes.
+</Note>
+
+---
+
+### Cache & Sessions (Redis)
+
+| Variable | Required | Description | Example |
+|----------|----------|-------------|---------|
+| `REDIS_HOST` | ✅ Required | Hostname or IP address of the Redis server. | `localhost` or `redis` (Docker service name) |
+| `REDIS_PORT` | ✅ Required | Port Redis is listening on. Defaults to the standard Redis port. | `6379` |
+| `REDIS_PASSWORD` | ⚠️ Recommended | Password for Redis authentication. Leave empty only if your Redis instance is on a trusted private network with no external access. | `your-redis-password` |
+
+<Warning>
+  Redis stores active session data for all authenticated users, employees, and devices. Ensure your Redis instance is not publicly accessible and is protected by a strong password in any production environment.
+</Warning>
+
+---
+
+### Email (Resend)
+
+| Variable | Required | Description | Example |
+|----------|----------|-------------|---------|
+| `RESEND_API_KEY` | ✅ Required | API key from your [Resend](https://resend.com) account. Required for all transactional email (verification, password reset, invitations). | `re_xxxxxxxxxxxxxxxxxx` |
+| `MAIL_FROM_ADDRESS` | ✅ Required | The "From" email address used when sending transactional emails. Must be a verified sender domain in your Resend account. | `noreply@staffinout.com` |
+
+---
+
+### AI Guide (OpenRouter)
+
+| Variable | Required | Description | Example |
+|----------|----------|-------------|---------|
+| `NUXT_OPEN_ROUTER_API_KEY` | ✅ Required (if AI enabled) | API key from your [OpenRouter](https://openrouter.ai) account. Required for the AI guide assistant feature. | `sk-or-v1-xxxxxxxxxxxx` |
+| `NUXT_OPEN_ROUTER_APP_TITLE` | Optional | The application title sent in OpenRouter API requests for attribution and billing dashboards. | `StaffInOut` |
+| `NUXT_OPEN_ROUTER_HTTP_REFERER` | Optional | The HTTP Referer header value sent with OpenRouter API requests. Should match your application's public URL. | `https://app.staffinout.com` |
+| `NUXT_OPEN_ROUTER_MODEL_PRIMARY` | ✅ Required (if AI enabled) | The primary LLM model identifier to use for AI guide requests. See the [OpenRouter model list](https://openrouter.ai/models) for available options. | `openai/gpt-4o` |
+| `NUXT_OPEN_ROUTER_MODEL_FALLBACK` | Optional | Fallback LLM model to use if the primary model is unavailable or rate-limited. | `anthropic/claude-3-haiku` |
+
+---
+
+## Complete `.env.example`
+
+The following is the canonical example file distributed with the StaffInOut repository:
+
+```bash
+# AI Guide (OpenRouter)
+NUXT_OPEN_ROUTER_API_KEY=
+NUXT_OPEN_ROUTER_APP_TITLE=StaffInOut
+NUXT_OPEN_ROUTER_HTTP_REFERER=https://app.staffinout.com
+NUXT_OPEN_ROUTER_MODEL_PRIMARY=
+NUXT_OPEN_ROUTER_MODEL_FALLBACK=
+
+# Transactional Email (Resend)
+MAIL_FROM_ADDRESS=
+RESEND_API_KEY=
+
+# Database (PostgreSQL)
+POSTGRES_URL=
+DATABASE_NAME=
+
+# Cache & Sessions (Redis)
+REDIS_HOST=
+REDIS_PORT=6379
+REDIS_PASSWORD=
+
+# Application
+BASE_URL=
+```
+
+---
+
+## Environment Variable Checklist
+
+Use this checklist before going live:
+
+<Steps>
+  <Step title="Set BASE_URL">
+    Confirm `BASE_URL` matches the exact URL your users will access (including `https://` and no trailing slash).
+  </Step>
+  <Step title="Configure PostgreSQL">
+    Ensure `POSTGRES_URL` and `DATABASE_NAME` point to a running PostgreSQL instance. Run `pnpm db:migrate` to apply the schema.
+  </Step>
+  <Step title="Configure Redis">
+    Ensure `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD` are set and the Redis instance is reachable from the application container.
+  </Step>
+  <Step title="Configure Email">
+    Set `RESEND_API_KEY` and `MAIL_FROM_ADDRESS`. Verify the sender domain in your Resend dashboard, then send a test email.
+  </Step>
+  <Step title="Configure AI (optional)">
+    If using the AI guide feature, set `NUXT_OPEN_ROUTER_API_KEY`, `NUXT_OPEN_ROUTER_MODEL_PRIMARY`, and optionally `NUXT_OPEN_ROUTER_MODEL_FALLBACK`.
+  </Step>
+  <Step title="Review security">
+    Confirm no secrets are committed to version control. Use your deployment platform's secret injection mechanism.
+  </Step>
+</Steps>

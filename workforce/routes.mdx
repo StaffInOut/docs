@@ -1,0 +1,164 @@
+---
+title: "Create Patrol Routes with Location Steps"
+sidebarTitle: "Routes"
+description: "Define ordered location sequences for security rounds or field visits. Track employee route compliance with step-by-step scoring."
+---
+
+A route is an ordered sequence of locations that an employee must visit within a single patrol or service session. Each step in the route has an expected arrival time, so StaffInOut can measure not just whether the employee visited every location but also whether they arrived on schedule. Route compliance tracking gives supervisors a clear, quantified picture of how well patrol rounds and field visits are being completed.
+
+## Use cases
+
+<CardGroup cols={2}>
+  <Card title="Security Patrols" icon="shield-halved">
+    Ensure guards check every checkpoint in the correct order during each round of a facility.
+  </Card>
+  <Card title="Field Service Visits" icon="wrench">
+    Verify that technicians visit every required site during a service run.
+  </Card>
+  <Card title="Delivery Stops" icon="truck">
+    Confirm drivers complete all scheduled drops in the planned sequence.
+  </Card>
+  <Card title="Facility Inspections" icon="clipboard-check">
+    Track inspectors as they work through a checklist of rooms or equipment stations.
+  </Card>
+</CardGroup>
+
+## Route record structure
+
+A route has two layers: the top-level record and its ordered steps.
+
+### Route record
+
+<ParamField body="displayName" type="string" required>
+  A descriptive name shown in reports and the compliance dashboard, for example `"Night Patrol – Building A"`.
+</ParamField>
+
+### Route steps
+
+Each step within a route represents one location checkpoint.
+
+<ParamField body="locationId" type="string" required>
+  The ID of the location QR code the employee must scan. Locations are managed under **Settings → Locations**.
+</ParamField>
+
+<ParamField body="stepOrder" type="number" required>
+  A 1-based integer that determines the required visit sequence. Step `1` must be visited first, step `2` second, and so on.
+</ParamField>
+
+<ParamField body="expectedAt" type="string" required>
+  The expected arrival time at this step in `HH:mm` 24-hour format, for example `"22:15"`. Used to calculate schedule adherence.
+</ParamField>
+
+## Creating a route
+
+### From the dashboard
+
+<Steps>
+  <Step title="Open the Routes page">
+    Navigate to **Workforce → Routes** in the sidebar, then click **Add Route**.
+  </Step>
+  <Step title="Name the route">
+    Enter a display name that clearly identifies the patrol or service run.
+  </Step>
+  <Step title="Add steps">
+    Click **Add Step** for each location checkpoint. For each step, select the location, set the step order, and enter the expected arrival time. Drag steps to reorder them if needed.
+  </Step>
+  <Step title="Save the route">
+    Click **Create Route**. The route is active and ready to assign to employees.
+  </Step>
+</Steps>
+
+### Via the API
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/routes \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "Night Patrol – Building A",
+    "steps": [
+      {
+        "locationId": "loc_01hx4m3a00",
+        "stepOrder": 1,
+        "expectedAt": "22:00"
+      },
+      {
+        "locationId": "loc_01hx4m3a01",
+        "stepOrder": 2,
+        "expectedAt": "22:15"
+      },
+      {
+        "locationId": "loc_01hx4m3a02",
+        "stepOrder": 3,
+        "expectedAt": "22:30"
+      },
+      {
+        "locationId": "loc_01hx4m3a03",
+        "stepOrder": 4,
+        "expectedAt": "22:45"
+      }
+    ]
+  }'
+```
+
+The response returns the `RouteRecord` with the system-assigned `id`, plus the array of created `RouteStepRecord` objects.
+
+## Assigning employees to a route
+
+After creating a route, assign the employees who will perform it. Open the route's detail page, navigate to the **Employee Assignment** tab, and select the employees who carry out this patrol or service run.
+
+Employees assigned to a route will have their location scans evaluated for route compliance whenever they scan at a location that belongs to the route.
+
+## How route compliance works
+
+When an assigned employee scans a QR code at any location, StaffInOut checks whether that scan is part of an active route session.
+
+### Scan match types
+
+Each individual scan is classified with one of three match types:
+
+| Match type | Meaning |
+|---|---|
+| `step_match` | The employee scanned the correct location in the correct order. This is the ideal result. |
+| `route_match_no_step` | The scanned location belongs to this route, but the employee scanned it out of sequence. |
+| `outside_route` | The scanned location is not part of any active route for that employee. |
+
+### Route compliance run
+
+A **Route Compliance Run** is the record of a single end-to-end patrol session — one employee completing (or attempting to complete) all steps of a route. Each run moves through the following statuses:
+
+| Status | Meaning |
+|---|---|
+| `in_progress` | The employee has started scanning steps but has not yet completed the route. |
+| `completed` | All required steps were scanned in the correct order. |
+| `abandoned` | The run was manually marked as abandoned before completion. |
+| `abandoned_timeout` | The run exceeded the maximum allowed duration without completing, and the system automatically closed it. |
+| `canceled` | The run was canceled by a manager before any meaningful progress was made. |
+
+A run begins automatically when an employee makes their first `step_match` scan for a route they are assigned to. It ends when either all steps are matched (`completed`) or one of the terminal states above is reached.
+
+### Compliance score
+
+StaffInOut calculates a compliance score for each run as:
+
+```
+compliance score = matched steps / total expected steps × 100%
+```
+
+A run with 4 out of 4 steps correctly scanned scores 100%. A run with 3 out of 4 correct steps scores 75%. Scores are displayed on the Route Compliance report alongside timing data for each step.
+
+<Info>
+  Steps that were scanned but classified as `route_match_no_step` (wrong order) do not count toward the compliance score. Only `step_match` scans count as correctly completed steps.
+</Info>
+
+## Activating and deactivating routes
+
+Deactivating a route stops compliance tracking for new sessions without deleting historical run data or employee assignments. Toggle the status on the route detail page. Inactive routes are hidden from the default list but visible when you filter by **All statuses**.
+
+## Editing a route
+
+You can update a route's display name or modify its steps at any time. Changes to step definitions apply to new compliance runs only — runs already in progress continue to be evaluated against the step configuration that was active when they started.
+
+## Viewing route compliance reports
+
+Full compliance run history, per-employee scores, and step-by-step timing breakdowns are available in the **Reports → Route Compliance** section. You can filter by route, employee, date range, and run status to identify patterns such as consistently skipped checkpoints or recurring late arrivals at specific steps.

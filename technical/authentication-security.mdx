@@ -1,0 +1,186 @@
+---
+title: "Authentication Security in StaffInOut"
+sidebarTitle: "Auth Security"
+description: "How StaffInOut secures user, employee, and device sessions. Covers session cookies, password hashing, token lifecycle, and reset flows."
+---
+
+StaffInOut authenticates three distinct types of principals — **users** (administrators and managers), **employees** (workforce members), and **devices** (kiosk terminals) — each with an isolated authentication namespace. This document explains how each principal is authenticated, how sessions are managed, and how the platform handles sensitive flows such as password resets and email verification.
+
+---
+
+## Principal Types
+
+| Principal | Who | Authentication Method | Session Cookie |
+|-----------|-----|----------------------|----------------|
+| **User** | Admins, managers | Email + password | `staffio_session` |
+| **Employee** | Workforce members | PIN, QR code, or username + password | `staffio_employee_session` |
+| **Device** | Kiosk terminals | Pairing secret (hashed) | `staffio_device_token` |
+
+Each principal type has a completely separate session namespace in Redis and a separate HTTP-only cookie. A valid `staffio_session` cannot be used to impersonate an employee, and vice versa.
+
+---
+
+## Cookie Security Properties
+
+All three session cookies share the same security properties:
+
+| Property | Value | Purpose |
+|----------|-------|---------|
+| `HttpOnly` | `true` | Prevents JavaScript from reading the cookie, blocking XSS-based session theft |
+| `Secure` | `true` | Ensures the cookie is only sent over HTTPS connections |
+| `SameSite` | `Lax` or `Strict` | Mitigates cross-site request forgery (CSRF) |
+| `Path` | `/` | Cookie is sent with all requests to the application |
+
+<Warning>
+  Always deploy StaffInOut behind a TLS-terminating reverse proxy. Without HTTPS, the `Secure` cookie flag is ineffective and session cookies may be transmitted in plaintext.
+</Warning>
+
+---
+
+## Password Hashing
+
+Passwords for user accounts and employee credential logins are hashed using **bcryptjs** before storage:
+
+- The plaintext password is **never written to the database or to any log**.
+- bcryptjs applies a **salt** automatically for each password, preventing rainbow table attacks.
+- The **work factor** (cost) is adaptive — it can be increased as hardware becomes faster, requiring only a re-hash on next login.
+- PIN codes for employee kiosk check-in are also stored hashed, not as plaintext.
+
+---
+
+## Redis-Backed Server-Side Sessions
+
+Sessions are not encoded into self-contained tokens (JWTs). Instead:
+
+<Steps>
+  <Step title="Login">
+    On successful authentication, the server generates a cryptographically random session ID and writes session data (user ID, org context, role) to Redis under a namespaced key.
+  </Step>
+  <Step title="Cookie issuance">
+    The session ID is sent to the client as an HTTP-only, Secure cookie. The session data itself never leaves the server.
+  </Step>
+  <Step title="Subsequent requests">
+    On each request, the server reads the session ID from the cookie, fetches the corresponding session data from Redis, and attaches it to the request context.
+  </Step>
+  <Step title="Session expiry">
+    Redis TTLs are set on session keys. Sessions automatically expire after the configured idle timeout. The TTL is refreshed on each active request.
+  </Step>
+  <Step title="Logout / revocation">
+    Logout, account deactivation, and device unpairing immediately delete the Redis session key. The session is **instantly invalid** with no waiting for a token expiry window.
+  </Step>
+</Steps>
+
+This design means that if a session cookie is somehow intercepted, the session can be invalidated server-side immediately — a security property that JWT-based systems do not provide without additional infrastructure.
+
+---
+
+## Employee Login Strategies
+
+Employees may authenticate using any strategy enabled on their `LocationGroup` (controlled by `loginStrategiesMask`):
+
+<AccordionGroup>
+  <Accordion title="Dynamic QR Code">
+    A time-limited QR code is generated per session and displayed on a kiosk. The employee scans it with their mobile device. The token encoded in the QR code is validated server-side against the device session and expires after a short window, preventing replay attacks.
+  </Accordion>
+
+  <Accordion title="Static QR Code">
+    A persistent QR code is associated with a specific location. Employees scan it using the `vue-qrcode-reader` component in their browser. The token is location-scoped and validated server-side.
+  </Accordion>
+
+  <Accordion title="PIN">
+    Employees enter a numeric PIN on the kiosk. The PIN is transmitted over HTTPS, validated against the stored bcryptjs hash, and the plaintext is never stored or logged.
+  </Accordion>
+
+  <Accordion title="Credentials (Username + Password)">
+    Employees enter a username (unique within the organization) and password. Validated against bcryptjs hash. This strategy is typically used for remote or self-service check-in.
+  </Accordion>
+
+  <Accordion title="Manual">
+    An administrator or manager creates the access event directly in the dashboard. No employee authentication is required for the event itself; the administrator's session is used for authorization.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Device Pairing
+
+Kiosk devices go through a **pairing flow** before they can record access events:
+
+<Steps>
+  <Step title="Initiate pairing">
+    An administrator initiates device pairing from the dashboard. A short-lived pairing code is generated.
+  </Step>
+  <Step title="WebSocket handshake">
+    The kiosk browser connects to the WebSocket endpoint and submits the pairing code. The server validates the code and issues a permanent device authentication secret.
+  </Step>
+  <Step title="Secret storage">
+    The secret is transmitted once over the WebSocket channel and stored as a hash in the `Device` record. The plaintext secret is never persisted.
+  </Step>
+  <Step title="Token issuance">
+    The device receives its `staffio_device_token` cookie. All subsequent access event submissions use this token.
+  </Step>
+  <Step title="Re-pairing">
+    If a device is re-paired (e.g., after a factory reset), the `authVersion` counter on the `Device` record is incremented, invalidating all previously issued tokens.
+  </Step>
+</Steps>
+
+---
+
+## Password Reset Flow
+
+The password reset flow is designed to be safe even in adversarial conditions:
+
+<Steps>
+  <Step title="Request">
+    The user submits their email address on the reset form. The server **always returns the same response** regardless of whether the email exists, preventing user enumeration.
+  </Step>
+  <Step title="Token generation">
+    If the email matches a verified user account, the server generates a cryptographically random, time-limited reset token and sends it as a link via Resend.
+  </Step>
+  <Step title="Token validation">
+    When the user clicks the link, the token is validated against the stored hash. Expired tokens are rejected.
+  </Step>
+  <Step title="Single use">
+    The token is deleted from the database immediately upon use. Clicking the same link twice is rejected.
+  </Step>
+  <Step title="Session invalidation">
+    After a successful password reset, all existing sessions for that user account are deleted from Redis, forcing re-authentication with the new password.
+  </Step>
+</Steps>
+
+---
+
+## Email Verification Flow
+
+User accounts require email verification before login is granted:
+
+<Steps>
+  <Step title="Registration">
+    After registration, a time-limited verification link is emailed to the registered address.
+  </Step>
+  <Step title="Verification">
+    Clicking the link marks the user's email as verified. The token is single-use and time-limited.
+  </Step>
+  <Step title="Access gate">
+    Login attempts from unverified accounts are blocked with a clear error message prompting the user to verify their email.
+  </Step>
+  <Step title="Resend">
+    Users can request a new verification email if the original link expires.
+  </Step>
+</Steps>
+
+---
+
+## Rate Limiting on Auth Endpoints
+
+The following authentication endpoints are protected by Redis-backed rate limiting:
+
+| Endpoint | Limit (approximate) | Reset window |
+|----------|-------------------|--------------|
+| `POST /auth/login` | Per IP + per account | Rolling window |
+| `POST /auth/password-reset/request` | Per IP | Rolling window |
+| `POST /auth/password-reset/confirm` | Per token | N/A (single use) |
+| `POST /[slug]/employee/login` | Per IP + per org | Rolling window |
+| PIN entry | Per device + per employee | Rolling window |
+
+Exceeding a rate limit returns an HTTP 429 response. The client must wait before retrying.

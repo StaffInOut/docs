@@ -1,0 +1,139 @@
+---
+title: "Configure Organization Settings in StaffInOut"
+sidebarTitle: "Settings"
+description: "Manage your organization's timezone, leave allowances, and feature flags including device pairing and PIN login."
+---
+
+Organization Settings is the control panel for your StaffInOut workspace. The values you configure here apply globally across your entire organization — they determine how attendance times are interpreted, what leave employees are entitled to, and which authentication methods are available at your locations. Only organization owners can make changes to these settings.
+
+## Settings reference
+
+The table below describes every available setting, its type, and what it controls.
+
+| Setting | Type | Description |
+|---|---|---|
+| `timezone` | string (IANA) | The timezone used to display and calculate all timestamps and attendance records across the organization. |
+| `allowUserInvites` | boolean | When enabled, existing organization members (not just owners) can send email invitations to new users. |
+| `devicePairingEnabled` | boolean | When enabled, physical devices can be paired to locations to record attendance events. |
+| `employeePinLoginEnabled` | boolean | When enabled, employees can authenticate at kiosk devices using a numeric PIN instead of a QR code. |
+| `yearlyLeaveDays` | number | The default annual (vacation) leave allowance in days given to every employee each leave cycle. |
+| `medicalLeaveDays` | number | The default medical leave allowance in days given to every employee each leave cycle. |
+| `otherLeaveDays` | number | The default allowance in days for any other leave category defined by your organization. |
+
+## Setting details
+
+### Timezone
+
+The timezone setting controls how all dates and times are displayed throughout the StaffInOut dashboard and in exported reports. It also governs how attendance calculations — such as shift matching, overtime, and undertime — are performed.
+
+<Warning>
+  Changing your organization's timezone affects **all displayed datetimes going forward**. Historical event timestamps are stored in UTC and will be re-displayed in the new timezone immediately after you save. Shifts and schedules defined by wall-clock time (e.g., "08:00 start") will be interpreted against the new timezone. Review your shift and schedule configurations after any timezone change.
+</Warning>
+
+Use a valid [IANA timezone identifier](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), such as `America/New_York`, `Europe/London`, or `Asia/Kuala_Lumpur`.
+
+### Allow user invites
+
+When `allowUserInvites` is `true`, any organization member can invite new users via email from the [Members](/organization/members) page. When set to `false`, only the organization owner can send invitations.
+
+<Tip>
+  If your organization has a centralized IT or HR onboarding process, disable `allowUserInvites` so that all new account provisioning flows through a single role.
+</Tip>
+
+### Device pairing
+
+Setting `devicePairingEnabled` to `true` unlocks the ability to pair dedicated hardware (tablets, kiosks, or other compatible devices) to a specific location. Paired devices automatically record attendance events attributed to that location.
+
+Disabling this setting does not remove existing device pairings but prevents new pairings from being created.
+
+### Employee PIN login
+
+When `employeePinLoginEnabled` is `true`, employees can enter a personal numeric PIN at a kiosk device to record an attendance event. This is useful in environments where mobile QR scanning is impractical.
+
+<Note>
+  PINs are set individually per employee. Enabling PIN login organization-wide does not automatically assign PINs — each employee must have a PIN configured before they can use this method.
+</Note>
+
+### Leave allowances
+
+The `yearlyLeaveDays`, `medicalLeaveDays`, and `otherLeaveDays` settings define the default leave entitlements assigned to every employee at the start of a leave cycle. These values populate the [Leave Balance report](/reports/leave-balance) and are deducted when leave requests are approved.
+
+<Info>
+  Individual employee leave allowances can be overridden on a per-employee basis. The org-level settings serve as the default for any employee who does not have a custom override.
+</Info>
+
+## Updating settings
+
+Send a `PATCH` request to update one or more settings at a time. You only need to include the fields you want to change — omitted fields retain their current values.
+
+```http
+PATCH /api/v1/org/settings
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+```
+
+**Request body:**
+
+```json
+{
+  "timezone": "Asia/Kuala_Lumpur",
+  "yearlyLeaveDays": 14,
+  "medicalLeaveDays": 14,
+  "otherLeaveDays": 3,
+  "employeePinLoginEnabled": true,
+  "devicePairingEnabled": true,
+  "allowUserInvites": false
+}
+```
+
+**Successful response (200 OK):**
+
+```json
+{
+  "timezone": "Asia/Kuala_Lumpur",
+  "allowUserInvites": false,
+  "devicePairingEnabled": true,
+  "employeePinLoginEnabled": true,
+  "yearlyLeaveDays": 14,
+  "medicalLeaveDays": 14,
+  "otherLeaveDays": 3
+}
+```
+
+### Partial update example
+
+To update only the leave allowances without touching other settings:
+
+```http
+PATCH /api/v1/org/settings
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+
+{
+  "yearlyLeaveDays": 16,
+  "medicalLeaveDays": 12
+}
+```
+
+## Viewing current settings
+
+Retrieve the current organization settings with a `GET` request:
+
+```http
+GET /api/v1/org/settings
+Authorization: Bearer <your_api_token>
+```
+
+**Response:**
+
+```json
+{
+  "timezone": "Asia/Kuala_Lumpur",
+  "allowUserInvites": false,
+  "devicePairingEnabled": true,
+  "employeePinLoginEnabled": true,
+  "yearlyLeaveDays": 16,
+  "medicalLeaveDays": 12,
+  "otherLeaveDays": 3
+}
+```

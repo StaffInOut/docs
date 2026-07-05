@@ -1,0 +1,428 @@
+---
+title: "Shifts API: Define and Assign Work Schedules"
+sidebarTitle: "Shifts"
+description: "Create recurring work shifts, assign employees in bulk, and retrieve today's or this month's scheduled shifts."
+---
+
+Shifts define recurring time windows during which employees are expected to be present. Each shift specifies a start time, an end time, and which days of the week it applies. Once created, you can bulk-assign employees to a shift, or assign shifts to individual employees through the Employees API. All requests require a valid `staffio_session` cookie.
+
+## Endpoint summary
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/v1/shifts` | List all shifts |
+| `POST` | `/api/v1/shifts` | Create a shift |
+| `GET` | `/api/v1/shifts/:shiftId` | Get a single shift |
+| `PATCH` | `/api/v1/shifts/:shiftId` | Update a shift |
+| `DELETE` | `/api/v1/shifts/:shiftId` | Delete a shift |
+| `GET` | `/api/v1/shifts/today` | Get today's active shifts |
+| `GET` | `/api/v1/shifts/active` | Get currently running shifts |
+| `GET` | `/api/v1/shifts/month` | Get this month's shift calendar |
+| `GET` | `/api/v1/shifts/:shiftId/employees` | List employees in a shift |
+| `POST` | `/api/v1/shifts/:shiftId/employees` | Bulk-assign employees to a shift |
+
+---
+
+## List shifts
+
+<br />
+
+**`GET /api/v1/shifts`**
+
+Returns all shifts defined in your organization.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="page" type="number">
+  Page number (1-based). Defaults to `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Records per page. Defaults to `20`.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "shift_01",
+      "organizationId": "org_abc123",
+      "displayName": "Morning Shift",
+      "startTime": "08:00",
+      "endTime": "16:00",
+      "daysOfWeek": [1, 2, 3, 4, 5],
+      "createdAt": "2024-01-01T00:00:00Z",
+      "updatedAt": "2024-01-01T00:00:00Z"
+    }
+  ],
+  "meta": {
+    "total": 5,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Create a shift
+
+<br />
+
+**`POST /api/v1/shifts`**
+
+Defines a new recurring shift.
+
+**Auth:** Session cookie required.
+
+### Request body
+
+<ParamField body="displayName" type="string" required>
+  A descriptive name for the shift (e.g. `"Morning Shift"` or `"Weekend Cover"`).
+</ParamField>
+
+<ParamField body="startTime" type="string" required>
+  The shift start time in 24-hour `HH:mm` format (e.g. `"08:00"`).
+</ParamField>
+
+<ParamField body="endTime" type="string" required>
+  The shift end time in 24-hour `HH:mm` format (e.g. `"16:00"`). Can be on the next calendar day for overnight shifts.
+</ParamField>
+
+<ParamField body="daysOfWeek" type="number[]" required>
+  An array of day-of-week integers indicating which days the shift recurs. Uses Sunday-based indexing:
+
+  | Value | Day |
+  |-------|-----|
+  | `0` | Sunday |
+  | `1` | Monday |
+  | `2` | Tuesday |
+  | `3` | Wednesday |
+  | `4` | Thursday |
+  | `5` | Friday |
+  | `6` | Saturday |
+
+  For a standard Monday–Friday shift, use `[1, 2, 3, 4, 5]`.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "shift_01",
+    "organizationId": "org_abc123",
+    "displayName": "Morning Shift",
+    "startTime": "08:00",
+    "endTime": "16:00",
+    "daysOfWeek": [1, 2, 3, 4, 5],
+    "createdAt": "2024-06-01T08:00:00Z",
+    "updatedAt": "2024-06-01T08:00:00Z"
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/shifts" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "Morning Shift",
+    "startTime": "08:00",
+    "endTime": "16:00",
+    "daysOfWeek": [1, 2, 3, 4, 5]
+  }'
+```
+
+---
+
+## Get a shift
+
+<br />
+
+**`GET /api/v1/shifts/:shiftId`**
+
+Retrieves a single shift by its ID.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="shiftId" type="string" required>
+  The unique ID of the shift.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts/shift_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Update a shift
+
+<br />
+
+**`PATCH /api/v1/shifts/:shiftId`**
+
+Updates one or more fields on a shift. Only fields included in the request body are modified.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="shiftId" type="string" required>
+  The unique ID of the shift to update.
+</ParamField>
+
+### Request body
+
+All fields are optional.
+
+<ParamField body="displayName" type="string">New display name.</ParamField>
+<ParamField body="startTime" type="string">New start time in `HH:mm` format.</ParamField>
+<ParamField body="endTime" type="string">New end time in `HH:mm` format.</ParamField>
+<ParamField body="daysOfWeek" type="number[]">New set of active days (replaces the existing value).</ParamField>
+
+<Warning>
+  Updating `daysOfWeek` replaces the entire array. If you want to add a single day, include all existing days plus the new one in your request.
+</Warning>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/shifts/shift_01" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"endTime": "17:00", "daysOfWeek": [1, 2, 3, 4, 5, 6]}'
+```
+
+---
+
+## Delete a shift
+
+<br />
+
+**`DELETE /api/v1/shifts/:shiftId`**
+
+Permanently deletes a shift. Existing employee assignments to this shift are also removed.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="shiftId" type="string" required>
+  The unique ID of the shift to delete.
+</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/shifts/shift_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Get today's shifts
+
+<br />
+
+**`GET /api/v1/shifts/today`**
+
+Returns all shifts that are scheduled to occur today based on the current day of the week.
+
+**Auth:** Session cookie required.
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts/today" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "shift_01",
+      "displayName": "Morning Shift",
+      "startTime": "08:00",
+      "endTime": "16:00",
+      "daysOfWeek": [1, 2, 3, 4, 5]
+    }
+  ]
+}
+```
+
+---
+
+## Get active shifts
+
+<br />
+
+**`GET /api/v1/shifts/active`**
+
+Returns all shifts that are currently in progress — i.e., whose time window contains the current server time and whose `daysOfWeek` includes today.
+
+**Auth:** Session cookie required.
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts/active" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Get monthly shift calendar
+
+<br />
+
+**`GET /api/v1/shifts/month`**
+
+Returns a calendar view of all shifts for the current month, with each shift expanded into its individual scheduled occurrences.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="year" type="number">
+  The year to fetch (e.g. `2024`). Defaults to the current year.
+</ParamField>
+
+<ParamField query="month" type="number">
+  The month to fetch, 1-based (e.g. `6` for June). Defaults to the current month.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts/month?year=2024&month=6" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## List employees in a shift
+
+<br />
+
+**`GET /api/v1/shifts/:shiftId/employees`**
+
+Returns all employees currently assigned to a shift.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="shiftId" type="string" required>
+  The unique ID of the shift.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/shifts/shift_01/employees" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "emp_01hx9z",
+      "firstName": "Jane",
+      "lastName": "Smith",
+      "username": "jsmith",
+      "department": "Engineering"
+    }
+  ]
+}
+```
+
+---
+
+## Bulk-assign employees to a shift
+
+<br />
+
+**`POST /api/v1/shifts/:shiftId/employees`**
+
+Assigns multiple employees to a shift in a single request. Employees already assigned are not duplicated.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="shiftId" type="string" required>
+  The unique ID of the shift.
+</ParamField>
+
+### Request body
+
+<ParamField body="employeeIds" type="string[]" required>
+  An array of employee IDs to assign to this shift.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/shifts/shift_01/employees" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"employeeIds": ["emp_01hx9z", "emp_02abc", "emp_03def"]}'
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "assigned": 3,
+    "skipped": 0
+  }
+}
+```
+
+---
+
+## Shift object reference
+
+<ResponseField name="id" type="string">
+  Unique identifier for the shift.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  The organization this shift belongs to.
+</ResponseField>
+
+<ResponseField name="displayName" type="string">
+  Human-readable name for the shift.
+</ResponseField>
+
+<ResponseField name="startTime" type="string">
+  Shift start time in `HH:mm` 24-hour format.
+</ResponseField>
+
+<ResponseField name="endTime" type="string">
+  Shift end time in `HH:mm` 24-hour format.
+</ResponseField>
+
+<ResponseField name="daysOfWeek" type="number[]">
+  Days of the week the shift recurs, as Sunday-based integers (0 = Sunday, 6 = Saturday).
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp when the shift was created.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp of the most recent update.
+</ResponseField>

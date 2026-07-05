@@ -1,0 +1,596 @@
+---
+title: "Employees API: Manage Your Workforce Records"
+sidebarTitle: "Employees"
+description: "Create, update, and manage employee records. Assign shifts and routes, check credentials, and view attendance history."
+---
+
+The Employees API lets you manage every person in your organization who can clock in or out. You can create employee records, assign them to shifts and routes, activate or deactivate accounts, and retrieve full audit histories. All requests require a valid `staffio_session` cookie obtained through your admin login.
+
+## Endpoint summary
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/v1/employees` | List all employees |
+| `POST` | `/api/v1/employees` | Create a new employee |
+| `GET` | `/api/v1/employees/:employeeId` | Get a single employee |
+| `PATCH` | `/api/v1/employees/:employeeId` | Update an employee |
+| `DELETE` | `/api/v1/employees/:employeeId` | Delete an employee |
+| `PATCH` | `/api/v1/employees/:employeeId/status` | Activate or deactivate |
+| `GET` | `/api/v1/employees/:employeeId/history` | View audit history |
+| `GET` | `/api/v1/employees/:employeeId/time-assignments` | Get assigned shifts and routes |
+| `POST` | `/api/v1/employees/:employeeId/shifts` | Assign a shift |
+| `DELETE` | `/api/v1/employees/:employeeId/shifts/:shiftId` | Remove a shift |
+| `POST` | `/api/v1/employees/:employeeId/routes` | Assign a route |
+| `DELETE` | `/api/v1/employees/:employeeId/routes/:routeId` | Remove a route |
+| `GET` | `/api/v1/employees/generate-username` | Suggest a username from a full name |
+| `GET` | `/api/v1/employees/check-username` | Check if a username is available |
+| `GET` | `/api/v1/employees/check-pin` | Check if a PIN is available |
+
+---
+
+## List employees
+
+<br />
+
+**`GET /api/v1/employees`**
+
+Returns a paginated list of all employees in your organization.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="page" type="number">
+  Page number (1-based). Defaults to `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Number of records per page. Defaults to `20`.
+</ParamField>
+
+<ParamField query="search" type="string">
+  Filter employees by name, username, or email.
+</ParamField>
+
+<ParamField query="isActive" type="boolean">
+  Filter by active (`true`) or inactive (`false`) status.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "emp_01hx9z",
+      "organizationId": "org_abc123",
+      "firstName": "Jane",
+      "lastName": "Smith",
+      "username": "jsmith",
+      "email": "jane@example.com",
+      "phone": "+1-555-0100",
+      "department": "Engineering",
+      "employmentStartDate": "2023-01-15",
+      "employmentEndDate": null,
+      "isActive": true,
+      "createdAt": "2023-01-15T09:00:00Z",
+      "updatedAt": "2024-03-01T12:30:00Z"
+    }
+  ],
+  "meta": {
+    "total": 42,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 3
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees?page=1&pageSize=20" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Create an employee
+
+<br />
+
+**`POST /api/v1/employees`**
+
+Creates a new employee record in your organization.
+
+**Auth:** Session cookie required.
+
+### Request body
+
+<ParamField body="firstName" type="string" required>
+  The employee's first name.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  The employee's last name.
+</ParamField>
+
+<ParamField body="username" type="string" required>
+  A unique username within your organization. Use `check-username` to validate availability before submitting.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The employee's initial login password.
+</ParamField>
+
+<ParamField body="pin" type="string">
+  A 4–6 digit numeric PIN for kiosk check-in. Use `check-pin` to validate availability before submitting.
+</ParamField>
+
+<ParamField body="email" type="string">
+  The employee's email address.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  The employee's phone number.
+</ParamField>
+
+<ParamField body="department" type="string">
+  The department this employee belongs to.
+</ParamField>
+
+### Response
+
+Returns the newly created employee object wrapped in the standard envelope.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "emp_01hx9z",
+    "organizationId": "org_abc123",
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "username": "jsmith",
+    "email": "jane@example.com",
+    "phone": "+1-555-0100",
+    "department": "Engineering",
+    "employmentStartDate": null,
+    "employmentEndDate": null,
+    "isActive": true,
+    "createdAt": "2024-06-01T08:00:00Z",
+    "updatedAt": "2024-06-01T08:00:00Z"
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/employees" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "username": "jsmith",
+    "password": "s3cur3P@ss",
+    "pin": "4829",
+    "email": "jane@example.com",
+    "department": "Engineering"
+  }'
+```
+
+---
+
+## Get an employee
+
+<br />
+
+**`GET /api/v1/employees/:employeeId`**
+
+Retrieves a single employee record by ID.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="employeeId" type="string" required>
+  The unique ID of the employee.
+</ParamField>
+
+### Response
+
+Returns the employee object. See [Create an employee](#create-an-employee) for the full field list.
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/emp_01hx9z" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Update an employee
+
+<br />
+
+**`PATCH /api/v1/employees/:employeeId`**
+
+Updates one or more fields on an existing employee record. Only the fields you include in the request body are changed.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="employeeId" type="string" required>
+  The unique ID of the employee to update.
+</ParamField>
+
+### Request body
+
+All fields are optional. Provide only those you wish to change.
+
+<ParamField body="firstName" type="string">First name.</ParamField>
+<ParamField body="lastName" type="string">Last name.</ParamField>
+<ParamField body="email" type="string">Email address.</ParamField>
+<ParamField body="phone" type="string">Phone number.</ParamField>
+<ParamField body="department" type="string">Department name.</ParamField>
+<ParamField body="employmentStartDate" type="string">ISO 8601 date string (e.g. `"2024-01-01"`).</ParamField>
+<ParamField body="employmentEndDate" type="string">ISO 8601 date string.</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/employees/emp_01hx9z" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"department": "Product", "phone": "+1-555-0199"}'
+```
+
+---
+
+## Delete an employee
+
+<br />
+
+**`DELETE /api/v1/employees/:employeeId`**
+
+Permanently removes an employee record from your organization.
+
+**Auth:** Session cookie required.
+
+<Warning>
+  This action is irreversible. If you only want to block login access, use the [Update status](#update-employee-status) endpoint to deactivate the employee instead.
+</Warning>
+
+### Path parameters
+
+<ParamField path="employeeId" type="string" required>
+  The unique ID of the employee to delete.
+</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/employees/emp_01hx9z" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Update employee status
+
+<br />
+
+**`PATCH /api/v1/employees/:employeeId/status`**
+
+Activates or deactivates an employee account. Inactive employees cannot check in.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="employeeId" type="string" required>
+  The unique ID of the employee.
+</ParamField>
+
+### Request body
+
+<ParamField body="isActive" type="boolean" required>
+  Set to `true` to activate the account or `false` to deactivate it.
+</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/employees/emp_01hx9z/status" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"isActive": false}'
+```
+
+---
+
+## Get employee history
+
+<br />
+
+**`GET /api/v1/employees/:employeeId/history`**
+
+Returns a chronological audit log of all changes made to an employee record, including who made each change and when.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="employeeId" type="string" required>
+  The unique ID of the employee.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/emp_01hx9z/history" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Get time assignments
+
+<br />
+
+**`GET /api/v1/employees/:employeeId/time-assignments`**
+
+Returns all shifts and routes currently assigned to an employee.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="employeeId" type="string" required>
+  The unique ID of the employee.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "shifts": [
+      { "id": "shift_01", "displayName": "Morning Shift", "startTime": "08:00", "endTime": "16:00" }
+    ],
+    "routes": [
+      { "id": "route_01", "displayName": "North Campus Patrol" }
+    ]
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/emp_01hx9z/time-assignments" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Assign a shift
+
+<br />
+
+**`POST /api/v1/employees/:employeeId/shifts`**
+
+Assigns an existing shift to an employee.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="employeeId" type="string" required>
+  The unique ID of the employee.
+</ParamField>
+
+### Request body
+
+<ParamField body="shiftId" type="string" required>
+  The ID of the shift to assign.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/employees/emp_01hx9z/shifts" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"shiftId": "shift_01"}'
+```
+
+---
+
+## Remove a shift
+
+<br />
+
+**`DELETE /api/v1/employees/:employeeId/shifts/:shiftId`**
+
+Removes a shift assignment from an employee.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="employeeId" type="string" required>The employee's ID.</ParamField>
+<ParamField path="shiftId" type="string" required>The ID of the shift to remove.</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/employees/emp_01hx9z/shifts/shift_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Assign a route
+
+<br />
+
+**`POST /api/v1/employees/:employeeId/routes`**
+
+Assigns an existing route to an employee.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="employeeId" type="string" required>
+  The unique ID of the employee.
+</ParamField>
+
+### Request body
+
+<ParamField body="routeId" type="string" required>
+  The ID of the route to assign.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/employees/emp_01hx9z/routes" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"routeId": "route_01"}'
+```
+
+---
+
+## Remove a route
+
+<br />
+
+**`DELETE /api/v1/employees/:employeeId/routes/:routeId`**
+
+Removes a route assignment from an employee.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="employeeId" type="string" required>The employee's ID.</ParamField>
+<ParamField path="routeId" type="string" required>The ID of the route to remove.</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/employees/emp_01hx9z/routes/route_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Utility endpoints
+
+### Generate username
+
+**`GET /api/v1/employees/generate-username`**
+
+Suggests an available username derived from a full name.
+
+<ParamField query="fullname" type="string" required>
+  The employee's full name (e.g. `"Jane Smith"`).
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/generate-username?fullname=Jane%20Smith" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+**Response:**
+
+```json
+{ "ok": true, "data": { "username": "jsmith2" } }
+```
+
+---
+
+### Check username availability
+
+**`GET /api/v1/employees/check-username`**
+
+Returns whether a given username is already in use within your organization.
+
+<ParamField query="username" type="string" required>
+  The username to check.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/check-username?username=jsmith" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+**Response:**
+
+```json
+{ "ok": true, "data": { "available": false } }
+```
+
+---
+
+### Check PIN availability
+
+**`GET /api/v1/employees/check-pin`**
+
+Returns whether a given PIN is already assigned to another employee in your organization.
+
+<ParamField query="pin" type="string" required>
+  The 4–6 digit numeric PIN to check.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/employees/check-pin?pin=4829" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+**Response:**
+
+```json
+{ "ok": true, "data": { "available": true } }
+```
+
+---
+
+## Employee object reference
+
+<ResponseField name="id" type="string">
+  Unique identifier for the employee.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  The organization this employee belongs to.
+</ResponseField>
+
+<ResponseField name="firstName" type="string">
+  Employee's first name.
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  Employee's last name.
+</ResponseField>
+
+<ResponseField name="username" type="string">
+  Unique login username within the organization.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Email address, if provided.
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Phone number, if provided.
+</ResponseField>
+
+<ResponseField name="department" type="string">
+  Department name, if provided.
+</ResponseField>
+
+<ResponseField name="employmentStartDate" type="string">
+  ISO 8601 date of employment start, if set.
+</ResponseField>
+
+<ResponseField name="employmentEndDate" type="string">
+  ISO 8601 date of employment end, if set.
+</ResponseField>
+
+<ResponseField name="isActive" type="boolean">
+  Whether the employee account is active and can check in.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp when the record was created.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp of the most recent update.
+</ResponseField>

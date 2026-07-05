@@ -1,0 +1,468 @@
+---
+title: "Reports API: Export Activity Logs and Timesheets"
+sidebarTitle: "Reports"
+description: "Fetch activity log, timesheet, route compliance, and leave balance reports. All reports support XLSX export."
+---
+
+The Reports API gives you structured access to your organization's attendance and compliance data. There are four report types: the activity log captures individual check-in and check-out events, the timesheet aggregates daily hours per employee, route compliance tracks whether employees completed their assigned patrol or field route steps on time, and leave balances summarize time-off usage per employee. Every report is available as a paginated JSON response and as a downloadable XLSX file. All requests require a valid `staffio_session` cookie.
+
+## Endpoint summary
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/v1/reports/activity-log` | Activity log (paginated JSON) |
+| `GET` | `/api/v1/reports/activity-log/export` | Export activity log as XLSX |
+| `GET` | `/api/v1/reports/timesheet` | Timesheet report (paginated JSON) |
+| `GET` | `/api/v1/reports/timesheet/export` | Export timesheet as XLSX |
+| `GET` | `/api/v1/reports/route-compliance` | Route compliance report (paginated JSON) |
+| `GET` | `/api/v1/reports/route-compliance/export` | Export route compliance as XLSX |
+| `GET` | `/api/v1/reports/leave-balances` | Leave balances report (paginated JSON) |
+| `GET` | `/api/v1/reports/leave-balances/export` | Export leave balances as XLSX |
+
+<Note>
+  All export endpoints return a temporary pre-signed download URL in `data.url`. The URL is valid for a short period — download the file immediately after receiving the response.
+</Note>
+
+---
+
+## Activity log
+
+<br />
+
+**`GET /api/v1/reports/activity-log`**
+
+Returns a paginated list of access events — every check-in and check-out across all your locations, in reverse chronological order.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="page" type="number">
+  Page number (1-based). Defaults to `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Records per page. Defaults to `50`.
+</ParamField>
+
+<ParamField query="from" type="string">
+  Start of the date range in `YYYY-MM-DD` format (inclusive).
+</ParamField>
+
+<ParamField query="to" type="string">
+  End of the date range in `YYYY-MM-DD` format (inclusive).
+</ParamField>
+
+<ParamField query="employeeId" type="string">
+  Filter events for a specific employee.
+</ParamField>
+
+<ParamField query="locationId" type="string">
+  Filter events for a specific location.
+</ParamField>
+
+<ParamField query="eventType" type="string">
+  Filter by event type: `"entry"`, `"exit"`, or `"check"`.
+</ParamField>
+
+<ParamField query="actorType" type="string">
+  Filter by actor type: `"employee"`, `"user"`, or `"visitor"`.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "evt_01qrs",
+      "actorType": "employee",
+      "actorId": "emp_01hx9z",
+      "actorName": "Jane Smith",
+      "locationId": "loc_01abc",
+      "locationName": "Head Office - Main Entrance",
+      "eventType": "entry",
+      "loginStrategy": "dynamicQr",
+      "occurredAt": "2024-06-01T08:02:33Z"
+    }
+  ],
+  "meta": {
+    "total": 340,
+    "page": 1,
+    "pageSize": 50,
+    "totalPages": 7
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/activity-log?from=2024-06-01&to=2024-06-30&employeeId=emp_01hx9z" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Export activity log
+
+<br />
+
+**`GET /api/v1/reports/activity-log/export`**
+
+Generates an XLSX export of the activity log and returns a temporary download URL. Accepts the same filter parameters as the paginated endpoint.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="format" type="string">
+  Export format. Currently only `"xlsx"` is supported.
+</ParamField>
+
+<ParamField query="from" type="string">
+  Start of the date range in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField query="to" type="string">
+  End of the date range in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField query="employeeId" type="string">
+  Restrict the export to a specific employee.
+</ParamField>
+
+<ParamField query="locationId" type="string">
+  Restrict the export to a specific location.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://exports.staffinout.com/files/activity-log-2024-06.xlsx?token=abc123&expires=1719878400"
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/activity-log/export?format=xlsx&from=2024-06-01&to=2024-06-30" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Timesheet
+
+<br />
+
+**`GET /api/v1/reports/timesheet`**
+
+Returns a paginated timesheet report that shows each employee's daily total hours worked, derived from their entry and exit events.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="page" type="number">
+  Page number (1-based). Defaults to `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Records per page. Defaults to `50`.
+</ParamField>
+
+<ParamField query="from" type="string">
+  Start date of the timesheet period in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField query="to" type="string">
+  End date of the timesheet period in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField query="employeeId" type="string">
+  Filter the timesheet to a specific employee.
+</ParamField>
+
+<ParamField query="department" type="string">
+  Filter the timesheet to a specific department.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "employeeId": "emp_01hx9z",
+      "employeeName": "Jane Smith",
+      "department": "Engineering",
+      "date": "2024-06-03",
+      "firstEntry": "2024-06-03T08:02:33Z",
+      "lastExit": "2024-06-03T17:05:11Z",
+      "totalMinutes": 542
+    }
+  ],
+  "meta": {
+    "total": 110,
+    "page": 1,
+    "pageSize": 50,
+    "totalPages": 3
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/timesheet?from=2024-06-01&to=2024-06-30" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Export timesheet
+
+<br />
+
+**`GET /api/v1/reports/timesheet/export`**
+
+Generates an XLSX export of the timesheet and returns a temporary download URL.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="format" type="string">
+  Export format. Currently only `"xlsx"` is supported.
+</ParamField>
+
+<ParamField query="from" type="string">Start date of the period.</ParamField>
+<ParamField query="to" type="string">End date of the period.</ParamField>
+<ParamField query="employeeId" type="string">Restrict to a specific employee.</ParamField>
+<ParamField query="department" type="string">Restrict to a specific department.</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/timesheet/export?format=xlsx&from=2024-06-01&to=2024-06-30" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://exports.staffinout.com/files/timesheet-2024-06.xlsx?token=def456&expires=1719878400"
+  }
+}
+```
+
+---
+
+## Route compliance
+
+<br />
+
+**`GET /api/v1/reports/route-compliance`**
+
+Returns a paginated report showing how well employees completed their assigned routes. Each record indicates whether an employee checked in at each required location within the expected time window.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="page" type="number">Page number (1-based). Defaults to `1`.</ParamField>
+<ParamField query="pageSize" type="number">Records per page. Defaults to `50`.</ParamField>
+
+<ParamField query="from" type="string">
+  Start date in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField query="to" type="string">
+  End date in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField query="employeeId" type="string">
+  Filter by a specific employee.
+</ParamField>
+
+<ParamField query="routeId" type="string">
+  Filter by a specific route.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "employeeId": "emp_01hx9z",
+      "employeeName": "Jane Smith",
+      "routeId": "route_01",
+      "routeName": "North Campus Patrol",
+      "date": "2024-06-03",
+      "totalSteps": 3,
+      "completedSteps": 3,
+      "missedSteps": 0,
+      "lateSteps": 1,
+      "compliancePercent": 100
+    }
+  ],
+  "meta": {
+    "total": 62,
+    "page": 1,
+    "pageSize": 50,
+    "totalPages": 2
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/route-compliance?from=2024-06-01&to=2024-06-30" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Export route compliance
+
+<br />
+
+**`GET /api/v1/reports/route-compliance/export`**
+
+Generates an XLSX export of the route compliance report.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="format" type="string">Export format. Currently only `"xlsx"` is supported.</ParamField>
+<ParamField query="from" type="string">Start date of the period.</ParamField>
+<ParamField query="to" type="string">End date of the period.</ParamField>
+<ParamField query="routeId" type="string">Restrict to a specific route.</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/route-compliance/export?format=xlsx&from=2024-06-01&to=2024-06-30" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://exports.staffinout.com/files/route-compliance-2024-06.xlsx?token=ghi789&expires=1719878400"
+  }
+}
+```
+
+---
+
+## Leave balances
+
+<br />
+
+**`GET /api/v1/reports/leave-balances`**
+
+Returns a summary of leave usage per employee, including how many days of each leave type have been used and how many remain (where applicable).
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="page" type="number">Page number (1-based). Defaults to `1`.</ParamField>
+<ParamField query="pageSize" type="number">Records per page. Defaults to `50`.</ParamField>
+
+<ParamField query="year" type="number">
+  The year to calculate balances for. Defaults to the current year.
+</ParamField>
+
+<ParamField query="employeeId" type="string">
+  Filter to a specific employee.
+</ParamField>
+
+<ParamField query="department" type="string">
+  Filter to a specific department.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "employeeId": "emp_01hx9z",
+      "employeeName": "Jane Smith",
+      "department": "Engineering",
+      "year": 2024,
+      "annual": { "used": 5, "remaining": 15 },
+      "sick": { "used": 2, "remaining": null },
+      "unpaid": { "used": 0, "remaining": null },
+      "other": { "used": 1, "remaining": null }
+    }
+  ],
+  "meta": {
+    "total": 42,
+    "page": 1,
+    "pageSize": 50,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/leave-balances?year=2024" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Export leave balances
+
+<br />
+
+**`GET /api/v1/reports/leave-balances/export`**
+
+Generates an XLSX export of the leave balances report.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="format" type="string">Export format. Currently only `"xlsx"` is supported.</ParamField>
+<ParamField query="year" type="number">The year to export balances for.</ParamField>
+<ParamField query="department" type="string">Restrict to a specific department.</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/reports/leave-balances/export?format=xlsx&year=2024" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "url": "https://exports.staffinout.com/files/leave-balances-2024.xlsx?token=jkl012&expires=1719878400"
+  }
+}
+```
+
+---
+
+## Export response reference
+
+All export endpoints return the same response shape:
+
+<ResponseField name="ok" type="boolean">
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="data.url" type="string">
+  A temporary pre-signed URL to download the XLSX file. Valid for a short period after generation — download the file immediately.
+</ResponseField>

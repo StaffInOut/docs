@@ -1,0 +1,171 @@
+---
+title: "Manage Your StaffInOut Subscription"
+sidebarTitle: "Subscriptions"
+description: "View your active subscription plan, check remaining limits, and request subscription changes or renewals through StaffInOut support."
+---
+
+Your StaffInOut subscription determines which plan your organization is on, how many users, locations, and employees you can add, and when your access period ends. Subscription changes — including new subscriptions, renewals, and cancellations — are processed by the StaffInOut team after you submit a request through the platform.
+
+## Getting started: 14-day trial
+
+Every organization that registers directly on StaffInOut receives a **14-day free trial** automatically. The trial gives you full access to the platform so you can evaluate all features before committing to a paid plan. When your trial period ends, you will need an active subscription to continue using the platform.
+
+## Subscription statuses
+
+| Status | Description |
+|---|---|
+| `active` | Your subscription is current and all plan features and limits are in effect. |
+| `paused` | Your subscription has been temporarily suspended. Access may be restricted until the subscription is resumed. |
+| `canceled` | Your subscription has been canceled. Access continues until the current `endsAt` date, after which the organization is downgraded. |
+| `expired` | The subscription period has ended and has not been renewed. Platform access is restricted until a new subscription is activated. |
+
+## Plan limits
+
+Every subscription plan defines three resource limits that cap how many of each resource your organization can create.
+
+| Limit | Description |
+|---|---|
+| `user` | Maximum number of admin/manager user accounts in your organization. |
+| `location` | Maximum number of attendance locations you can create. |
+| `employee` | Maximum number of employee records you can maintain. |
+
+## Viewing your current usage
+
+The subscription summary gives you a real-time snapshot of your current plan and how much of each limit you have consumed.
+
+```http
+GET /api/v1/org/subscriptions/summary
+Authorization: Bearer <your_api_token>
+```
+
+**Example response:**
+
+```json
+{
+  "planName": "Business",
+  "status": "active",
+  "startsAt": "2025-01-01T00:00:00Z",
+  "endsAt": "2025-12-31T23:59:59Z",
+  "remainingDays": 198,
+  "limits": {
+    "user": 10,
+    "location": 5,
+    "employee": 100
+  },
+  "limitUsage": {
+    "user": 4,
+    "location": 3,
+    "employee": 61
+  },
+  "limitRemaining": {
+    "user": 6,
+    "location": 2,
+    "employee": 39
+  }
+}
+```
+
+From this example, the organization is on the **Business** plan with 198 days remaining. It has used 61 of its 100 employee slots and has 39 remaining.
+
+<Tip>
+  Monitor your `limitRemaining` values regularly — especially for employees and locations. If a limit reaches zero, you will not be able to add new resources until the limit is increased through a plan upgrade or subscription change.
+</Tip>
+
+## Requesting a new subscription
+
+If you are on a trial or your current subscription has expired, submit a new subscription request. StaffInOut staff will review your request and activate the appropriate plan.
+
+```http
+POST /api/v1/org/subscriptions
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+```
+
+**Request body:**
+
+```json
+{
+  "supportApplicationType": "new_subscription_request",
+  "message": "We would like to subscribe to the Business plan for 12 months starting 1 July 2025."
+}
+```
+
+<Note>
+  Subscription requests are reviewed by the StaffInOut team and are not activated automatically. You will receive a confirmation via your billing email once the request is processed.
+</Note>
+
+## Requesting a subscription renewal
+
+To extend your current subscription before it expires, submit a renewal request against your current subscription ID.
+
+```http
+POST /api/v1/org/subscriptions/:id/renew-request
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+```
+
+**Request body:**
+
+```json
+{
+  "supportApplicationType": "subscription_extend_request",
+  "message": "Please renew our Business plan subscription for another 12 months."
+}
+```
+
+Replace `:id` with your current subscription's ID, which you can retrieve from the subscription list endpoint.
+
+## Requesting a cancellation
+
+To cancel your subscription, submit a cancellation request. Your access continues until the `endsAt` date on your current subscription — you are not cut off immediately.
+
+```http
+POST /api/v1/org/subscriptions/:id/cancel-request
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+```
+
+**Request body:**
+
+```json
+{
+  "supportApplicationType": "subscription_cancel_request",
+  "message": "We would like to cancel our subscription at the end of the current billing period."
+}
+```
+
+<Warning>
+  After a cancellation is processed, your subscription status will change to `canceled`. Access remains available until `endsAt`, but no automatic renewal will occur. Export any critical reports before your access period ends.
+</Warning>
+
+## Listing your subscriptions
+
+Retrieve the full history of your organization's subscriptions:
+
+```http
+GET /api/v1/org/subscriptions
+Authorization: Bearer <your_api_token>
+```
+
+**Example response item:**
+
+```json
+{
+  "id": "sub_Xk9pL2",
+  "planId": "plan_business_annual",
+  "planName": "Business",
+  "status": "active",
+  "startsAt": "2025-01-01T00:00:00Z",
+  "endsAt": "2025-12-31T23:59:59Z",
+  "limits": {
+    "user": 10,
+    "location": 5,
+    "employee": 100
+  }
+}
+```
+
+## Related pages
+
+- [Billing](/organization/billing) — update your company details, tax ID, and billing email for invoice generation
+- [Members](/organization/members) — manage the users counted against your `user` limit

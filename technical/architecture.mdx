@@ -1,0 +1,206 @@
+---
+title: "StaffInOut Technical Architecture Overview"
+sidebarTitle: "Architecture"
+description: "StaffInOut is a full-stack Nuxt application with PostgreSQL, Redis, and real-time WebSockets. Overview of components and data flow."
+---
+
+StaffInOut is built as a unified full-stack application using Nuxt 4, combining a Vue 3 frontend with server-side API routes in a single deployable artifact. The platform follows a multi-tenant architecture where every resource is scoped to an **organization**, identified by a unique URL slug. Below is a comprehensive overview of how the system components connect, communicate, and scale.
+
+<Info>
+  This document describes the architecture as implemented in the StaffInOut codebase. Deployment topology (single-server vs. distributed) may vary based on your infrastructure configuration.
+</Info>
+
+## High-Level Component Diagram
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│                        Client Browser                          │
+│   Vue 3 SPA (Nuxt 4 hybrid rendering)                         │
+│   Tailwind CSS · Shadcn-nuxt · Nuxt UI · @unovis charts       │
+└───────────────────────┬────────────────────────────────────────┘
+                        │ HTTP / WebSocket
+┌───────────────────────▼────────────────────────────────────────┐
+│                   Nuxt 4 Server Layer                          │
+│   API Routes (H3)  ·  Middleware Chain  ·  Server-Side Utils   │
+│   Drizzle ORM  ·  Zod Validation  ·  nuxt-i18n (TR/EN/DE)    │
+└──────┬───────────────┬──────────────────┬──────────────────────┘
+       │               │                  │
+┌──────▼──────┐ ┌──────▼──────┐ ┌────────▼─────────────────────┐
+│ PostgreSQL  │ │    Redis     │ │       External Services       │
+│ Drizzle ORM │ │ Sessions     │ │  Resend (email)               │
+│ Persistent  │ │ Caching      │ │  OpenRouter (AI/LLM)          │
+│ Data Store  │ │ Rate Limits  │ │  Leaflet maps (client-side)   │
+└─────────────┘ └─────────────┘ └──────────────────────────────┘
+```
+
+## Core Technology Stack
+
+<AccordionGroup>
+  <Accordion title="Framework: Nuxt 4 (Vue 3)">
+    StaffInOut uses **Nuxt 4** in full-stack mode. The frontend is rendered with Vue 3 using the Composition API throughout. Server-side logic runs in Nuxt's **H3 server engine**, which handles:
+
+    - REST API routes under `/server/api/`
+    - Middleware for authentication, slug resolution, and authorization
+    - WebSocket event handlers for real-time device pairing
+    - Server utilities for database access, session management, and email dispatch
+
+    TypeScript is used end-to-end — from Drizzle schema definitions to Vue composables and API handlers.
+  </Accordion>
+
+  <Accordion title="Database: PostgreSQL + Drizzle ORM">
+    **PostgreSQL** is the primary persistent data store. All schema definitions are managed via **Drizzle ORM**, which provides:
+
+    - Type-safe query building
+    - Schema migration via `pnpm db:migrate`
+    - Explicit relationship definitions between tables
+
+    The database is accessed exclusively from server-side code; no database credentials are ever exposed to the client.
+  </Accordion>
+
+  <Accordion title="Cache & Sessions: Redis">
+    **Redis** serves two primary roles:
+
+    1. **Session storage** — Server-side session data for user, employee, and device principals is stored in Redis under namespaced keys. Session IDs are transmitted to clients via HTTP-only cookies only.
+    2. **Rate limiting** — Sliding-window counters for sensitive endpoints (login, password reset) are maintained in Redis to prevent brute-force attacks.
+
+    Redis is never directly addressable from client-side code.
+  </Accordion>
+
+  <Accordion title="Email: Resend">
+    Transactional email (verification links, password resets, invitation emails) is dispatched via the **Resend** API. The server-side email service composes HTML/text messages and submits them through the Resend SDK. The `MAIL_FROM_ADDRESS` and `RESEND_API_KEY` environment variables must be configured for email to function.
+  </Accordion>
+
+  <Accordion title="AI Guide: OpenRouter">
+    StaffInOut includes an AI-powered guide assistant backed by **OpenRouter**, which acts as a unified gateway to multiple LLM providers. The integration supports:
+
+    - A **primary model** (`NUXT_OPEN_ROUTER_MODEL_PRIMARY`) for normal operation
+    - A **fallback model** (`NUXT_OPEN_ROUTER_MODEL_FALLBACK`) used when the primary is unavailable or rate-limited
+
+    All AI requests are made server-side; the OpenRouter API key is never exposed to clients.
+  </Accordion>
+
+  <Accordion title="Maps & Geofencing: Leaflet">
+    Location-based access control uses **GPS coordinates** and a configurable **radius in meters** stored on each `Location` record. The **Leaflet** mapping library renders interactive location pickers and geofence visualization on the client side. Geofence validation occurs server-side on every access event — events that fall outside the configured radius return an `OUT_OF_GEOFENCE` error.
+  </Accordion>
+
+  <Accordion title="QR Codes">
+    StaffInOut supports two QR-based login strategies:
+
+    - **Dynamic QR** — time-limited QR codes generated per session, rendered with `qr-code-styling`
+    - **Static QR** — persistent QR codes per location, scanned using `vue-qrcode-reader` in the browser
+
+    QR tokens are validated server-side against the associated location and device records.
+  </Accordion>
+
+  <Accordion title="Real-Time: WebSockets">
+    Device pairing flows use **WebSockets** managed by Nuxt's server layer. When an administrator pairs a new kiosk device, the pairing handshake is completed over a WebSocket channel, ensuring the device receives its authentication token without exposing it in a URL or HTTP response body accessible to intermediate parties.
+  </Accordion>
+
+  <Accordion title="UI: Shadcn-nuxt + Nuxt UI + Tailwind CSS">
+    The design system is composed of:
+
+    - **Shadcn-nuxt** — headless, accessible component primitives
+    - **Nuxt UI** — higher-level UI components
+    - **Tailwind CSS** — utility-first styling
+    - **@unovis** — data visualization charts (attendance trends, shift breakdowns)
+    - **node-xlsx / PDF** — server-side export of reports to XLSX and PDF formats
+  </Accordion>
+
+  <Accordion title="Internationalization: nuxt-i18n">
+    The UI supports three locales: **Turkish (tr, default)**, **English (en)**, and **German (de)**. Locale strings are stored in JSON message files per language. The active locale is stored in a preference cookie and respected across sessions.
+  </Accordion>
+</AccordionGroup>
+
+## Multi-Tenant Architecture
+
+Every organization in StaffInOut is identified by a unique **slug** — a short, URL-safe string (e.g., `acme-corp`). All data — employees, locations, devices, access events, shifts, routes — is **scoped to an organization** via a `organizationId` foreign key.
+
+### Slug-Based Routing
+
+The server middleware resolves the organization slug from the URL path before executing any authenticated handler. This means:
+
+1. The slug is resolved to an `organizationId` in the middleware chain.
+2. All subsequent database queries filter by that `organizationId`.
+3. A user must have an active `orgRole` within that organization to access its resources.
+
+This architecture prevents cross-organization data leakage by design — there is no global query path that can return records across organizations without explicit platform-admin privileges.
+
+## Authentication Principals
+
+StaffInOut distinguishes three types of authenticated principals, each with an isolated session namespace:
+
+| Principal | Cookie Name | Session Store | Scope |
+|-----------|-------------|---------------|-------|
+| User (admin/manager) | `staffio_session` | Redis | Platform-wide, org-scoped by role |
+| Employee | `staffio_employee_session` | Redis | Single organization only |
+| Device (kiosk) | `staffio_device_token` | Redis | Single organization, single device |
+
+All three cookie types are set as **HTTP-only** and **Secure**, preventing client-side JavaScript access.
+
+## Request Lifecycle
+
+The following describes the server-side request flow for a typical authenticated API call:
+
+<Steps>
+  <Step title="Slug Resolution Middleware">
+    The incoming request URL is parsed to extract the organization slug. The slug is resolved to an `organizationId` and attached to the H3 event context.
+  </Step>
+  <Step title="Auth Middleware">
+    The appropriate session cookie (`staffio_session`, `staffio_employee_session`, or `staffio_device_token`) is read and validated against Redis. If the session is missing or expired, the request is rejected with a 401 response.
+  </Step>
+  <Step title="Authorization Guard">
+    Role checks are applied: the caller's `saasRole` and `orgRole` (or employee scope) are verified against the required permission level for the endpoint. Subscription entitlement limits are also enforced here — requests that exceed plan limits return `ENTITLEMENT_DENIED`.
+  </Step>
+  <Step title="Input Validation">
+    Request bodies are parsed and validated using **Zod** schemas. Invalid inputs are rejected with structured 422 error responses before any database access occurs.
+  </Step>
+  <Step title="Business Logic + Database">
+    The handler executes business logic using Drizzle ORM queries against PostgreSQL. Results are returned as JSON.
+  </Step>
+  <Step title="Response">
+    The response is serialized and returned. For real-time operations (device pairing), events may additionally be emitted over the WebSocket channel.
+  </Step>
+</Steps>
+
+## Data Flow: Attendance Event
+
+The most performance-critical flow is recording an **access event** (employee check-in or check-out):
+
+```
+Employee scans QR / enters PIN
+        │
+        ▼
+Browser/Kiosk → POST /api/{org-slug}/access-events
+        │
+        ▼
+Server: validate device token (Redis)
+        │
+        ▼
+Server: validate geofence (GPS coords vs Location.radiusMeters)
+        │                       │
+   IN GEOFENCE           OUT_OF_GEOFENCE → return error
+        │
+        ▼
+Server: resolve employee from QR token / PIN
+        │
+        ▼
+Server: insert AccessEvent row (PostgreSQL)
+        │
+        ▼
+Return success + timestamp to client
+```
+
+## Export Pipeline
+
+Attendance reports and employee data can be exported in two formats:
+
+- **XLSX** — generated server-side using `node-xlsx`, streamed as a file download
+- **PDF** — generated server-side and streamed as a file download
+
+No client-side rendering is involved in exports; all data is fetched, formatted, and serialized on the server.
+
+## Deployment Overview
+
+StaffInOut ships with a **Dockerfile** and **docker-compose** configuration for self-hosted deployments. The application is distributed as a single container image that serves both the SSR frontend and the API. PostgreSQL and Redis run as companion services.
+
+See the [Deployment guide](/technical/deployment) for full details.

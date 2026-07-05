@@ -1,0 +1,95 @@
+---
+title: "Create Your StaffInOut Account and Organization"
+sidebarTitle: "Registration"
+description: "Sign up for StaffInOut to create your organization. New accounts include a 14-day trial with full access to all features."
+---
+
+StaffInOut gives you two ways to get started: a direct sign-up that creates your account and organization immediately, or an application-based flow where a StaffInOut team member reviews your submission before activating your organization. Which mode is available to you depends on the platform configuration your StaffInOut instance uses.
+
+## Registration modes
+
+**Direct registration** is the most common path. You fill in your details, submit the form, and your account along with your organization are created on the spot. A 14-day trial license is assigned automatically, giving you full access to explore every feature before you commit to a plan.
+
+**Application mode** works differently. You submit a registration form that includes a phone number and an optional message describing your use case. The StaffInOut team reviews your application and, once approved, creates your organization and notifies you by email. Use this field to briefly describe your company and how you plan to use StaffInOut — it helps speed up the review.
+
+## Sign-up fields
+
+Both modes share a core set of fields:
+
+| Field | Required | Description |
+|---|---|---|
+| `email` | Yes | Your work email address. Used for login and notifications. |
+| `password` | Yes | A secure password for your account. |
+| `firstName` | Yes | Your given name. |
+| `lastName` | Yes | Your family name. |
+| `orgName` | Yes | The display name of your organization in StaffInOut. |
+| `phone` | Application mode only | A contact phone number for the review team. |
+| `additionalText` | Application mode only | Optional note about your company or use case. |
+
+## Create your account
+
+<Steps>
+  <Step title="Open the sign-up page">
+    Navigate to [app.staffinout.com](https://app.staffinout.com) and click **Sign Up**. If your instance uses application mode, you will see an extended form with phone and message fields instead.
+  </Step>
+  <Step title="Enter your details">
+    Fill in your email address, a secure password, your first and last name, and the name of your organization. The organization name becomes your `displayName` and is shown throughout the dashboard and in employee-facing screens.
+  </Step>
+  <Step title="Submit the form">
+    Click **Create Account**. In direct registration mode your organization is created immediately and you are taken to the dashboard. In application mode you will see a confirmation message and should expect an email from the StaffInOut team once your application has been reviewed.
+  </Step>
+  <Step title="Verify your email">
+    Check your inbox for a verification email and click the confirmation link to activate your account.
+  </Step>
+</Steps>
+
+<Note>
+  After a successful direct sign-up, a 14-day trial subscription is assigned to your organization automatically. During the trial, all features are accessible within the plan's user, location, and employee limits. No payment details are required to start.
+</Note>
+
+## Sign-up API reference
+
+If you are building an integration or automating organization provisioning, you can call the sign-up endpoint directly.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/auth/sign-up \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "admin@acme.com",
+    "password": "your-secure-password",
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "orgName": "Acme Corp"
+  }'
+```
+
+For application/appeal registration, use the appeals endpoint and include the additional fields:
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/auth/appeals \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "admin@acme.com",
+    "password": "your-secure-password",
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "orgName": "Acme Corp",
+    "phone": "+1-555-000-1234",
+    "additionalText": "We are a 200-person logistics company looking to replace our paper-based attendance process."
+  }'
+```
+
+## Your organization slug
+
+When your organization is created, StaffInOut generates a unique `slug` — a URL-safe identifier derived from your organization name. The slug is used in all API calls that are scoped to your organization, and it appears in employee login URLs. You can find your slug on the **Organization Settings** page after signing in.
+
+<Tip>
+  Choose a clear, recognizable organization name at sign-up. While you can update the display name later, the slug is set at creation time and is used in API paths and login links shared with your employees.
+</Tip>
+
+## Next steps
+
+Once your account is active, configure your organization's timezone, leave policies, and feature settings before you start adding employees or inviting team members.
+
+- [Configure your organization settings](/getting-started/organization-setup) — set timezone, leave allowances, and enable features
+- [Invite team members](/getting-started/inviting-team-members) — add HR managers and administrators to your organization

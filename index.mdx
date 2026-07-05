@@ -1,20 +1,56 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "StaffInOut Documentation"
+description: "Workforce attendance tracking without biometrics. Learn how to set up locations, employees, shifts, and reports."
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+Welcome to **StaffInOut** — a modern PDKS (Personnel Attendance Tracking System) that enables accurate employee attendance tracking without the need for biometric data. Use this documentation to set up your organization, manage employees, configure locations, and analyze attendance data. Whether you are an HR manager configuring your first location, an employee checking your leave balance, or a developer building an integration, you will find everything you need here.
 
-<Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Tip>
+<CardGroup cols={2}>
+  <Card title="Get Started" icon="rocket" href="/getting-started/registration">
+    Create your account and set up your first organization in minutes.
+  </Card>
+  <Card title="Attendance Setup" icon="location-dot" href="/attendance/locations">
+    Configure locations, login strategies, and pair kiosk devices.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the REST API to build integrations and automate workflows.
+  </Card>
+  <Card title="Reports" icon="chart-bar" href="/reports/activity-log">
+    Understand timesheets, activity logs, route compliance, and leave balances.
+  </Card>
+</CardGroup>
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+## Quick Setup
+
+Follow these four steps to go from a new account to live attendance tracking. Each step links to a dedicated guide with full details.
+
+<Steps>
+  <Step title="Create your account">
+    Sign up at [app.staffinout.com](https://app.staffinout.com) and set up your organization with a unique slug and timezone.
+  </Step>
+  <Step title="Add locations">
+    Create locations where attendance is recorded. Assign login strategies (Dynamic QR, Static QR, PIN, or Form) to each location group.
+  </Step>
+  <Step title="Add employees">
+    Import or create employee records. Each employee gets a username, optional PIN, and can be assigned to shifts and routes.
+  </Step>
+  <Step title="Start tracking">
+    Employees check in using QR codes or their credentials. View live activity on the dashboard and export reports at any time.
+  </Step>
+</Steps>
+
+## What's in the Docs
+
+This documentation covers every area of the StaffInOut platform. Use the cards below to jump to the section most relevant to your role.
+
+<CardGroup cols={3}>
+  <Card title="Workforce" icon="users" href="/workforce/employees">
+    Manage employees, shifts, routes, and leave requests.
+  </Card>
+  <Card title="Devices" icon="tablet" href="/attendance/device-management">
+    Pair and manage kiosk devices for QR and PIN entry.
+  </Card>
+  <Card title="Legal & Compliance" icon="shield" href="/legal/overview">
+    Privacy policy, GDPR, KVKK, and data processing information.
+  </Card>
+</CardGroup>

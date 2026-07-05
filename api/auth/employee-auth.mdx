@@ -1,0 +1,216 @@
+---
+title: "Employee Authentication: Org-Scoped Login Portal"
+sidebarTitle: "Employee Auth"
+description: "Employees authenticate through an organization-specific login endpoint using their username and password. Sessions are isolated from admin users."
+---
+
+Employee authentication in StaffInOut is entirely separate from admin user authentication. Employees — the workers who clock in, view their shifts, and submit leave requests — sign in through an organization-scoped endpoint using a username and password assigned by their organization. Their session cookie (`staffio_employee_session`) is independent from the admin session cookie (`staffio_session`), and employee sessions are always scoped to a single organization.
+
+This design means an employee cannot accidentally access another organization's data, and an admin session does not grant employee-level access to clock-in features, and vice versa.
+
+## Employee login portal
+
+Employees can sign in through the web portal at:
+
+```
+https://app.staffinout.com/{lang}/org/{slug}/auth/sign-in
+```
+
+Replace `{lang}` with the preferred language code (e.g., `en`) and `{slug}` with the organization's slug (e.g., `acme-corp`). The portal is a browser-based UI that calls the sign-in API endpoint described below.
+
+## Sign in
+
+Authenticate an employee by providing their username and password within the context of a specific organization.
+
+### Endpoint
+
+```
+POST /api/v1/orgs/:orgSlug/employee/auth/sign-in
+```
+
+### Path parameters
+
+<ParamField path="orgSlug" type="string" required>
+  The URL-friendly slug of the organization the employee belongs to.
+</ParamField>
+
+### Request body
+
+<ParamField body="username" type="string" required>
+  The employee's username, assigned by the organization administrator.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The employee's password.
+</ParamField>
+
+### Response
+
+On success, the API returns HTTP `200` and sets the `staffio_employee_session` HTTP-only cookie. The response body contains the authenticated employee principal.
+
+### Errors
+
+| Code | HTTP Status | When it occurs |
+|---|---|---|
+| `INVALID_CREDENTIALS` | 401 | The username or password is incorrect. |
+| `TENANT_NOT_FOUND` | 404 | No organization with the given `orgSlug` exists. |
+| `VALIDATION_ERROR` | 400 | Required fields are missing or malformed. |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl -i -X POST https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/sign-in \
+  -H "Content-Type: application/json" \
+  -c employee-cookies.txt \
+  -d '{
+    "username": "casey.nguyen",
+    "password": "employee-password"
+  }'
+```
+
+```typescript TypeScript
+const res = await fetch(
+  "https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/sign-in",
+  {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username: "casey.nguyen",
+      password: "employee-password",
+    }),
+  }
+);
+
+const body = await res.json();
+
+if (!body.ok) {
+  if (body.error.code === "INVALID_CREDENTIALS") {
+    console.error("Incorrect username or password.");
+  }
+  throw new Error(body.error.message);
+}
+
+console.log("Employee signed in.");
+```
+
+</CodeGroup>
+
+The response sets the employee session cookie:
+
+```
+Set-Cookie: staffio_employee_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/
+```
+
+---
+
+## Refresh session
+
+Extend the employee session without requiring the employee to sign in again.
+
+### Endpoint
+
+```
+POST /api/v1/orgs/:orgSlug/employee/auth/refresh
+```
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/refresh \
+  -b employee-cookies.txt \
+  -c employee-cookies.txt
+```
+
+---
+
+## Sign out
+
+Invalidate the employee session and clear the `staffio_employee_session` cookie.
+
+### Endpoint
+
+```
+POST /api/v1/orgs/:orgSlug/employee/auth/logout
+```
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/logout \
+  -b employee-cookies.txt
+```
+
+---
+
+## Password reset
+
+If an employee has forgotten their password, the reset flow uses two steps:
+
+<Steps>
+  <Step title="Request a reset email">
+    Send the employee's username to the forgot-password endpoint. If the username is recognized, the server sends a password reset link to the employee's registered email address.
+
+    ```
+    POST /api/v1/orgs/:orgSlug/employee/auth/forgot-password
+    ```
+
+    ```bash
+    curl -X POST https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/forgot-password \
+      -H "Content-Type: application/json" \
+      -d '{ "username": "casey.nguyen" }'
+    ```
+
+    The API always returns a success response for this call, regardless of whether the username exists. This prevents username enumeration.
+  </Step>
+
+  <Step title="Submit the new password">
+    Use the token from the reset email along with the employee's chosen new password.
+
+    ```
+    POST /api/v1/orgs/:orgSlug/employee/auth/reset-password
+    ```
+
+    ```bash
+    curl -X POST https://app.staffinout.com/api/v1/orgs/acme-corp/employee/auth/reset-password \
+      -H "Content-Type: application/json" \
+      -d '{
+        "token": "reset-token-from-email",
+        "newPassword": "new-secure-password"
+      }'
+    ```
+
+    | Code | HTTP Status | When it occurs |
+    |---|---|---|
+    | `RESET_TOKEN_EXPIRED` | 400 | The reset token has expired or has already been used. Start a new forgot-password request. |
+    | `VALIDATION_ERROR` | 400 | The token or new password field failed validation. |
+  </Step>
+</Steps>
+
+---
+
+## What employees can access
+
+Once an employee session is established, the employee can interact with endpoints scoped to their own data.
+
+**Employee dashboard** — view upcoming shifts, recent attendance records, and route assignments:
+
+```
+GET /api/v1/employee/dashboard
+```
+
+```bash
+curl https://app.staffinout.com/api/v1/employee/dashboard \
+  -H "Accept: application/json" \
+  -b employee-cookies.txt
+```
+
+**Leave requests** — employees can submit, view, and cancel their own leave requests using the leave endpoints available under their session. Admins manage and approve leave requests through the admin API using their own session.
+
+---
+
+<Warning>
+  Do not mix employee session cookies and admin session cookies in the same HTTP client cookie jar. Keep them in separate stores to avoid authentication conflicts. In a browser context, the two cookies coexist safely because they have different names — but in scripting contexts, use separate cookie files.
+</Warning>
+
+<Note>
+  Employee usernames and passwords are managed by organization administrators through the admin dashboard or the employees API. Employees cannot change their own username; they can only reset their password through the forgot-password flow above.
+</Note>

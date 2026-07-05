@@ -1,0 +1,168 @@
+---
+title: "Pagination, Sorting, and Filtering in the API"
+sidebarTitle: "Pagination"
+description: "All list endpoints in StaffInOut support page-based pagination, sorting, search, and structured filters. Learn the query parameter conventions."
+---
+
+Every endpoint that returns a collection of resources in StaffInOut uses the same page-based pagination model. You control the page number and page size via query parameters, and every response includes a `meta` block that tells you exactly how many records exist and how many pages you need to walk through them all.
+
+## Query parameters
+
+Append these parameters to any list endpoint URL to control which page you receive and how results are ordered.
+
+<ParamField query="page" type="number" default="1">
+  The page number to retrieve. Pages are **1-based** — the first page is `page=1`, not `page=0`. Requesting a page beyond `totalPages` returns an empty `data` array.
+</ParamField>
+
+<ParamField query="pageSize" type="number" default="20">
+  The number of records to return per page. Maximum and default values may vary by endpoint — check the endpoint reference for specifics.
+</ParamField>
+
+<ParamField query="sortBy" type="string">
+  The field name to sort results by. Valid values are documented per endpoint (e.g., `fullName`, `createdAt`, `startTime`).
+</ParamField>
+
+<ParamField query="sortDir" type="string" default="asc">
+  Sort direction. Accepts `asc` (ascending) or `desc` (descending).
+</ParamField>
+
+<ParamField query="search" type="string">
+  A free-text search term. The fields searched vary by resource type — for example, searching employees matches against name and username.
+</ParamField>
+
+A fully parameterized request looks like this:
+
+```bash
+curl "https://app.staffinout.com/api/v1/orgs/acme-corp/employees?page=2&pageSize=10&sortBy=fullName&sortDir=asc&search=rivera" \
+  -H "Accept: application/json" \
+  -b cookies.txt
+```
+
+## Paginated response structure
+
+Every list response wraps the results in `data` and includes pagination metadata in `meta`.
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "emp_01hx9z3k4m",
+      "fullName": "Casey Rivera",
+      "username": "crivera"
+    },
+    {
+      "id": "emp_01hx9z3k5n",
+      "fullName": "Jordan Rivera",
+      "username": "jrivera"
+    }
+  ],
+  "meta": {
+    "total": 48,
+    "page": 2,
+    "pageSize": 10,
+    "totalPages": 5,
+    "sortBy": "fullName",
+    "sortDir": "asc",
+    "search": "rivera",
+    "appliedFilters": {
+      "locationId": "loc_01hx9z3k4p"
+    }
+  }
+}
+```
+
+### Meta fields
+
+<ResponseField name="meta.total" type="number" required>
+  The total number of records matching the current query across all pages.
+</ResponseField>
+
+<ResponseField name="meta.page" type="number" required>
+  The current page number returned in this response.
+</ResponseField>
+
+<ResponseField name="meta.pageSize" type="number" required>
+  The number of records per page used for this response.
+</ResponseField>
+
+<ResponseField name="meta.totalPages" type="number" required>
+  The total number of pages available. Calculate this as `Math.ceil(total / pageSize)`.
+</ResponseField>
+
+<ResponseField name="meta.sortBy" type="string">
+  The field name results are sorted by, if sorting was applied.
+</ResponseField>
+
+<ResponseField name="meta.sortDir" type="string">
+  The sort direction applied — either `asc` or `desc`.
+</ResponseField>
+
+<ResponseField name="meta.search" type="string">
+  The search term that was applied, if any.
+</ResponseField>
+
+<ResponseField name="meta.appliedFilters" type="object" required>
+  A record of every structured filter that was active for this request. Filters with no value are omitted. Use this field to confirm which filters the server recognized and applied.
+</ResponseField>
+
+## Structured filters
+
+Many list endpoints accept structured filter parameters in addition to `search`. These filters are endpoint-specific — for example, filtering attendance records by location or filtering employees by department.
+
+Single-value filters are passed as plain query parameters:
+
+```
+?locationId=loc_01hx9z3k4p
+```
+
+**Array filters** let you pass multiple values for the same field. Use bracket notation to supply more than one value:
+
+```
+?employeeId[]=emp_01hx9z3k4m&employeeId[]=emp_01hx9z3k5n
+```
+
+Both forms appear in `meta.appliedFilters` in the response so you can confirm what the server actually applied:
+
+```json
+"appliedFilters": {
+  "locationId": "loc_01hx9z3k4p",
+  "employeeId": ["emp_01hx9z3k4m", "emp_01hx9z3k5n"]
+}
+```
+
+<Note>
+  Filters that the server does not recognize or that contain invalid values are silently ignored. Always check `meta.appliedFilters` in the response to verify your filters were applied as expected.
+</Note>
+
+## Walking through all pages
+
+To retrieve all records across pages, increment `page` by 1 on each request until `page > totalPages` or `data` is empty.
+
+```typescript
+async function fetchAllEmployees(orgSlug: string): Promise<Employee[]> {
+  const results: Employee[] = [];
+  let page = 1;
+
+  while (true) {
+    const res = await fetch(
+      `https://app.staffinout.com/api/v1/orgs/${orgSlug}/employees?page=${page}&pageSize=50`,
+      { credentials: "include" }
+    );
+    const body = await res.json();
+
+    if (!body.ok) throw new Error(body.error.message);
+
+    results.push(...body.data);
+
+    if (page >= body.meta.totalPages) break;
+    page++;
+  }
+
+  return results;
+}
+```
+
+<Warning>
+  Avoid setting `pageSize` to an extremely large number. Very large pages can time out or degrade performance. A `pageSize` of 50–100 is a good default for batch operations.
+</Warning>

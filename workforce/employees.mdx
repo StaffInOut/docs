@@ -1,0 +1,220 @@
+---
+title: "Add and Manage Employees in StaffInOut"
+sidebarTitle: "Employees"
+description: "Create employee records, assign departments, set up login credentials and PINs, and manage employment status in StaffInOut."
+---
+
+Employees are the people whose attendance you track in StaffInOut. Each employee gets their own record with login credentials, an optional PIN, and optional contact and department details. This is separate from your admin or manager accounts — employees use a dedicated authentication portal and have no access to the management dashboard.
+
+<Note>
+  Employees use a completely separate authentication system from admin and manager users. When an employee logs in, their session is scoped entirely to your organization and does not grant access to any administrative features.
+</Note>
+
+## Employees vs. Users
+
+| | Employee | User (Admin / Manager) |
+|---|---|---|
+| **Purpose** | Clock in and out, scan QR codes | Configure settings, view reports, manage records |
+| **Login portal** | `/{lang}/org/{slug}/auth/sign-in` | `/sign-in` |
+| **Dashboard access** | No | Yes |
+| **Assigned to shifts / routes** | Yes | No |
+
+## Employee record fields
+
+Every employee record contains a set of required and optional fields.
+
+### Required fields
+
+<ParamField body="firstName" type="string" required>
+  The employee's given name.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  The employee's family name.
+</ParamField>
+
+<ParamField body="username" type="string" required>
+  A unique username the employee uses to log in to the employee portal. See [Generating a username](#generating-a-username) for the auto-suggest helper.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The employee's login password. Stored securely and never returned in API responses.
+</ParamField>
+
+### Optional fields
+
+<ParamField body="pin" type="string">
+  A numeric PIN used for quick kiosk check-ins. Must be unique across your organization. Leave blank if you are not using PIN-based attendance.
+</ParamField>
+
+<ParamField body="email" type="string">
+  The employee's email address. Used for notifications when enabled.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  The employee's phone number.
+</ParamField>
+
+<ParamField body="department" type="string">
+  Free-text department label (for example, `"Warehouse"` or `"Front Desk"`). Used for filtering and reporting.
+</ParamField>
+
+## Creating an employee
+
+### From the dashboard
+
+<Steps>
+  <Step title="Open the Employees page">
+    In the sidebar, navigate to **Workforce → Employees**, then click **Add Employee**.
+  </Step>
+  <Step title="Fill in the required fields">
+    Enter the employee's first name, last name, username, and a temporary password. Use the username suggestion tool (see below) if you are unsure what format to use.
+  </Step>
+  <Step title="Add optional details">
+    Optionally set a PIN, email address, phone number, and department.
+  </Step>
+  <Step title="Save the record">
+    Click **Create Employee**. The record is created immediately and the employee can log in right away.
+  </Step>
+</Steps>
+
+### Via the API
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/employees \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "username": "jane.smith",
+    "password": "Temp@1234",
+    "pin": "7291",
+    "email": "jane.smith@example.com",
+    "department": "Warehouse"
+  }'
+```
+
+A successful response returns the full `EmployeeRecord` object including the system-assigned `id` and `organizationId`.
+
+## Generating a username
+
+StaffInOut can suggest a username based on the employee's full name so you do not have to type one manually.
+
+```bash
+GET /api/v1/employees/generate-username?fullname=Jane+Smith
+```
+
+The endpoint returns a formatted suggestion such as `jane.smith` or `jsmith` that is guaranteed to be available in your organization at the time of the call.
+
+You can also verify a specific username or PIN before submitting the create form:
+
+```bash
+# Check whether a username is already taken
+GET /api/v1/employees/check-username?username=jane.smith
+
+# Check whether a PIN is already in use
+GET /api/v1/employees/check-pin?pin=7291
+```
+
+Both endpoints return a boolean `available` field.
+
+## The employee login portal
+
+Employees log in at:
+
+```
+https://app.staffinout.com/{lang}/org/{slug}/auth/sign-in
+```
+
+Replace `{lang}` with the locale code (for example, `en`) and `{slug}` with your organization's unique slug. You can find your organization slug in **Settings → Organization**.
+
+<Warning>
+  Employees must sign in to the employee portal before they can scan any QR codes. Scanning a QR code without an active session will prompt the employee to log in first.
+</Warning>
+
+## Bulk importing employees
+
+If you are onboarding a large team, you can create multiple employee records at once by uploading an XLSX file.
+
+<Steps>
+  <Step title="Download the template">
+    On the **Employees** page, click **Import** and then **Download Template** to get the correctly formatted spreadsheet.
+  </Step>
+  <Step title="Fill in the spreadsheet">
+    Each row represents one employee. Fill in at minimum the required columns: `firstName`, `lastName`, `username`, and `password`.
+  </Step>
+  <Step title="Upload the file">
+    Click **Import**, select your completed XLSX file, and click **Upload**. StaffInOut validates each row and reports any errors before committing the import.
+  </Step>
+</Steps>
+
+<Note>
+  Rows with validation errors are skipped. The import report shows exactly which rows failed and why, so you can correct them and re-upload only the failed rows.
+</Note>
+
+## Exporting employee data
+
+To export your employee list, click **Export** on the Employees page. StaffInOut downloads an XLSX file containing all visible records based on your current filters.
+
+## Filtering and searching employees
+
+Use the filter bar to narrow the employee list:
+
+| Filter | Description |
+|---|---|
+| **Status** | Show only active or inactive employees (`isActive`) |
+| **Department** | Filter by one or more department labels |
+| **Created from** | Show employees created on or after this date (`createdAtFrom`) |
+| **Created to** | Show employees created on or before this date (`createdAtTo`) |
+
+You can combine multiple filters and the results update in real time.
+
+## Activating and deactivating employees
+
+Deactivating an employee prevents them from logging in and scanning without permanently deleting their records or history.
+
+<Steps>
+  <Step title="Open the employee record">
+    Click the employee's name on the Employees page.
+  </Step>
+  <Step title="Toggle their status">
+    Use the **Active / Inactive** toggle in the top-right corner of the record, then confirm the change.
+  </Step>
+</Steps>
+
+To reactivate an employee, filter by **Inactive**, open their record, and toggle them back to **Active**.
+
+## Viewing time assignments
+
+Each employee can be assigned to one or more [Shifts](/workforce/shifts) and [Routes](/workforce/routes). To see all current assignments for a specific employee:
+
+```bash
+GET /api/v1/employees/:employeeId/time-assignments
+```
+
+This returns the list of shifts and routes the employee is currently linked to, which you can also review on the **Time Assignments** tab of the employee detail page.
+
+## Viewing employee history
+
+StaffInOut keeps a full audit trail of every change made to an employee record — including who made the change and when.
+
+```bash
+GET /api/v1/employees/:employeeId/history
+```
+
+You can also view this log on the **History** tab of the employee detail page. The log shows field-level diffs so you can see exactly what changed in each update.
+
+## Updating an employee record
+
+All fields are optional in an update request, so you can patch only the fields that need to change:
+
+```bash
+curl -X PATCH https://app.staffinout.com/api/v1/employees/:employeeId \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "department": "Front Desk",
+    "phone": "+1-555-0100"
+  }'
+```

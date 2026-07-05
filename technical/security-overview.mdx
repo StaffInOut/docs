@@ -1,0 +1,160 @@
+---
+title: "Security Overview: How StaffInOut Protects Your Data"
+sidebarTitle: "Security Overview"
+description: "StaffInOut protects data through encrypted passwords, server-side sessions, rate limiting, and geofencing. Overview of security controls."
+---
+
+Security is built into StaffInOut at every layer — from how credentials are stored, to how sessions are managed, to how physical access events are validated. This page provides a high-level overview of the security controls implemented in the platform. Detailed breakdowns of authentication and authorization are in their respective sections.
+
+<Info>
+  No biometric data (fingerprints, facial recognition, retinal scans, etc.) is collected, processed, or stored anywhere in the StaffInOut platform.
+</Info>
+
+---
+
+## Password Security
+
+All passwords — for both **user accounts** (admins/managers) and **employee PINs** — are stored using **bcryptjs**, an adaptive hashing algorithm designed to be computationally expensive and resistant to brute-force and rainbow table attacks.
+
+- **No plaintext passwords** are stored or logged anywhere in the system.
+- The bcrypt **work factor** is configurable and can be increased over time as hardware improves.
+- Passwords are **never returned** in API responses — the `passwordHash` field is explicitly excluded from all serializers.
+
+---
+
+## Session Security
+
+StaffInOut does not use JWTs stored in localStorage. Instead, sessions are managed server-side:
+
+| Control | Implementation |
+|---------|---------------|
+| Session storage | Redis (server-side, not in the cookie) |
+| Session identifier transport | HTTP-only, Secure cookie |
+| Cookie names | `staffio_session`, `staffio_employee_session`, `staffio_device_token` |
+| Client-side access | ❌ Cookies are inaccessible to JavaScript (`HttpOnly` flag) |
+| Session invalidation | Deleting the Redis key immediately invalidates the session |
+
+Because session data lives in Redis rather than in a self-contained token, sessions can be **instantly revoked** by the server — for example, when an account is deactivated or a device is unpaired — without waiting for a token expiry time.
+
+---
+
+## Rate Limiting
+
+Sensitive endpoints — particularly login, password reset, and PIN entry — are protected by **rate limiting** implemented using Redis sliding-window counters. This prevents:
+
+- Brute-force attacks against passwords or PINs
+- Credential stuffing attacks
+- Automated account enumeration
+
+Rate limit thresholds are applied per IP address and per account identifier.
+
+---
+
+## Email Verification
+
+User accounts require **email verification** before login is permitted. The verification flow:
+
+1. A time-limited, single-use verification link is sent to the user's email address.
+2. The link contains a cryptographic token.
+3. Clicking the link marks the email as verified in the database.
+4. Unverified accounts cannot authenticate.
+
+This prevents account registration with email addresses the registrant does not control.
+
+---
+
+## Password Reset Security
+
+Password reset tokens are designed to be safe even if an attacker gains temporary access to a user's email inbox:
+
+- Tokens are **single-use** — they are invalidated immediately upon use.
+- Tokens are **time-limited** — they expire after a short window.
+- Tokens are **cryptographically random** — they cannot be guessed or predicted.
+- After a successful reset, all existing sessions for that account are **invalidated** in Redis.
+
+---
+
+## Geofence Enforcement
+
+When a `Location` has GPS coordinates and a radius configured, the server enforces geofencing on every access event:
+
+```
+Employee submits check-in with GPS coordinates
+        │
+        ▼
+Server computes distance between reported coordinates and location center
+        │
+        ├─ Within radius → event is recorded ✅
+        └─ Outside radius → OUT_OF_GEOFENCE error ❌
+```
+
+Geofence validation occurs **server-side** — client-reported GPS coordinates are used as input but the enforcement decision is made on the server. This means a compromised or modified client cannot bypass geofencing by reporting false coordinates without the server detecting the discrepancy.
+
+---
+
+## Input Validation
+
+All API endpoints validate incoming request data using **Zod schemas** before any database access occurs. This provides:
+
+- **Type safety** — unexpected types are rejected at the boundary
+- **Injection prevention** — all values are validated against an explicit schema before being passed to Drizzle ORM's parameterized queries
+- **Structured error responses** — invalid inputs receive a 422 response with details, not a raw server error
+
+---
+
+## Role-Based Access Control
+
+StaffInOut enforces a two-level role system:
+
+- **Platform roles** (`saasRole`): distinguish StaffInOut platform staff (`admin`) from organization users (`user`)
+- **Organization roles** (`orgRole`): distinguish organization owners from members
+- **Employee sessions**: scoped to a single organization and cannot access administrative routes
+
+A middleware chain ensures that every request is evaluated against the appropriate role before any business logic executes. See [Authorization Model](/technical/authorization-model) for full details.
+
+---
+
+## Subscription Entitlement Enforcement
+
+When an organization exceeds its plan limits (number of employees, locations, or users), the server returns an `ENTITLEMENT_DENIED` error. Enforcement happens in the authorization middleware layer, before any write operation is committed to the database. This prevents plan limits from being bypassed through concurrent requests or API manipulation.
+
+---
+
+## Device Authentication
+
+Kiosk devices are authenticated using a **hashed secret** stored in the `Device` record. The device authentication flow:
+
+- Devices receive their authentication secret during the pairing process (over WebSocket).
+- The secret is stored as a hash — the plaintext is never persisted.
+- An `authVersion` counter is maintained per device. Re-pairing increments the version, which invalidates all previously issued tokens for that device.
+- Device tokens are transported via the `staffio_device_token` HTTP-only cookie.
+
+---
+
+## Security Checklist for Operators
+
+When deploying StaffInOut, ensure the following:
+
+<AccordionGroup>
+  <Accordion title="Network security">
+    - Run the application behind a TLS-terminating reverse proxy (Caddy, nginx, etc.)
+    - Ensure PostgreSQL and Redis are not accessible from the public internet
+    - Use firewall rules or private networking to restrict database access to the application container only
+  </Accordion>
+
+  <Accordion title="Credential management">
+    - Use strong, randomly generated passwords for PostgreSQL and Redis
+    - Store all secrets in your deployment platform's secret management system
+    - Rotate the Redis password and database credentials periodically
+    - Use a dedicated Resend API key scoped to StaffInOut only
+  </Accordion>
+
+  <Accordion title="Operational hygiene">
+    - Monitor Redis memory usage — exhausted Redis will affect session availability
+    - Configure PostgreSQL backups and test restoration
+    - Review access logs regularly for anomalous patterns
+    - Keep the application container image up to date to pick up dependency security patches
+  </Accordion>
+</AccordionGroup>
+
+For a detailed breakdown of the technical and organizational security measures relevant to data protection compliance, see [Security Measures](/legal/security-measures).

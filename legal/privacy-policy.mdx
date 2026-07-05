@@ -1,0 +1,203 @@
+---
+title: "StaffInOut Privacy Policy (Draft)"
+sidebarTitle: "Privacy Policy"
+description: "Draft privacy policy for StaffInOut covering data categories, processing purposes, legal bases, and data subject rights under GDPR and KVKK."
+---
+
+This Privacy Policy describes how **[REQUIRED INPUT: Company Legal Name]** ("StaffInOut", "we", "us", or "our") collects, uses, stores, and protects personal data when you use the StaffInOut workforce attendance platform. It applies to organization administrators and managers ("users"), employees of organizations that use the platform ("employees"), and visitors who check in at an organization's locations.
+
+<Warning>
+This page is a draft prepared for informational and documentation purposes only. It does not constitute legal advice and must be reviewed by qualified legal counsel before publication or use.
+</Warning>
+
+---
+
+## 1. Data Controller
+
+The data controller for personal data processed through the StaffInOut platform is:
+
+**[REQUIRED INPUT: Company Legal Name]**
+**[REQUIRED INPUT: Registered Address, City, Country, Postal Code]**
+**[REQUIRED INPUT: Company Registration Number]**
+**Privacy contact:** [REQUIRED INPUT: privacy@yourdomain.com]
+
+<Note>
+  For personal data relating to **employees and visitors** of organizations using StaffInOut, the employing organization is the independent data controller. StaffInOut processes such data on the organization's behalf as a data processor. See our [Data Processing Overview](/legal/data-processing) for details.
+</Note>
+
+---
+
+## 2. Personal Data We Collect
+
+We collect and process the following categories of personal data:
+
+### 2.1 User Account Data (Administrators & Managers)
+
+| Data | Purpose |
+|------|---------|
+| First name, last name | Account identification, communications |
+| Email address | Login, email verification, notifications |
+| Password (hashed only, never plaintext) | Authentication |
+| Phone number (optional) | Account recovery, notifications |
+| IP address | Security monitoring, rate limiting |
+| Browser and device information (user agent) | Security logging, device identification |
+
+### 2.2 Employee Data
+
+| Data | Purpose |
+|------|---------|
+| First name, last name | Identification in attendance records |
+| Username | Kiosk credential login |
+| PIN (hashed only) | Kiosk PIN-based check-in |
+| Email address (optional) | Notifications, leave request communications |
+| Phone number (optional) | Notifications |
+| Department | HR organization and reporting |
+| Employment start and end dates | HR record management |
+| GPS coordinates (if geofencing enabled) | Geofence validation at check-in; not stored separately |
+| Attendance timestamps (entry/exit/check events) | Attendance tracking |
+
+### 2.3 Visitor Data
+
+| Data | Purpose |
+|------|---------|
+| First name, last name | Visitor log |
+| Email address (optional) | Visitor record |
+| Phone number (optional) | Visitor record |
+| Company name (optional) | Visitor log |
+| Visit notes | Operational records |
+| Attendance timestamps | Visitor access records |
+
+### 2.4 Technical Data
+
+| Data | Purpose |
+|------|---------|
+| Session identifiers (stored server-side in Redis) | Authentication state |
+| Device information (browser, OS, device type) | Device pairing records |
+| Last-seen timestamps for devices | Security monitoring |
+
+<Note>
+  **No biometric data is collected.** StaffInOut does not process fingerprints, facial geometry, voice patterns, retinal scans, or any other biometric identifiers. Attendance is recorded through PIN codes, QR code scans, and optional GPS geofencing only.
+</Note>
+
+---
+
+## 3. Processing Purposes and Legal Bases
+
+### 3.1 For Organization Users (Admins/Managers)
+
+| Purpose | Legal Basis |
+|---------|-------------|
+| Providing access to the StaffInOut platform and dashboard | Performance of contract (Art. 6(1)(b) GDPR) |
+| User authentication and session management | Legitimate interests — platform security (Art. 6(1)(f) GDPR) |
+| Sending account verification and password reset emails | Performance of contract (Art. 6(1)(b) GDPR) |
+| Security monitoring and rate limiting | Legitimate interests — fraud and abuse prevention (Art. 6(1)(f) GDPR) |
+
+### 3.2 For Employees
+
+| Purpose | Legal Basis |
+|---------|-------------|
+| Recording attendance and access events | Legitimate interests of the employing organization / performance of employment contract |
+| Shift assignment and schedule management | Legitimate interests of the employing organization |
+| Leave request management | Legal obligation (labour law compliance) / legitimate interests |
+| Geofence validation at check-in (if enabled) | Legitimate interests — operational security and attendance integrity |
+
+### 3.3 For Visitors
+
+| Purpose | Legal Basis |
+|---------|-------------|
+| Recording visitor check-in and check-out | Legitimate interests — site security and visitor management |
+| Maintaining visitor logs | Legal obligation / legitimate interests |
+
+### 3.4 Optional Processing (Consent-Based)
+
+For any optional features not required for core functionality (e.g., optional email notifications), we rely on **consent** as the legal basis. You may withdraw consent at any time without affecting the lawfulness of prior processing.
+
+---
+
+## 4. Data Retention
+
+We retain personal data only as long as necessary for the purposes described above. See our [Data Retention Policy](/legal/data-retention) for the full retention schedule.
+
+As a general guide:
+- **User account data**: retained for the duration of the account and for **[REQUIRED INPUT: period]** after closure
+- **Employee records**: retained for **[REQUIRED INPUT: period]** after employment ends
+- **Attendance events**: retained for **[REQUIRED INPUT: period]**
+- **Visitor records**: retained for **[REQUIRED INPUT: period]**
+
+---
+
+## 5. Data Transfers
+
+StaffInOut may transfer personal data to the following categories of recipients:
+
+- **Subprocessors**: third-party services used to deliver the platform (see [Subprocessors](/legal/subprocessors))
+- **Your organization**: as the data controller for employee and visitor data
+- **Competent authorities**: where required by law or to protect our legal rights
+
+We do not sell personal data to third parties for advertising or marketing purposes.
+
+### International Transfers
+
+**[REQUIRED INPUT: List all countries to which personal data is transferred and the transfer mechanism used, e.g., EU Standard Contractual Clauses (SCCs), adequacy decisions, or Binding Corporate Rules. If all processing occurs within a single country, state this explicitly.]**
+
+---
+
+## 6. Your Rights
+
+Depending on your location, you may have the following rights regarding your personal data:
+
+| Right | Description |
+|-------|-------------|
+| **Access** | Request a copy of the personal data we hold about you |
+| **Rectification** | Request correction of inaccurate or incomplete data |
+| **Erasure** | Request deletion of your personal data ("right to be forgotten") |
+| **Restriction** | Request that we limit processing of your data |
+| **Portability** | Receive your data in a structured, machine-readable format |
+| **Objection** | Object to processing based on legitimate interests |
+| **Withdraw consent** | Withdraw consent for consent-based processing at any time |
+
+To exercise any of these rights, see [Data Subject Rights](/legal/data-subject-rights) or contact us at **[REQUIRED INPUT: privacy@yourdomain.com]**.
+
+---
+
+## 7. Security
+
+We implement appropriate technical and organizational measures to protect your personal data against unauthorized access, loss, or disclosure. See our [Security Measures](/legal/security-measures) page for details.
+
+Key measures include:
+- Passwords stored using bcryptjs (never in plaintext)
+- Server-side sessions in Redis; session tokens transmitted via HTTP-only, Secure cookies
+- Rate limiting on authentication endpoints
+- Input validation using Zod schemas on all API endpoints
+- Role-based access control restricting data access by role
+
+---
+
+## 8. Cookies
+
+StaffInOut uses strictly necessary session cookies to provide authentication functionality. No advertising or analytics cookies are used. See our [Cookie Policy](/legal/cookie-policy) for full details.
+
+---
+
+## 9. Children's Data
+
+StaffInOut is a business-to-business workforce management platform. We do not knowingly collect personal data from individuals under the age of 16 (or the applicable age threshold in the relevant jurisdiction). If you believe we have inadvertently collected data about a minor, please contact us immediately at **[REQUIRED INPUT: privacy@yourdomain.com]**.
+
+---
+
+## 10. Changes to This Policy
+
+We may update this Privacy Policy from time to time. When we make material changes, we will notify you by email or by displaying a prominent notice on the platform. The "last updated" date at the top of this policy reflects the most recent revision.
+
+**Last updated:** [REQUIRED INPUT: Date]
+
+---
+
+## 11. Contact
+
+For privacy-related questions, data subject requests, or to report a concern:
+
+**[REQUIRED INPUT: Company Legal Name]**
+**[REQUIRED INPUT: Address]**
+**Email:** [REQUIRED INPUT: privacy@yourdomain.com]
+**[REQUIRED INPUT: Data Protection Officer name and contact, if applicable]**

@@ -1,0 +1,166 @@
+---
+title: "Attendance Entry Methods: QR, PIN, and Form Login"
+sidebarTitle: "Entry Methods"
+description: "Configure how employees check in at each location. StaffInOut supports dynamic QR codes, static QR codes, PIN entry, and username-password forms."
+---
+
+StaffInOut gives you four ways for employees to record their attendance — from rotating QR codes on a kiosk screen to a simple PIN pad. You can enable one or more of these entry methods on each Location Group, mixing and matching them to suit your hardware setup and security requirements.
+
+<Note>
+  Entry methods are configured at the **Location Group** level. Every location inside the same group shares the same set of enabled strategies.
+</Note>
+
+## Comparison of Entry Methods
+
+| Strategy | Hardware Needed | Employee Action | Notes |
+|---|---|---|---|
+| Dynamic QR | Kiosk display | Scans QR with phone | Most secure — code rotates periodically |
+| Static QR | Printed or fixed QR image | Scans QR with phone | Simpler setup, no screen required |
+| Form | Kiosk or personal device | Enters username + password | Works without a smartphone |
+| PIN | Kiosk keypad or touchscreen | Enters a short numeric PIN | Requires PIN login to be enabled in organisation settings |
+
+## Dynamic QR
+
+A **Dynamic QR** code is displayed on a kiosk screen and refreshes automatically at a regular interval. When an employee arrives, they open the StaffInOut mobile app (or camera), scan the on-screen code, and their check-in is recorded instantly.
+
+Because the token embedded in the QR code rotates, old screenshots or replayed codes cannot be used to fake a check-in — making this the most secure option for shared kiosk deployments.
+
+**When to use it:** any location where a dedicated screen (tablet, TV, e-ink display) can be left running. Pairs well with [Device Management](/attendance/device-management).
+
+### How the scan works
+
+The employee's device submits the scanned token along with their current GPS coordinates (if geofencing is enabled):
+
+```bash
+POST /api/v1/access/scan
+```
+
+```json
+{
+  "locationId": "loc_01habc",
+  "qrToken": "<rotated-token>",
+  "qrType": "dynamicQr",
+  "latitude": 51.5074,
+  "longitude": -0.1278
+}
+```
+
+## Static QR
+
+A **Static QR** code does not change. You generate it once, then print it or display it anywhere — on a poster, a door sticker, or a permanent screen. Employees scan it with their phone to check in.
+
+**When to use it:** locations where you cannot run a powered display, such as outdoor sites, job-board kiosks, or secondary entrances.
+
+<Warning>
+  Because the code never rotates, a screenshot of the QR is just as valid as scanning the original. Only use static QR in environments where physical access already controls who can reach the code.
+</Warning>
+
+### How the scan works
+
+```bash
+POST /api/v1/access/scan
+```
+
+```json
+{
+  "locationId": "loc_01habc",
+  "qrToken": "<static-token>",
+  "qrType": "staticQr",
+  "latitude": 51.5074,
+  "longitude": -0.1278
+}
+```
+
+## Form (Username & Password)
+
+The **Form** strategy presents a login form — either on a shared kiosk screen or on the employee's own device — where the employee types their username and password to record attendance.
+
+**When to use it:** locations where employees do not carry smartphones, or as a fallback when a phone's camera is unavailable.
+
+```bash
+POST /api/v1/access/credentials
+```
+
+```json
+{
+  "locationId": "loc_01habc",
+  "username": "jane.doe",
+  "password": "••••••••"
+}
+```
+
+<Tip>
+  Combine the Form strategy with geofencing to ensure employees can only submit credentials when they are physically at the location.
+</Tip>
+
+## PIN
+
+The **PIN** strategy lets an employee enter a short numeric code on a kiosk keypad or touchscreen. This is the fastest option for high-throughput entry points such as factory floors or retail stockrooms.
+
+**When to use it:** environments where speed matters and all employees have a pre-assigned PIN.
+
+<Note>
+  PIN login must be **enabled at the organisation level** before it appears as an option on the kiosk. An administrator can toggle this in **Settings → Organisation → Employee PIN Login**.
+</Note>
+
+```bash
+POST /api/v1/access/pin
+```
+
+```json
+{
+  "locationId": "loc_01habc",
+  "pin": "7391"
+}
+```
+
+## Discovering Active Strategies — `/api/v1/access/prepare`
+
+Before rendering its check-in interface, a kiosk or device calls the **prepare** endpoint to find out which login strategies are currently enabled for a location:
+
+```bash
+GET /api/v1/access/prepare?locationId=loc_01habc
+```
+
+**Response**
+
+```json
+{
+  "locationId": "loc_01habc",
+  "locationName": "Main Entrance",
+  "locationGroupId": "grp_01hxyz",
+  "locationGroupName": "Head Office",
+  "organizationName": "Acme Corp",
+  "organizationSlug": "acme-corp",
+  "organizationId": "org_01hdef",
+  "loginStrategies": {
+    "dynamicQr": true,
+    "staticQr": false,
+    "form": true,
+    "pin": false
+  },
+  "isPaired": true,
+  "deviceId": "dev_01hghi"
+}
+```
+
+The kiosk uses the `loginStrategies` object to show only the tabs or buttons that are relevant — so employees are never presented with a method that has been disabled. The `isPaired` flag indicates whether this device has been linked to your organisation through the [Device Management](/attendance/device-management) pairing flow.
+
+## Enable or Disable Strategies on a Group
+
+Update the active strategies for a Location Group through the entry-types endpoint:
+
+```bash
+PATCH /api/v1/locations/:locationId/entry-types
+```
+
+Pass the `loginStrategiesMask` that encodes your desired combination of strategies. Changes take effect immediately — all kiosks in that group will reflect the new configuration on their next call to `/api/v1/access/prepare`.
+
+## Other Recorded Entry Types
+
+In addition to the four interactive strategies above, StaffInOut records two additional entry types in the activity log for audit purposes:
+
+- **credentials** — username and password submission captured via the API directly (distinct from the kiosk form)
+- **manual** — a check-in or check-out that an administrator or manager recorded on behalf of an employee
+
+These types appear in access reports but cannot be set as interactive kiosk strategies.

@@ -1,72 +1,183 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "StaffInOut",
+  "theme": "almond",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
-  },
-  "favicon": "/favicon.svg",
-  "navigation": {
-    "pages": [
-      {
-        "group": "Getting Started",
-        "pages": [
-          "index",
-          "quickstart"
-        ]
-      }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
+    "primary": "#64748c",
+    "light": "#04db83",
+    "dark": "#040404"
   },
   "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
+    "light": "https://media.brand.dev/684e56d3-204a-4803-a7b7-f51a79cbe5e1.svg",
+    "dark": "https://media.brand.dev/684e56d3-204a-4803-a7b7-f51a79cbe5e1.svg"
+  },
+  "favicon": "https://media.brand.dev/c91dc777-0527-44fe-bc2e-83ace150e947.png",
+  "font": {
+    "headings": { "family": "Public Sans" },
+    "body": { "family": "Public Sans" }
   },
   "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
     "primary": {
       "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
+      "label": "Sign Up",
+      "href": "https://app.staffinout.com"
     }
   },
-  "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "introduction",
+              "key-concepts",
+              "faq"
+            ]
+          },
+          {
+            "group": "Get Started",
+            "pages": [
+              "getting-started/registration",
+              "getting-started/organization-setup",
+              "getting-started/inviting-team-members"
+            ]
+          },
+          {
+            "group": "Attendance",
+            "pages": [
+              "attendance/locations",
+              "attendance/login-strategies",
+              "attendance/device-management",
+              "attendance/visitor-access"
+            ]
+          },
+          {
+            "group": "Workforce",
+            "pages": [
+              "workforce/employees",
+              "workforce/shifts",
+              "workforce/routes",
+              "workforce/leave-management"
+            ]
+          },
+          {
+            "group": "Reports",
+            "pages": [
+              "reports/activity-log",
+              "reports/timesheet",
+              "reports/route-compliance",
+              "reports/leave-balance"
+            ]
+          },
+          {
+            "group": "Organization",
+            "pages": [
+              "organization/settings",
+              "organization/billing",
+              "organization/subscriptions",
+              "organization/members"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Introduction",
+            "pages": [
+              "api/overview",
+              "api/authentication",
+              "api/errors",
+              "api/pagination"
+            ]
+          },
+          {
+            "group": "Auth",
+            "pages": [
+              "api/auth/sign-in",
+              "api/auth/sign-up",
+              "api/auth/employee-auth"
+            ]
+          },
+          {
+            "group": "Core Resources",
+            "pages": [
+              "api/employees",
+              "api/locations",
+              "api/shifts",
+              "api/routes",
+              "api/visitors"
+            ]
+          },
+          {
+            "group": "Access & Reporting",
+            "pages": [
+              "api/access",
+              "api/leave-requests",
+              "api/reports",
+              "api/devices"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Technical",
+        "groups": [
+          {
+            "group": "Architecture",
+            "pages": [
+              "technical/architecture",
+              "technical/data-model",
+              "technical/environment-variables",
+              "technical/deployment"
+            ]
+          },
+          {
+            "group": "Security",
+            "pages": [
+              "technical/security-overview",
+              "technical/authentication-security",
+              "technical/authorization-model"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Legal",
+        "groups": [
+          {
+            "group": "Legal Overview",
+            "pages": [
+              "legal/overview",
+              "legal/privacy-policy",
+              "legal/cookie-policy",
+              "legal/terms-of-use"
+            ]
+          },
+          {
+            "group": "Data & Compliance",
+            "pages": [
+              "legal/data-processing",
+              "legal/gdpr",
+              "legal/kvkk",
+              "legal/data-subject-rights",
+              "legal/data-retention",
+              "legal/subprocessors"
+            ]
+          },
+          {
+            "group": "Security & Incidents",
+            "pages": [
+              "legal/security-measures",
+              "legal/incident-response",
+              "legal/documentation-audit"
+            ]
+          }
+        ]
+      }
     ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
   }
 }

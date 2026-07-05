@@ -1,0 +1,137 @@
+---
+title: "Route Compliance Report: Track Patrol and Field Visits"
+sidebarTitle: "Route Compliance"
+description: "Monitor how accurately employees complete assigned routes. View compliance scores, missed steps, and out-of-order visits per patrol run."
+---
+
+The Route Compliance report measures how faithfully each employee followed their assigned route during a given run. Whether your team performs security patrols, facility inspections, or scheduled field visits, this report tells you exactly which steps were completed, which were missed, and whether the sequence was followed correctly — all expressed as a single compliance score.
+
+<Info>
+  Routes and their steps are configured in the Routes section of StaffInOut. Each route defines an ordered list of checkpoints an employee must scan through. See the [Routes setup guide](/workforce/routes) for details on creating and assigning routes.
+</Info>
+
+## What route compliance measures
+
+A **route run** is a single instance of an employee executing an assigned route. It begins when the employee scans the first checkpoint and ends either when all steps are completed or when the run is closed by timeout, abandonment, or cancellation.
+
+For each run, the report answers:
+- How many steps were expected vs. how many were matched?
+- Were any steps visited out of order?
+- Did the employee revisit any checkpoints?
+- What was the final compliance score?
+
+## Run statuses
+
+| Status | Description |
+|---|---|
+| `in_progress` | The run is currently active. The employee has started but not yet completed all steps. |
+| `completed` | The employee scanned all expected checkpoints and the run was closed successfully. |
+| `abandoned` | The run was manually stopped before completion, typically by the employee or a supervisor. |
+| `abandoned_timeout` | The run was automatically closed because the employee exceeded the allowed time without completing it. |
+| `canceled` | The run was administratively canceled (e.g., due to a scheduling change). |
+
+<Note>
+  Runs with a status of `in_progress` are included in the report but their compliance score is provisional until the run ends.
+</Note>
+
+## Key metrics per run
+
+| Field | Description |
+|---|---|
+| `expectedStepCount` | The total number of checkpoints defined in the route. |
+| `matchedStepCount` | The number of checkpoints the employee successfully scanned. |
+| `missedStepCount` | Checkpoints that were never scanned during the run (`expectedStepCount − matchedStepCount`). |
+| `revisitCount` | How many times the employee scanned a checkpoint that had already been completed. Revisits do not increase `matchedStepCount`. |
+| `outOfOrderCount` | The number of steps that were scanned in the wrong sequence relative to the route definition. |
+| `complianceScore` | A score from 0 to 100 representing overall route adherence (see below). |
+
+### Understanding the compliance score
+
+The `complianceScore` is a 0–100 index that reflects how closely the employee followed the route as designed:
+
+- **100** — all steps were matched, in the correct order, with no revisits
+- **Deductions** are applied for each missed step, out-of-order scan, and revisit, weighted against the total expected step count
+- **0** — no steps were matched, or the run was abandoned immediately
+
+Use the compliance score to quickly identify runs that need review without having to inspect every step individually.
+
+<Tip>
+  Sort by `complianceScore` ascending to surface your lowest-performing runs first. Investigate runs below a threshold (e.g., below 80) as part of your regular compliance review.
+</Tip>
+
+## Filtering the report
+
+<ParamField query="reportDate" type="string">
+  Any date within the desired month in `YYYY-MM-DD` format. Limits results to runs that started within that calendar month.
+</ParamField>
+
+<ParamField query="routeId" type="array">
+  Filter to runs belonging to one or more specific routes.
+</ParamField>
+
+<ParamField query="employeeId" type="array">
+  Filter to runs performed by specific employees.
+</ParamField>
+
+<ParamField query="isActive" type="array of boolean">
+  Filter by employee active status. Useful for excluding deactivated employees from current compliance reviews.
+</ParamField>
+
+<ParamField query="status" type="array">
+  Filter by run status. Options: `in_progress`, `completed`, `abandoned`, `abandoned_timeout`, `canceled`.
+</ParamField>
+
+## Exporting the Route Compliance report
+
+Export all filtered run data as an Excel file (`.xlsx`). Each row in the export corresponds to one run and includes all the metrics above.
+
+```http
+GET /api/v1/reports/route-compliance/export?format=xlsx
+```
+
+Example with filters applied:
+
+```http
+GET /api/v1/reports/route-compliance/export?format=xlsx&reportDate=2025-06-01&status=completed&status=abandoned
+```
+
+### Example: fetch route compliance for a specific month
+
+```http
+GET /api/v1/reports/route-compliance?reportDate=2025-06-01&status=completed
+Authorization: Bearer <your_api_token>
+```
+
+**Example response item:**
+
+```json
+{
+  "runId": "run_7pQr2mX",
+  "employeeName": "Ahmed Al-Rashid",
+  "routeName": "Night Security Patrol — Building B",
+  "status": "completed",
+  "expectedStepCount": 10,
+  "matchedStepCount": 9,
+  "missedStepCount": 1,
+  "revisitCount": 0,
+  "outOfOrderCount": 1,
+  "complianceScore": 82,
+  "startedAt": "2025-06-14T23:00:00Z",
+  "endedAt": "2025-06-15T00:45:00Z"
+}
+```
+
+In this example, Ahmed completed 9 of 10 checkpoints (`missedStepCount: 1`) and visited one checkpoint out of sequence (`outOfOrderCount: 1`), resulting in a compliance score of 82.
+
+## Interpreting the results
+
+Use the Route Compliance report to:
+
+- **Identify problem areas** — a consistently missed step may indicate a physical access issue or a training gap
+- **Spot timing violations** — combine this report with the [Activity Log](/reports/activity-log) to see the exact time each step was scanned
+- **Review abandoned runs** — runs with `abandoned_timeout` status indicate the employee did not complete their patrol within the allowed window
+- **Track improvement over time** — export monthly data to compare compliance scores across periods
+
+<Warning>
+  A `complianceScore` of 100 on an `abandoned` or `abandoned_timeout` run is not possible. Always check the `status` field alongside the score to understand the full context of the run.
+</Warning>

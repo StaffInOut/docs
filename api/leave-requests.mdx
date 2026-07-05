@@ -1,0 +1,400 @@
+---
+title: "Leave Requests API: Create and Approve Time Off"
+sidebarTitle: "Leave Requests"
+description: "Create, review, approve, and reject leave requests for employees. Both manager and employee self-service endpoints included."
+---
+
+The Leave Requests API covers the full lifecycle of time-off management in StaffInOut. Managers can create leave requests on behalf of employees, review pending requests, and approve or reject them. Employees can submit their own requests, check the status of existing ones, and withdraw requests that haven't yet been actioned. Both manager and employee self-service paths share the same request and response shapes — they differ only in who is authorized to call them and which records are returned. All requests require a valid `staffio_session` cookie.
+
+## Endpoint summary
+
+### Manager endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/v1/leave-requests` | List all leave requests |
+| `POST` | `/api/v1/leave-requests` | Create a leave request on behalf of an employee |
+| `GET` | `/api/v1/leave-requests/:leaveRequestId` | Get a single leave request |
+| `PATCH` | `/api/v1/leave-requests/:leaveRequestId` | Update a leave request |
+| `POST` | `/api/v1/leave-requests/:leaveRequestId/approve` | Approve a leave request |
+| `POST` | `/api/v1/leave-requests/:leaveRequestId/reject` | Reject a leave request |
+
+### Employee self-service endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/v1/employee/leave-requests` | List the employee's own leave requests |
+| `POST` | `/api/v1/employee/leave-requests` | Submit a new leave request |
+| `GET` | `/api/v1/employee/leave-requests/:leaveRequestId` | Get a specific leave request |
+| `PATCH` | `/api/v1/employee/leave-requests/:leaveRequestId` | Update a pending leave request |
+| `POST` | `/api/v1/employee/leave-requests/:leaveRequestId/withdraw` | Withdraw a leave request |
+
+---
+
+## List leave requests
+
+<br />
+
+**`GET /api/v1/leave-requests`** *(Manager)*  
+**`GET /api/v1/employee/leave-requests`** *(Employee)*
+
+Returns a paginated list of leave requests. The manager endpoint returns requests across the entire organization; the employee endpoint returns only requests belonging to the authenticated employee.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="page" type="number">
+  Page number (1-based). Defaults to `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Records per page. Defaults to `20`.
+</ParamField>
+
+<ParamField query="status" type="string">
+  Filter by request status: `"pending"`, `"approved"`, `"rejected"`, or `"withdrawn"`.
+</ParamField>
+
+<ParamField query="employeeId" type="string">
+  *(Manager only)* Filter requests for a specific employee.
+</ParamField>
+
+<ParamField query="type" type="string">
+  Filter by leave type: `"annual"`, `"sick"`, `"unpaid"`, or `"other"`.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "lr_01def",
+      "organizationId": "org_abc123",
+      "employeeId": "emp_01hx9z",
+      "type": "annual",
+      "reason": "Family vacation",
+      "dates": ["2024-07-15", "2024-07-16", "2024-07-17"],
+      "status": "pending",
+      "createdAt": "2024-06-20T09:00:00Z",
+      "updatedAt": "2024-06-20T09:00:00Z"
+    }
+  ],
+  "meta": {
+    "total": 7,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/leave-requests?status=pending" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Create a leave request
+
+<br />
+
+**`POST /api/v1/leave-requests`** *(Manager)*  
+**`POST /api/v1/employee/leave-requests`** *(Employee)*
+
+Creates a new leave request. When using the manager endpoint, you must specify the `employeeId` the request is for. When using the employee self-service endpoint, the request is automatically attributed to the authenticated employee.
+
+**Auth:** Session cookie required.
+
+### Request body
+
+<ParamField body="employeeId" type="string" required>
+  *(Manager endpoint only)* The ID of the employee this request is for.
+</ParamField>
+
+<ParamField body="type" type="string" required>
+  The type of leave being requested:
+  - `"annual"` — standard paid annual leave.
+  - `"sick"` — medical or sick leave.
+  - `"unpaid"` — unpaid leave of absence.
+  - `"other"` — any other leave type.
+</ParamField>
+
+<ParamField body="dates" type="string[]" required>
+  An array of specific dates the leave covers, each in `"YYYY-MM-DD"` format. Non-consecutive dates are allowed (e.g. to cover a partial week).
+</ParamField>
+
+<ParamField body="reason" type="string">
+  An optional reason or description for the leave request.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "lr_01def",
+    "organizationId": "org_abc123",
+    "employeeId": "emp_01hx9z",
+    "type": "annual",
+    "reason": "Family vacation",
+    "dates": ["2024-07-15", "2024-07-16", "2024-07-17"],
+    "status": "pending",
+    "createdAt": "2024-06-20T09:00:00Z",
+    "updatedAt": "2024-06-20T09:00:00Z"
+  }
+}
+```
+
+```bash
+# Manager creating a request on behalf of an employee
+curl -X POST "https://app.staffinout.com/api/v1/leave-requests" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "employeeId": "emp_01hx9z",
+    "type": "annual",
+    "reason": "Family vacation",
+    "dates": ["2024-07-15", "2024-07-16", "2024-07-17"]
+  }'
+```
+
+```bash
+# Employee submitting their own request
+curl -X POST "https://app.staffinout.com/api/v1/employee/leave-requests" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "sick",
+    "dates": ["2024-06-25"]
+  }'
+```
+
+---
+
+## Get a leave request
+
+<br />
+
+**`GET /api/v1/leave-requests/:leaveRequestId`** *(Manager)*  
+**`GET /api/v1/employee/leave-requests/:leaveRequestId`** *(Employee)*
+
+Retrieves a single leave request by its ID.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="leaveRequestId" type="string" required>
+  The unique ID of the leave request.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/leave-requests/lr_01def" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Update a leave request
+
+<br />
+
+**`PATCH /api/v1/leave-requests/:leaveRequestId`** *(Manager)*  
+**`PATCH /api/v1/employee/leave-requests/:leaveRequestId`** *(Employee)*
+
+Updates a leave request that is still in `"pending"` status. Once a request has been approved, rejected, or withdrawn, it can no longer be edited.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="leaveRequestId" type="string" required>
+  The unique ID of the leave request to update.
+</ParamField>
+
+### Request body
+
+All fields are optional. Provide only the fields you wish to change.
+
+<ParamField body="type" type="string">Updated leave type.</ParamField>
+<ParamField body="reason" type="string">Updated reason.</ParamField>
+<ParamField body="dates" type="string[]">Updated array of leave dates (replaces the existing list).</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/leave-requests/lr_01def" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "dates": ["2024-07-15", "2024-07-16", "2024-07-17", "2024-07-18"],
+    "reason": "Extended family vacation"
+  }'
+```
+
+---
+
+## Approve a leave request
+
+<br />
+
+**`POST /api/v1/leave-requests/:leaveRequestId/approve`** *(Manager only)*
+
+Approves a pending leave request. The request status changes to `"approved"` and the employee is notified if notifications are configured.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="leaveRequestId" type="string" required>
+  The unique ID of the leave request to approve.
+</ParamField>
+
+### Request body
+
+<ParamField body="comment" type="string">
+  An optional approval comment visible to the employee.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/leave-requests/lr_01def/approve" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"comment": "Approved. Enjoy your vacation!"}'
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "lr_01def",
+    "status": "approved",
+    "updatedAt": "2024-06-21T10:30:00Z"
+  }
+}
+```
+
+---
+
+## Reject a leave request
+
+<br />
+
+**`POST /api/v1/leave-requests/:leaveRequestId/reject`** *(Manager only)*
+
+Rejects a pending leave request. The request status changes to `"rejected"`.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="leaveRequestId" type="string" required>
+  The unique ID of the leave request to reject.
+</ParamField>
+
+### Request body
+
+<ParamField body="comment" type="string">
+  An optional rejection reason visible to the employee.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/leave-requests/lr_01def/reject" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"comment": "We are understaffed during this period. Please choose alternate dates."}'
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "lr_01def",
+    "status": "rejected",
+    "updatedAt": "2024-06-21T10:35:00Z"
+  }
+}
+```
+
+---
+
+## Withdraw a leave request
+
+<br />
+
+**`POST /api/v1/employee/leave-requests/:leaveRequestId/withdraw`** *(Employee only)*
+
+Allows an employee to cancel their own leave request. The request must be in `"pending"` status to be withdrawn.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="leaveRequestId" type="string" required>
+  The unique ID of the leave request to withdraw.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/employee/leave-requests/lr_01def/withdraw" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "lr_01def",
+    "status": "withdrawn",
+    "updatedAt": "2024-06-21T11:00:00Z"
+  }
+}
+```
+
+---
+
+## Leave request object reference
+
+<ResponseField name="id" type="string">
+  Unique identifier for the leave request.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  The organization this request belongs to.
+</ResponseField>
+
+<ResponseField name="employeeId" type="string">
+  The ID of the employee the request is for.
+</ResponseField>
+
+<ResponseField name="type" type="string">
+  The leave type: `"annual"`, `"sick"`, `"unpaid"`, or `"other"`.
+</ResponseField>
+
+<ResponseField name="reason" type="string">
+  Optional reason or description provided with the request.
+</ResponseField>
+
+<ResponseField name="dates" type="string[]">
+  Array of dates the leave covers, each in `YYYY-MM-DD` format.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current status of the request: `"pending"`, `"approved"`, `"rejected"`, or `"withdrawn"`.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp when the request was submitted.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp of the most recent status change or edit.
+</ResponseField>

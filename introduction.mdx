@@ -1,0 +1,70 @@
+---
+title: "StaffInOut: Attendance Tracking Without Biometrics"
+sidebarTitle: "Introduction"
+description: "StaffInOut is a workforce attendance platform supporting QR, PIN, and form-based check-ins across multiple locations and organizations."
+---
+
+StaffInOut is a cloud-based workforce attendance platform built for organizations that need accurate, reliable check-in tracking without collecting fingerprints, facial scans, or any other biometric data. Employees check in using QR codes, PINs, or a simple credentials form at defined locations — from a shared office tablet to a browser on any device. HR managers gain a real-time view of who is on-site, while powerful reports surface trends in attendance, overtime, leave usage, and route compliance.
+
+<Note>
+  StaffInOut never collects or processes biometric data. All attendance verification is based on QR codes, PINs, and username/password credentials — keeping your organization compliant and your employees' personal data protected.
+</Note>
+
+## What StaffInOut Does
+
+StaffInOut brings together every layer of workforce attendance management into a single, connected platform. The table below summarizes the core capabilities available to your organization.
+
+| Capability | Description |
+|---|---|
+| **QR Check-In** | Employees scan a Dynamic or Static QR code displayed at a location or kiosk device. |
+| **PIN Check-In** | Employees enter a personal PIN on a shared kiosk without needing a full login. |
+| **Credentials Form** | Employees sign in with their username and password, suitable for unmanned or remote locations. |
+| **Geofenced Locations** | Each location can have GPS coordinates and a radius. Check-ins from outside the geofence are automatically rejected. |
+| **Device Kiosks** | Pair any browser-enabled tablet or display as a dedicated kiosk that shows QR codes or login forms. |
+| **Shift Management** | Define weekly shift schedules with start and end times, then assign employees individually or in bulk. |
+| **Route Compliance** | Create ordered sequences of locations that employees must visit. Each run is scored for accuracy. |
+| **Leave Management** | Employees submit leave requests; managers approve or reject them. Leave days are reflected in timesheets automatically. |
+| **Reporting & Exports** | Generate timesheets, activity logs, and compliance reports. Export to XLSX or PDF. |
+| **AI Guide Assistant** | An in-app AI assistant answers questions about the platform and guides you through setup tasks in real time. |
+
+## Who StaffInOut Is For
+
+StaffInOut is designed for three distinct audiences, each with their own portal and set of tools.
+
+<CardGroup cols={3}>
+  <Card title="HR Managers & Admins" icon="user-tie" href="/getting-started/registration">
+    Configure your organization, create locations and location groups, manage employees, review attendance records, approve leave requests, and export reports. You have full control over every setting.
+  </Card>
+  <Card title="Employees" icon="id-badge" href="/workforce/employees">
+    View your assigned shift, check your leave balance, submit leave requests, and review your personal attendance history — all from a dedicated employee portal without needing admin access.
+  </Card>
+  <Card title="Developers & Integrators" icon="code" href="/api/overview">
+    Use the REST API to automate employee provisioning, pull attendance events into your own systems, trigger check-ins programmatically, and integrate StaffInOut with your existing HR or ERP software.
+  </Card>
+</CardGroup>
+
+## Multi-Organization Support
+
+A single StaffInOut user account can belong to — and switch between — multiple organizations. This is ideal for consultants, group companies, or franchises where one administrator oversees several separate entities. Each organization has its own unique slug, timezone, employee roster, and subscription plan. Switching between organizations takes a single click in the top navigation bar.
+
+<Tip>
+  If you manage more than one organization, you can switch your active session at any time using **Settings → Switch Organization** or via the `POST /api/v1/org/switch` API endpoint.
+</Tip>
+
+## Multi-Language Support
+
+StaffInOut is fully translated into three languages. The interface language is set per user in profile settings and takes effect immediately without a page reload.
+
+| Language | Locale Code |
+|---|---|
+| Turkish | `tr` (default) |
+| English | `en` |
+| German | `de` |
+
+## AI-Powered In-App Guide
+
+StaffInOut includes a built-in AI assistant that answers questions about the platform and walks you through setup steps as you work. You can ask it anything from "How do I add a new location?" to "What does route compliance mean?" — and it will respond with context-aware guidance drawn from this documentation. Look for the **Guide** button in the bottom-right corner of the app.
+
+<Info>
+  The AI guide assistant is available to all users regardless of subscription plan. It does not have access to your organization's private attendance data — it only answers questions about platform features and configuration.
+</Info>

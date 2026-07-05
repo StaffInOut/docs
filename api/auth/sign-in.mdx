@@ -1,0 +1,140 @@
+---
+title: "POST /api/v1/auth/sign-in — User Sign In"
+sidebarTitle: "Sign In"
+description: "Sign in with email and password to obtain a session cookie. Returns the authenticated principal with organization context."
+---
+
+Use this endpoint to authenticate an admin user with their email address and password. A successful request sets the `staffio_session` HTTP-only cookie and returns the authenticated principal, which tells you the user's ID, their platform role, and the organization context they are signed into.
+
+This endpoint is for **admin users** — the people who manage the organization in the StaffInOut dashboard. If you need to authenticate an employee (a worker who clocks in and out), use the [Employee Auth](/api/auth/employee-auth) endpoint instead.
+
+## Endpoint
+
+```
+POST /api/v1/auth/sign-in
+```
+
+## Request body
+
+<ParamField body="email" type="string" required>
+  The email address associated with the account.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The account password.
+</ParamField>
+
+## Response
+
+On success, the API returns HTTP `200` and sets the `staffio_session` cookie. The response body contains the authenticated principal.
+
+<ResponseField name="ok" type="boolean" required>
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="data" type="object" required>
+  The authenticated session principal.
+
+  <Expandable title="data fields">
+    <ResponseField name="id" type="string" required>
+      The unique ID of the authenticated user.
+    </ResponseField>
+    <ResponseField name="saasRole" type="string" required>
+      The user's platform-level role. Either `"admin"` (StaffInOut platform admin) or `"user"` (regular account holder).
+    </ResponseField>
+    <ResponseField name="orgRole" type="string" required>
+      The user's role within the active organization. Either `"owner"` or `"member"`.
+    </ResponseField>
+    <ResponseField name="organizationId" type="string" required>
+      The unique ID of the organization the session is scoped to.
+    </ResponseField>
+    <ResponseField name="organizationSlug" type="string" required>
+      The URL-friendly slug of the active organization. Used as a path segment in organization-scoped API endpoints.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+| Code | HTTP Status | When it occurs |
+|---|---|---|
+| `INVALID_CREDENTIALS` | 401 | The email address or password is incorrect. |
+| `VALIDATION_ERROR` | 400 | The request body is missing required fields or contains invalid values. |
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl -i -X POST https://app.staffinout.com/api/v1/auth/sign-in \
+  -H "Content-Type: application/json" \
+  -c cookies.txt \
+  -d '{
+    "email": "jordan@example.com",
+    "password": "your-password"
+  }'
+```
+
+```typescript TypeScript
+const res = await fetch("https://app.staffinout.com/api/v1/auth/sign-in", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    email: "jordan@example.com",
+    password: "your-password",
+  }),
+});
+
+const body = await res.json();
+
+if (!body.ok) {
+  if (body.error.code === "INVALID_CREDENTIALS") {
+    console.error("Wrong email or password.");
+  }
+  throw new Error(body.error.message);
+}
+
+console.log("Signed in:", body.data.organizationSlug);
+```
+
+</CodeGroup>
+
+### Success response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "usr_01hx9z3k4m",
+    "saasRole": "user",
+    "orgRole": "owner",
+    "organizationId": "org_01hx9z3k4n",
+    "organizationSlug": "acme-corp"
+  }
+}
+```
+
+The response also includes a `Set-Cookie` header that establishes the session:
+
+```
+Set-Cookie: staffio_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/
+```
+
+### Invalid credentials response
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "INVALID_CREDENTIALS",
+    "message": "The email address or password you entered is incorrect.",
+    "i18nKey": "errors.invalidCredentials"
+  },
+  "requestId": "req_01hx9zabc1"
+}
+```
+
+<Note>
+  After signing in, use `GET /api/v1/auth/session` to retrieve the full session summary including organization details, subscription status, and plan limits. The sign-in response intentionally returns only the minimal principal to keep the authentication response lightweight.
+</Note>

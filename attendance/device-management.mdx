@@ -1,0 +1,136 @@
+---
+title: "Pair and Manage Kiosk Devices in StaffInOut"
+sidebarTitle: "Device Management"
+description: "Set up tablets, PCs, or any display as a dedicated attendance kiosk. Devices show QR codes and login forms for employees to check in."
+---
+
+A **device** in StaffInOut is any browser-capable screen — a tablet mounted at reception, a PC in a break room, a phone on a stand, or even an e-ink display — that you dedicate to showing the attendance check-in interface. Employees walk up, scan the QR code or enter their PIN, and their check-in is recorded against that specific device, giving you a clear audit trail of which kiosk was used.
+
+## How Pairing Works
+
+Before a device is trusted by your organisation it goes through a one-time **pairing** process. Pairing links the physical screen to your StaffInOut account so that access events recorded from it carry a verified device ID.
+
+<Steps>
+  <Step title="Open the QR display page on the device">
+    On the device you want to pair, navigate to the StaffInOut QR display URL for the relevant location:
+
+    ```
+    https://app.staffinout.com/display?locationId=loc_01habc
+    ```
+
+    The screen will render the check-in interface and simultaneously register itself as an **unpaired device** in the background using the real-time WebSocket handshake at `/api/v1/devices/pairing/auto`.
+  </Step>
+  <Step title="Find the device in the admin panel">
+    In a separate browser window (logged in as an administrator), go to **Attendance → Devices**. You will see the new device listed with a status of **Pending** — it shows the browser name, operating system, and device type detected from its user-agent string.
+  </Step>
+  <Step title="Pair the device">
+    Click **Pair** next to the pending device. StaffInOut finalises the pairing via:
+
+    ```bash
+    POST /api/v1/devices/pairing/finalize
+    ```
+
+    The device status changes to **Finalized** and the kiosk screen refreshes automatically — no action needed on the device itself.
+  </Step>
+  <Step title="Name the device (optional)">
+    Give the device a recognisable **Display Name** (for example, "Reception Tablet" or "Warehouse Kiosk 2") so it is easy to identify in access reports and the device list.
+  </Step>
+</Steps>
+
+<Note>
+  The pairing flow uses a WebSocket connection (`/api/v1/devices/pairing/auto`) so that the kiosk screen updates in real time the moment an administrator completes the pairing — no manual page refresh is required.
+</Note>
+
+## Pairing Statuses
+
+| Status | Meaning |
+|---|---|
+| `pending` | The device has opened the display page and is waiting to be paired by an administrator |
+| `finalized` | The device is fully paired and trusted by the organisation |
+| `expired` | The pairing window closed before an administrator completed the pairing — open the display page again to restart |
+| `canceled` | An administrator explicitly rejected the pairing request |
+
+## Managing Paired Devices
+
+Navigate to **Attendance → Devices** to see every device that has been paired with your organisation.
+
+### Device details
+
+Each device record contains the following information:
+
+<ParamField body="displayName" type="string">
+  The human-readable label you assign to the device (for example, "Front Door Kiosk").
+</ParamField>
+
+<ParamField body="browserName" type="string">
+  The browser detected on the device (for example, Chrome, Safari, Firefox).
+</ParamField>
+
+<ParamField body="osName" type="string">
+  The operating system detected on the device (for example, Android, iPadOS, Windows).
+</ParamField>
+
+<ParamField body="deviceType" type="string">
+  The device category detected (for example, tablet, desktop, mobile).
+</ParamField>
+
+<ParamField body="lastSeenAt" type="string (ISO 8601)">
+  The timestamp of the most recent activity recorded from this device. Use this to spot kiosks that have gone offline or are no longer in use.
+</ParamField>
+
+<ParamField body="isActive" type="boolean">
+  Whether the device is currently active. Inactive devices do not appear as options when assigning check-in events.
+</ParamField>
+
+### Retrieve devices via API
+
+```bash
+GET /api/v1/devices
+```
+
+Fetch a single device:
+
+```bash
+GET /api/v1/devices/:deviceId
+```
+
+**Example response**
+
+```json
+{
+  "id": "dev_01hghi",
+  "organizationId": "org_01hdef",
+  "displayName": "Reception Tablet",
+  "browserName": "Chrome",
+  "osName": "Android",
+  "deviceType": "tablet",
+  "lastSeenAt": "2024-06-15T09:32:00Z",
+  "isActive": true
+}
+```
+
+## Unpairing a Device
+
+Unpair a device when you retire a kiosk, reassign a screen to a different location, or suspect that a device has been compromised.
+
+```bash
+DELETE /api/v1/devices/:deviceId/pairing
+```
+
+Once unpaired, the device is removed from your active device list. If the screen is still showing the display page, it will be detected as a new **unpaired** device and you can go through the pairing flow again.
+
+<Warning>
+  Unpairing a device does **not** delete its historical access event records. All check-ins that were recorded through that device remain in your Activity Log and reports with the original device ID preserved for audit purposes.
+</Warning>
+
+## Why Pairing Matters
+
+Pairing creates a verified link between a physical screen and your organisation. This matters because:
+
+- **Audit trail** — every access event records the `deviceId` of the kiosk used, so you can see exactly which screen was used for each check-in.
+- **Security** — unpaired screens cannot be associated with your organisation's access events, reducing the risk of spoofed check-ins.
+- **Visibility** — the `lastSeenAt` timestamp lets you monitor kiosk uptime and quickly identify screens that have gone offline.
+
+<Tip>
+  Check the **Last Seen** column regularly to make sure all kiosks are online and checking in. A device that has not been seen for more than a day likely needs attention.
+</Tip>

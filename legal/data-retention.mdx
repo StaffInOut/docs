@@ -1,0 +1,106 @@
+---
+title: "Data Retention Policy for StaffInOut (Draft)"
+sidebarTitle: "Data Retention"
+description: "Draft retention schedule for personal data processed by StaffInOut including employee records, attendance events, and account data."
+---
+
+StaffInOut retains personal data only for as long as is necessary for the purposes for which it was collected and in accordance with applicable legal requirements. This page sets out the retention periods that apply to each category of personal data processed by or through the platform.
+
+<Warning>
+This page is a draft prepared for informational and documentation purposes only. It does not constitute legal advice and must be reviewed by qualified legal counsel before publication or use.
+</Warning>
+
+<Note>
+  For personal data that StaffInOut processes on behalf of your organization (employee records, attendance events, leave requests, visitor logs), your organization as the **data controller** is responsible for setting and enforcing retention periods consistent with applicable law. StaffInOut will apply the retention configuration you establish in the platform and will assist with deletion requests.
+</Note>
+
+---
+
+## Retention Schedule
+
+| Data Category | Retention Period | Basis | Notes |
+|--------------|-----------------|-------|-------|
+| **User account data** (admins/managers) | [REQUIRED INPUT: e.g., "Duration of active account + 2 years after closure"] | Contract; legitimate interests | Includes name, email, hashed password, role assignments |
+| **Employee records** | [REQUIRED INPUT: e.g., "Duration of employment + 5 years"] | Legitimate interest; legal obligation (labour law) | Includes name, username, department, employment dates; exact period depends on jurisdiction |
+| **Attendance / access events** | [REQUIRED INPUT: e.g., "2 years from the date of the event"] | Legal obligation; legitimate interests | Labour law in many jurisdictions requires attendance records to be retained for a specified period |
+| **Leave requests** | [REQUIRED INPUT: e.g., "5 years from the date of the request"] | Legal obligation | Annual, sick, and other leave types may be subject to specific statutory retention requirements |
+| **Visitor records** | [REQUIRED INPUT: e.g., "1 year from the date of the visit"] | Legitimate interests | Site security log; shorter periods may be appropriate depending on risk level |
+| **Device records** | [REQUIRED INPUT: e.g., "Duration of device registration + 1 year"] | Legitimate interests | Device metadata and authentication records |
+| **Audit logs** | [REQUIRED INPUT: e.g., "2 years"] | Legal obligation; security | System access and administrative action logs |
+| **Password reset tokens** | Immediately on use, or at expiry (whichever comes first) | Security | Single-use; deleted after use |
+| **Email verification tokens** | Immediately on use, or at expiry | Security | Single-use; deleted after use |
+| **Session data (Redis)** | Until logout, or configurable idle timeout | Security | Ephemeral; not persisted to disk beyond Redis TTL |
+
+---
+
+## Principles Governing Retention
+
+### Data Minimization
+
+We apply the principle of **data minimization** — retaining data no longer than is necessary and ensuring that data that is no longer needed is securely deleted or anonymized.
+
+### Legal Obligation Retention
+
+Certain categories of data must be retained for defined periods under applicable law, regardless of a data subject's request for erasure. These include:
+
+- **Labour law records** (Turkey: İş Kanunu; EU: jurisdiction-specific): employment records, attendance data, and leave records may need to be retained for inspection by labour authorities
+- **Tax and accounting records**: data related to payroll and employment may be subject to tax record retention obligations
+- **Dispute resolution**: records may be retained for the limitation period applicable to employment law claims
+
+Where a retention obligation applies, we will inform the data subject and explain why an erasure request cannot be immediately fulfilled.
+
+### Anonymization vs. Deletion
+
+In some cases, rather than deleting data entirely, we may **anonymize** it (removing all identifiers such that re-identification is not possible) and retain the anonymized data for statistical and operational analysis. Anonymized data is no longer personal data under GDPR and KVKK.
+
+---
+
+## How Retention Is Enforced
+
+<AccordionGroup>
+  <Accordion title="Automated retention for session data">
+    Session data in Redis is controlled by TTL (time-to-live) keys that automatically expire session records after the configured idle timeout. No manual action is required.
+  </Accordion>
+
+  <Accordion title="Single-use token deletion">
+    Password reset tokens and email verification tokens are deleted from the database immediately upon use, or automatically when their expiry timestamp passes.
+  </Accordion>
+
+  <Accordion title="Manual / scheduled deletion for other data">
+    **[REQUIRED INPUT: Describe whether automated deletion jobs are implemented for employee records, attendance events, and visitor records after their retention periods, or whether deletion is a manual process. If automated, describe the schedule.]**
+  </Accordion>
+
+  <Accordion title="Account closure">
+    When an organization's account is closed (subscription cancelled and grace period elapsed), the organization's data is retained for **[REQUIRED INPUT: period]** before permanent deletion. During this period, data can be exported on request. After deletion, data cannot be recovered.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Requesting Early Deletion
+
+If you would like to request deletion of your data before the end of its scheduled retention period, see [Data Subject Rights](/legal/data-subject-rights) for the request procedure. Note that deletion may not be possible where a legal obligation requires retention.
+
+---
+
+## Jurisdiction-Specific Retention Requirements
+
+Retention periods for employment-related data vary significantly by jurisdiction. The following are examples of statutory requirements — this is not exhaustive and you should consult legal counsel for your specific situation:
+
+| Jurisdiction | Data Type | Minimum Retention |
+|-------------|-----------|-------------------|
+| Turkey (KVKK / İş Kanunu) | Employment records | Minimum 10 years under general limitation period; specific periods vary |
+| Turkey | Payroll records | Minimum 5 years (Sosyal Güvenlik Kurumu requirements) |
+| EU (GDPR + member state law) | Labour records | Varies by member state (typically 3–10 years) |
+| Germany (HGB / AO) | Business records | 6–10 years |
+
+**[REQUIRED INPUT: Add jurisdiction-specific requirements relevant to your primary customer base.]**
+
+---
+
+## Contact
+
+For questions about data retention:
+
+**[REQUIRED INPUT: Company Legal Name]**
+**Email:** [REQUIRED INPUT: privacy@yourdomain.com]

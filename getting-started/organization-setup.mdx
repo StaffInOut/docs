@@ -1,0 +1,124 @@
+---
+title: "Configure Your Organization Settings in StaffInOut"
+sidebarTitle: "Org Setup"
+description: "Set your organization's timezone, leave allowances, and feature toggles to prepare StaffInOut for your team."
+---
+
+Before you invite team members or start tracking attendance, take a few minutes to configure your organization settings. Getting these right from the start — especially your timezone and leave allowances — ensures that reports, attendance records, and leave balances are accurate from day one.
+
+## Access organization settings
+
+Sign in to your StaffInOut dashboard, open the top navigation menu, and go to **Settings → Organization**. From here you can update your organization's profile and toggle individual features on or off.
+
+## Set your timezone
+
+<Warning>
+  Changing your timezone affects how **all** historical attendance events, shifts, and reports are displayed across your entire organization. Set the correct timezone during initial setup. Changing it later can cause attendance records and report totals to appear shifted in time for events that were already recorded.
+</Warning>
+
+StaffInOut uses your organization's timezone as the reference point for every datetime it displays — clock-in and clock-out times, shift schedules, daily summaries, and exported reports all reflect this setting. Select the [IANA timezone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) that matches the primary location of your workforce.
+
+If your employees work across multiple time zones, choose the timezone of your headquarters or the region where the majority of your workforce is based. Per-location timezone overrides can be configured on individual locations after setup.
+
+## Configure leave allowances
+
+StaffInOut tracks three leave categories for each employee. Set the default annual entitlement for each category to match your company's leave policy. These values apply organization-wide and can be overridden on a per-employee basis later.
+
+| Leave type | Setting | Description |
+|---|---|---|
+| Annual leave | `yearlyLeaveDays` | Standard paid vacation days per employee per year. |
+| Medical / sick leave | `medicalLeaveDays` | Sick or medical leave days per employee per year. |
+| Other leave | `otherLeaveDays` | Any additional leave category defined by your policy. |
+
+<Info>
+  Leave balances are calculated from the first day of the employee's leave year. If your company's leave year does not follow the calendar year, verify the start date in your leave policy settings after completing the initial setup.
+</Info>
+
+## Enable or disable features
+
+### Employee PIN login
+
+When `employeePinLoginEnabled` is turned on, employees can clock in and out using a numeric PIN on a kiosk display instead of logging in with a username and password. This is useful for shared kiosk stations on a shop floor or at a reception desk.
+
+Disable PIN login if your organization requires each employee to authenticate with their personal credentials for security or compliance reasons.
+
+### Device pairing (kiosk mode)
+
+Setting `devicePairingEnabled` to true allows administrators to pair a physical device — such as a tablet mounted at an entrance — as a dedicated attendance kiosk. Employees interact with the kiosk to record their clock-in and clock-out events.
+
+Disable device pairing if you do not use physical kiosk stations and want to prevent unauthorized devices from being registered to your organization.
+
+### Member invites
+
+The `allowUserInvites` setting controls whether users with the `member` role can send invitations to new team members. When this is turned off, only the organization owner can invite new users. Enable it if you want HR managers and other members to manage their own team access.
+
+## Update your organization profile
+
+You can also update your organization's legal name and country code from the same settings page. The `legalName` field is used on generated documents and exports. The `countryCode` helps StaffInOut apply any region-specific formatting for dates, numbers, and public holiday calendars.
+
+## Settings reference
+
+| Setting | Type | Description |
+|---|---|---|
+| `timezone` | string | IANA timezone (e.g. `Europe/Istanbul`) |
+| `allowUserInvites` | boolean | Allow members to invite other users |
+| `devicePairingEnabled` | boolean | Allow pairing kiosk displays |
+| `employeePinLoginEnabled` | boolean | Allow employees to log in with PIN |
+| `yearlyLeaveDays` | number | Annual leave days per employee per year |
+| `medicalLeaveDays` | number | Sick/medical leave days per year |
+| `otherLeaveDays` | number | Other leave type days per year |
+
+## Update settings via the API
+
+You can update any combination of settings in a single `PATCH` request. Only include the fields you want to change — omitted fields retain their current values.
+
+```bash
+curl -X PATCH https://app.staffinout.com/api/v1/org/settings \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -d '{
+    "timezone": "Europe/Istanbul",
+    "yearlyLeaveDays": 14,
+    "medicalLeaveDays": 10,
+    "otherLeaveDays": 5,
+    "employeePinLoginEnabled": true,
+    "devicePairingEnabled": true,
+    "allowUserInvites": false
+  }'
+```
+
+To update only your organization's profile fields such as display name, legal name, or country code, use the organization profile endpoint:
+
+```bash
+curl -X PATCH https://app.staffinout.com/api/v1/org \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -d '{
+    "displayName": "Acme Corp",
+    "legalName": "Acme Corporation Ltd.",
+    "countryCode": "US"
+  }'
+```
+
+## Recommended initial setup checklist
+
+<Steps>
+  <Step title="Set your timezone">
+    Navigate to **Settings → Organization** and select the correct IANA timezone for your organization. Save before making any other changes.
+  </Step>
+  <Step title="Set leave allowances">
+    Enter your organization's default annual leave, medical leave, and other leave day counts.
+  </Step>
+  <Step title="Configure feature toggles">
+    Enable or disable PIN login, device pairing, and member invites based on your operational needs.
+  </Step>
+  <Step title="Add legal name and country code">
+    Fill in your organization's legal name and select your country code for accurate document generation and regional formatting.
+  </Step>
+</Steps>
+
+## Next steps
+
+With your organization configured, you are ready to bring your team on board.
+
+- [Invite team members](/getting-started/inviting-team-members) — add HR managers and administrators to your organization

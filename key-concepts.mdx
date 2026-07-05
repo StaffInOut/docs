@@ -1,0 +1,177 @@
+---
+title: "Key Concepts in StaffInOut Explained"
+sidebarTitle: "Key Concepts"
+description: "Understand the core terminology used throughout StaffInOut: organizations, locations, employees, shifts, routes, and more."
+---
+
+StaffInOut uses a consistent set of terms across its interface, API, and documentation. Understanding these concepts will help you configure your organization correctly, interpret reports accurately, and communicate clearly with your team or integration partners. Each term below matches a first-class entity in the StaffInOut data model.
+
+<AccordionGroup>
+
+  <Accordion title="Organization">
+    An **Organization** is the top-level tenant in StaffInOut. Everything you configure — locations, employees, shifts, routes, and reports — belongs to a single organization. Each organization has:
+
+    - A unique **slug** used in URLs and API calls (e.g., `acme-corp`)
+    - A **display name** shown in the interface
+    - A **timezone** that governs all timestamp calculations and shift scheduling
+    - A **subscription** that sets limits on the number of users, employees, and locations
+
+    A single user account can belong to multiple organizations and switch between them at any time. Organizations are fully isolated — data from one organization is never visible to another.
+  </Accordion>
+
+  <Accordion title="Location">
+    A **Location** is a physical place where employee attendance is recorded — for example, a warehouse entrance, office lobby, or construction site gate. Each location has:
+
+    - A **name** and optional **description**
+    - Optional **GPS coordinates** (latitude and longitude) and a **radius in meters** that define a geofence
+    - Membership in one or more **Location Groups**, which determine which login strategies are available at that location
+
+    When GPS coordinates and a radius are configured, any check-in attempt that originates from outside the geofence boundary is automatically rejected with an `OUT_OF_GEOFENCE` error.
+  </Accordion>
+
+  <Accordion title="Location Group">
+    A **Location Group** is a named collection of locations that share the same set of login strategies. Rather than configuring check-in methods on each individual location, you define them once at the group level.
+
+    For example, you might create a group called "Main Campus" containing three building entrances, all configured to accept Dynamic QR and PIN check-ins. Any change to the group's login strategies applies instantly to every location in the group.
+
+    <Tip>
+      Use location groups to standardize check-in behaviour across locations that serve the same purpose or employee population.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Login Strategy">
+    A **Login Strategy** is the method employees use to verify their identity and record a check-in event at a location. StaffInOut supports four strategies:
+
+    | Strategy | How it works |
+    |---|---|
+    | **Dynamic QR** | A time-limited QR code is displayed at the location or on a paired device. Employees scan it with their mobile camera. The code rotates on a configurable interval to prevent screenshot reuse. |
+    | **Static QR** | A fixed QR code is printed or displayed permanently. Useful for unmanned or low-security locations. |
+    | **PIN** | Employees enter a personal numeric PIN on a shared kiosk. No mobile device is required. |
+    | **Credentials (Form)** | Employees type their username and password into a login form. Suitable for remote or browser-based check-ins. |
+
+    Each Location Group can enable one or more strategies simultaneously, giving employees flexibility in how they check in.
+  </Accordion>
+
+  <Accordion title="Employee">
+    An **Employee** is a person whose attendance StaffInOut tracks. Each employee record contains:
+
+    - A unique **username** used for credentials-based check-ins
+    - An optional **PIN** for PIN-based check-ins
+    - A **department** assignment for grouping and reporting
+    - Optional assignments to one or more **Shifts** and **Routes**
+    - A personal portal login where they can view their own attendance history, shift schedule, and leave requests
+
+    Employees are scoped to a single organization and do not share data across organizations.
+  </Accordion>
+
+  <Accordion title="Visitor">
+    A **Visitor** is a guest who checks in at a location without having a full employee account. Visitor check-ins are recorded as access events with a reduced set of attributes — typically a name and the location they visited. Visitors do not appear in timesheets or leave reports, and they are not assigned to shifts or routes.
+
+    <Info>
+      Use visitor check-ins for contractors, delivery personnel, or temporary guests where you need a record of presence without creating a permanent employee record.
+    </Info>
+  </Accordion>
+
+  <Accordion title="Device">
+    A **Device** is a browser-enabled tablet, display, or computer that has been paired with a specific location to act as a dedicated kiosk. Paired devices can:
+
+    - Display a rotating Dynamic QR code for employee scanning
+    - Show a PIN entry keypad
+    - Present a credentials login form
+
+    Pairing a device is done by scanning a one-time QR code generated in the StaffInOut admin panel. Once paired, the device operates in a locked kiosk mode and does not require an admin to be logged in. Any browser-capable device — including inexpensive Android tablets — can serve as a kiosk.
+  </Accordion>
+
+  <Accordion title="Shift">
+    A **Shift** defines a scheduled work period for an employee. Each shift specifies:
+
+    - A **start time** and **end time**
+    - The **days of the week** it applies to (e.g., Monday through Friday)
+    - Optional **tolerance windows** for early or late check-ins before the system marks an employee as late or absent
+
+    Employees are assigned to shifts individually or in bulk. Shift data feeds directly into timesheets, where the system compares actual check-in and check-out times against the scheduled shift to calculate regular hours, overtime, and undertime.
+  </Accordion>
+
+  <Accordion title="Route">
+    A **Route** is an ordered sequence of locations that an employee is expected to visit during their working day. Each step in a route includes:
+
+    - The **location** to visit
+    - An **expected arrival time**
+
+    When an employee begins a route, StaffInOut tracks their actual check-ins at each step and scores the run based on whether they visited each location in the correct order and within the expected time windows. This is most commonly used for security patrols, facility inspectors, or field service workers.
+
+    <Note>
+      A Route is about *where* an employee goes and *in what order*. A Shift is about *when* they work. The two concepts are independent — an employee can have both a shift and a route assignment simultaneously.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Access Event">
+    An **Access Event** is the fundamental unit of data in StaffInOut. Every time someone checks in, checks out, or passes through a location, one access event is created. Each event records:
+
+    - The **actor** (employee or visitor) and their **actor type**
+    - The **location** where the event occurred
+    - The **login strategy** used (Dynamic QR, Static QR, PIN, or Credentials)
+    - The **device** that captured the event, if applicable
+    - A precise **timestamp** in the organization's timezone
+    - The **event type**: check-in, check-out, or passage
+
+    Access events are immutable once created. They form the source of truth for all reports, timesheets, and compliance calculations.
+  </Accordion>
+
+  <Accordion title="Leave Request">
+    A **Leave Request** is a formal request by an employee for approved time off. Leave requests have a **type** and a **status**:
+
+    | Type | Description |
+    |---|---|
+    | **Annual** | Paid vacation leave drawn from the employee's annual entitlement |
+    | **Sick** | Medical leave, which may require documentation |
+    | **Unpaid** | Approved absence without pay |
+    | **Other** | Any leave type not covered by the above categories |
+
+    | Status | Description |
+    |---|---|
+    | **Pending** | Submitted by the employee, awaiting manager review |
+    | **Approved** | Confirmed by a manager; the days are marked in the employee's timesheet |
+    | **Rejected** | Declined by a manager |
+    | **Withdrawn** | Cancelled by the employee before a decision was made |
+
+    Approved leave days appear automatically in timesheets and are excluded from late/absent calculations.
+  </Accordion>
+
+  <Accordion title="Timesheet">
+    A **Timesheet** is a monthly summary of a single employee's attendance. For each working day in the month, the timesheet shows:
+
+    - **Clock-in and clock-out times** derived from access events
+    - **Total hours worked**
+    - **Overtime** (hours worked beyond the scheduled shift end)
+    - **Undertime** (hours missing relative to the scheduled shift)
+    - **Leave days** drawn from approved leave requests
+
+    Timesheets are generated automatically from access events and shift assignments. You can export any employee's timesheet as an XLSX or PDF file.
+  </Accordion>
+
+  <Accordion title="Route Compliance Run">
+    A **Route Compliance Run** is a recorded execution of a route by a specific employee. When an employee starts a route, StaffInOut opens a compliance run and begins matching their subsequent access events against the route's ordered steps. The run is scored based on:
+
+    - Whether each location was visited in the correct **order**
+    - Whether each arrival fell within the **expected time window**
+    - Whether any steps were **skipped**
+
+    A completed run produces a compliance score as a percentage. Managers can review all runs in the Route Compliance report, filtering by employee, route, date range, or score threshold.
+  </Accordion>
+
+  <Accordion title="Subscription">
+    A **Subscription** is the plan assigned to an organization that governs its access to StaffInOut features and sets hard limits on:
+
+    - The number of **admin/manager user accounts**
+    - The number of **employee records**
+    - The number of **locations**
+
+    Organizations request a subscription through the admin panel. A StaffInOut team member reviews the request and activates the appropriate plan. If your organization grows beyond its current plan's limits, you will need to upgrade before adding additional employees or locations.
+
+    <Warning>
+      Attempting to add employees or locations beyond your subscription limits will return an error. Contact StaffInOut support or submit an upgrade request from **Settings → Subscription** before hitting those limits.
+    </Warning>
+  </Accordion>
+
+</AccordionGroup>

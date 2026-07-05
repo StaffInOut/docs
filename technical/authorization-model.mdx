@@ -1,0 +1,175 @@
+---
+title: "Authorization Model: Roles and Permissions"
+sidebarTitle: "Authorization"
+description: "StaffInOut uses role-based access control with platform roles (admin, user) and organization roles (owner, member). Employees have separate scoped access."
+---
+
+StaffInOut enforces a layered role-based access control (RBAC) model that governs what each authenticated principal can see and do. Authorization is applied in a **middleware chain** that runs before every API handler, ensuring no business logic executes before the caller's permissions are verified.
+
+---
+
+## Authorization Layers
+
+```
+Request
+   │
+   ▼
+[1] Slug Resolution Middleware
+    Resolves org slug → organizationId
+   │
+   ▼
+[2] Auth Middleware
+    Validates session cookie → attaches principal to context
+   │
+   ▼
+[3] Role Guard
+    Checks saasRole + orgRole (or employee/device scope)
+   │
+   ▼
+[4] Entitlement Check
+    Enforces subscription plan limits
+   │
+   ▼
+[5] API Handler
+    Business logic executes only if all guards pass
+```
+
+---
+
+## Platform Roles (`saasRole`)
+
+Every `User` record has a `saasRole` that determines their platform-level access:
+
+| Role | Who | Access |
+|------|-----|--------|
+| `admin` | StaffInOut platform staff | Full read/write access across all organizations. Can access platform administration routes (e.g., subscription management, global analytics). |
+| `user` | Organization members | Can only access data within organizations they are explicitly a member of. Cannot access platform admin routes. |
+
+<Warning>
+  The `admin` saasRole is intended exclusively for StaffInOut platform operators. Organization owners and members are always assigned the `user` saasRole.
+</Warning>
+
+The **admin guard middleware** protects all platform-administration routes. Any request to an admin route from a principal without `saasRole = admin` is rejected with a 403 response.
+
+---
+
+## Organization Roles (`orgRole`)
+
+Within each organization, a `User` is assigned an `orgRole` that controls their access to that organization's data:
+
+| Role | Who | Access |
+|------|-----|--------|
+| `owner` | Organization founders, primary administrators | Full control over the organization: can manage all settings, invite/remove users, manage employees, locations, devices, subscriptions, and view all data. |
+| `member` | HR managers, supervisors, operational staff | Operational access: can record attendance, manage employees and shifts, approve leave requests, and view reports. Cannot change organization settings or manage other users' roles. |
+
+<Note>
+  A user can have different `orgRole` values in different organizations. For example, a consultant might be an `owner` in one organization and a `member` in another.
+</Note>
+
+### Owner Capabilities (representative)
+
+- Add, edit, and remove organization users
+- Change organization settings (name, timezone, country, slug)
+- Manage subscription and billing
+- Create and delete locations and location groups
+- Pair and unpair devices
+- View and export all attendance data
+
+### Member Capabilities (representative)
+
+- Record and manage access events
+- Create, edit, and deactivate employees
+- Create and manage shifts and routes
+- Approve or reject leave requests
+- View attendance reports
+- Create and manage visitors
+
+---
+
+## Employee Sessions
+
+Employee sessions are a distinct session type that provides **read/write access to a single organization's employee-facing API** only. Employees:
+
+- Are authenticated via the `staffio_employee_session` cookie
+- Can only submit access events for their own organization
+- **Cannot access** any administrative routes, user management, settings, or reports
+- Are scoped to a single organization — there is no cross-organization employee session
+
+Employee sessions are entirely separate from user sessions. An employee's credentials cannot be used to log in as an organization user, and vice versa.
+
+---
+
+## Device Sessions
+
+Device sessions (`staffio_device_token`) are scoped to a specific `Device` record within a single organization. Devices:
+
+- Can submit access events for employees, visitors, or anonymous check-ins
+- Are restricted to the locations associated with their organization
+- Cannot access administrative endpoints, settings, or reports
+- Cannot create or modify employee records
+
+---
+
+## Middleware Chain in Practice
+
+The following examples illustrate how the middleware chain applies:
+
+### Example 1: Organization member views attendance report
+
+1. **Slug resolution**: org slug resolved to `organizationId = abc123`
+2. **Auth**: `staffio_session` cookie validated → user identified, `saasRole = user`
+3. **Role guard**: user has `orgRole = member` in `abc123` → allowed
+4. **Entitlement**: report query does not require a specific entitlement → allowed
+5. **Handler**: attendance data for `abc123` is returned
+
+### Example 2: Employee submits a PIN check-in
+
+1. **Slug resolution**: org slug resolved to `organizationId = abc123`
+2. **Auth**: `staffio_employee_session` cookie validated → employee identified
+3. **Role guard**: employee session is valid for `abc123` → allowed
+4. **Entitlement**: check-in does not consume an entitlement → allowed
+5. **Handler**: geofence validated, access event created
+
+### Example 3: User attempts to access platform admin route
+
+1. **Auth**: `staffio_session` cookie validated → user identified, `saasRole = user`
+2. **Admin guard**: `saasRole` is `user`, not `admin` → **403 Forbidden** ❌
+
+### Example 4: Organization owner attempts to add an employee above the plan limit
+
+1. **Slug resolution**, **Auth**, **Role guard**: all pass (owner)
+2. **Entitlement check**: current employee count equals `subscription.limits.employee` → **ENTITLEMENT_DENIED** ❌
+
+---
+
+## Subscription Entitlements
+
+Every organization has a `Subscription` record that defines resource limits:
+
+| Limit | Field | Enforced on |
+|-------|-------|-------------|
+| Maximum users | `limits.user` | Adding new user to the organization |
+| Maximum locations | `limits.location` | Creating a new location |
+| Maximum employees | `limits.employee` | Creating a new employee or reactivating an inactive one |
+
+When any limit is reached, the server returns an `ENTITLEMENT_DENIED` error with details about which limit was hit. The error is returned **before** any database write occurs.
+
+If an organization's subscription status is `canceled` or `expired`, access to write operations may be restricted depending on the configured grace period.
+
+---
+
+## Authorization Decision Matrix
+
+| Action | `saasRole=admin` | `orgRole=owner` | `orgRole=member` | Employee session | Device session |
+|--------|:---:|:---:|:---:|:---:|:---:|
+| View all organizations | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Manage org settings | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Manage org users | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Manage employees | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Manage locations | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Pair/unpair devices | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Approve leave requests | ✅ | ✅ | ✅ | ❌ | ❌ |
+| View attendance reports | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Submit access event (admin) | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Submit access event (kiosk) | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Manage subscription | ✅ | ✅ | ❌ | ❌ | ❌ |

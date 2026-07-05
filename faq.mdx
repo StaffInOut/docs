@@ -1,0 +1,128 @@
+---
+title: "Frequently Asked Questions About StaffInOut"
+sidebarTitle: "FAQ"
+description: "Answers to common questions about StaffInOut's attendance methods, device support, languages, exports, and billing."
+---
+
+Find answers to the most common questions about StaffInOut below. If you cannot find what you are looking for here, reach out to the support team from within the app or consult the relevant section of this documentation.
+
+<AccordionGroup>
+
+  <Accordion title="Does StaffInOut require fingerprint or face recognition?">
+    No. StaffInOut does not collect, store, or process any biometric data — no fingerprints, no facial scans, and no iris recognition. All attendance verification is based on one of three non-biometric methods:
+
+    - **QR code scanning** (Dynamic or Static QR)
+    - **PIN entry** on a shared kiosk
+    - **Username and password** via a credentials form
+
+    This design keeps your organization compliant with data protection regulations such as GDPR and KVKK, both of which treat biometric data as a special category requiring explicit consent and stricter safeguards.
+
+    <Note>
+      For a full comparison of check-in methods, see the [Key Concepts — Login Strategy](/key-concepts) section.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Can one user account manage multiple organizations?">
+    Yes. A single StaffInOut account can be a member of multiple organizations and switch between them without logging out. Each organization has its own isolated data, employees, and settings — your actions in one organization have no effect on another.
+
+    To switch your active organization, go to **Settings → Switch Organization** in the app, or call the `POST /api/v1/org/switch` API endpoint with the target organization's slug. Your session is updated immediately and all subsequent requests apply to the new active organization.
+
+    <Tip>
+      Group company administrators and consultants who manage several clients find this feature especially useful for consolidating access under one set of credentials.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="What languages does StaffInOut support?">
+    StaffInOut is fully translated into three languages:
+
+    | Language | Locale Code |
+    |---|---|
+    | Turkish | `tr` (default) |
+    | English | `en` |
+    | German | `de` |
+
+    You can change your interface language at any time from **Profile → Language Preference**. The change takes effect immediately without requiring a page reload. Language is set per user, so different members of your team can each use their preferred language within the same organization.
+  </Accordion>
+
+  <Accordion title="How do employees check in?">
+    The check-in method available to an employee depends on which **login strategies** are configured for the location group they are checking into. There are four options:
+
+    1. **Dynamic QR** — The employee opens their mobile camera (or the StaffInOut employee app) and scans a rotating QR code displayed at the location or on a paired kiosk device. The code refreshes on a regular interval so screenshots cannot be reused.
+    2. **Static QR** — The employee scans a fixed QR code, such as a printed poster at the entrance.
+    3. **PIN** — The employee types their personal PIN on a shared kiosk keypad. No mobile device is required.
+    4. **Credentials Form** — The employee enters their username and password into a login form, suitable for remote or browser-based check-ins.
+
+    A location group can enable more than one strategy simultaneously, giving employees the flexibility to use whichever method is most convenient.
+  </Accordion>
+
+  <Accordion title="Can I use StaffInOut from a tablet or dedicated display?">
+    Yes. StaffInOut supports **Device Pairing**, which turns any browser-enabled tablet, monitor, or computer into a dedicated attendance kiosk. The process works as follows:
+
+    1. Navigate to **Attendance → Devices** in the admin panel and generate a pairing QR code for a specific location.
+    2. Open a browser on your tablet or display and visit the kiosk URL shown on screen.
+    3. Scan the pairing QR code with the device's camera. The device is now paired and enters kiosk mode.
+
+    Once paired, the device continuously displays the configured check-in interface — a rotating QR code, PIN keypad, or login form — without requiring an admin session to remain active. Any browser-capable device works, including low-cost Android tablets.
+  </Accordion>
+
+  <Accordion title="What report formats can I export?">
+    StaffInOut supports exporting reports in two formats:
+
+    - **XLSX** — A Microsoft Excel spreadsheet, ideal for further analysis, filtering, or integration with payroll systems.
+    - **PDF** — A formatted document suitable for printing, archiving, or sharing with stakeholders.
+
+    The following report types support export: timesheets, activity logs, route compliance runs, and leave summaries. Look for the **Export** button in the top-right corner of any report view to download your preferred format.
+  </Accordion>
+
+  <Accordion title="How does geofencing work?">
+    Each location in StaffInOut can be configured with a set of **GPS coordinates** (latitude and longitude) and a **radius in meters**. When geofencing is enabled for a location, the platform checks the employee's device location at the moment of check-in.
+
+    If the employee's coordinates fall **outside** the defined radius, the check-in attempt is rejected with an `OUT_OF_GEOFENCE` error and no access event is recorded. If they are within the radius, the check-in proceeds normally.
+
+    <Info>
+      Geofencing relies on the location permissions granted to the browser or app on the employee's device. If the employee has denied location permissions, the check-in will also be rejected at locations where geofencing is required.
+    </Info>
+
+    To configure geofencing, open a location in **Attendance → Locations**, enable the **Geofence** toggle, and enter the coordinates and radius. You can use the embedded map picker to set coordinates visually.
+  </Accordion>
+
+  <Accordion title="Can employees see their own schedule and leave status?">
+    Yes. Every employee has access to a dedicated **Employee Portal** — a separate login from the admin panel — where they can:
+
+    - View their **assigned shift** and working hours schedule
+    - Check their **assigned route** and upcoming location visits
+    - See their **leave balance** for each leave type
+    - Submit new **leave requests** and track whether they are pending, approved, or rejected
+    - Review their personal **attendance history** and check-in/check-out times
+
+    Employees only see their own data. They cannot view other employees' records, configure locations, or access any administrative settings.
+  </Accordion>
+
+  <Accordion title="What is a Route and how does it differ from a Shift?">
+    A **Shift** and a **Route** track different dimensions of an employee's work and are independent of each other:
+
+    | | Shift | Route |
+    |---|---|---|
+    | **Tracks** | *When* an employee works | *Where* an employee goes |
+    | **Structure** | Start time, end time, days of the week | Ordered list of locations with expected arrival times |
+    | **Output** | Timesheet entries, overtime, undertime | Route compliance run with a score |
+    | **Typical use** | Office workers, fixed-schedule roles | Security guards, inspectors, field technicians |
+
+    An employee can have both a shift and a route assigned simultaneously. Their shift governs their payroll timesheet while their route governs their location compliance score. The two reports are generated independently.
+  </Accordion>
+
+  <Accordion title="How is subscription billing managed?">
+    Subscription management in StaffInOut works through a request-and-review process:
+
+    1. From the admin panel, go to **Settings → Subscription** and submit a subscription request, specifying the plan or limits you need.
+    2. The StaffInOut team reviews your request and activates the appropriate plan for your organization.
+    3. Once active, your subscription details — including limits on users, employees, and locations — are visible in the Subscription settings page.
+
+    If your organization grows beyond your current plan's limits, submit an upgrade request before adding new employees or locations. Attempts to exceed plan limits will result in an error until the subscription is updated.
+
+    <Warning>
+      Subscription changes are not automatic. Allow time for the StaffInOut team to review and activate your request. For urgent changes, contact support directly through the in-app chat.
+    </Warning>
+  </Accordion>
+
+</AccordionGroup>

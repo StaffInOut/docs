@@ -1,0 +1,85 @@
+---
+title: "Subprocessors and Third-Party Services Used by StaffInOut"
+sidebarTitle: "Subprocessors"
+description: "List of third-party subprocessors that StaffInOut uses to deliver its service, including database, email, and AI providers."
+---
+
+StaffInOut uses certain third-party service providers ("subprocessors") to help deliver its platform. When these third parties process personal data on behalf of your organization, they are acting as sub-processors in the sense of GDPR Article 28(4) and the equivalent provisions of KVKK. This page provides a current list of those subprocessors, what data is shared with them, and where that data is processed.
+
+<Warning>
+This page is a draft prepared for informational and documentation purposes only. It does not constitute legal advice and must be reviewed by qualified legal counsel before publication or use.
+</Warning>
+
+<Note>
+  We will provide reasonable advance notice of any material changes to this subprocessor list (additions, substitutions, or removals) so that organizations with contractual obligations around subprocessors can assess the change. **[REQUIRED INPUT: Specify the notice period — e.g., "at least 30 days in advance" — and the notification method (email, in-app notice, etc.).]**
+</Note>
+
+---
+
+## Current Subprocessors
+
+| Subprocessor | Purpose | Personal Data Transferred | Processing Location |
+|-------------|---------|--------------------------|-------------------|
+| **PostgreSQL** (self-hosted or [REQUIRED INPUT: cloud provider, e.g., Supabase, AWS RDS, Neon]) | Primary relational database — stores all persistent application data including employee records, attendance events, user accounts, and visitor logs | All personal data categories (see [Privacy Policy](/legal/privacy-policy)) | [REQUIRED INPUT: Country/Region, e.g., "EU (Frankfurt)" or "Self-hosted on customer infrastructure"] |
+| **Redis** (self-hosted or [REQUIRED INPUT: managed provider, e.g., Upstash, Redis Cloud, AWS ElastiCache]) | In-memory data store — used for server-side session storage, rate limit counters, and caching | Session identifiers (not full session data); no direct personal data beyond session tokens | [REQUIRED INPUT: Country/Region] |
+| **Resend** | Transactional email delivery — sends account verification emails, password reset links, invitation emails, and leave request notifications | Email address, recipient name, email subject and body content | [REQUIRED INPUT: Resend's data processing region — check Resend's DPA at resend.com/privacy] |
+| **OpenRouter** | AI guide assistant — routes LLM requests to configured primary and fallback models to power the in-platform AI assistant | User-submitted queries to the AI guide assistant. **PII in queries is not enforced by the platform** — users should be advised not to include personal data in AI queries | [REQUIRED INPUT: OpenRouter's data processing location — check openrouter.ai/privacy. Note: underlying LLM providers vary by model selected.] |
+
+---
+
+## Additional Infrastructure Notes
+
+### PostgreSQL
+
+PostgreSQL is the core data store for all persistent data. Where StaffInOut is **self-hosted** by a customer on their own infrastructure, the customer controls the PostgreSQL instance and its physical location. In **managed hosting** scenarios, the hosting provider is a subprocessor.
+
+**[REQUIRED INPUT: Clarify whether StaffInOut offers a managed SaaS deployment (where PostgreSQL is operated by the StaffInOut team) or whether all deployments are self-hosted by customers. If managed SaaS, specify the cloud infrastructure provider (e.g., AWS, GCP, Hetzner) and region.]**
+
+### Redis
+
+Redis stores ephemeral session data. Session tokens in Redis do not contain personal data beyond the session identifier — the session identifier is meaningless without the application to resolve it. However, Redis must be treated as a sensitive system because compromising it would allow session hijacking.
+
+**[REQUIRED INPUT: Same SaaS vs. self-hosted clarification as above.]**
+
+### OpenRouter and Underlying LLM Providers
+
+OpenRouter acts as a gateway to multiple LLM providers. Depending on the model configured (`NUXT_OPEN_ROUTER_MODEL_PRIMARY` and `NUXT_OPEN_ROUTER_MODEL_FALLBACK`), requests may be forwarded to:
+
+- OpenAI (if GPT models are selected)
+- Anthropic (if Claude models are selected)
+- Google (if Gemini models are selected)
+- Other providers available on the OpenRouter marketplace
+
+**[REQUIRED INPUT: List the specific LLM providers used in your deployment configuration and add them as subprocessors with their respective data processing locations and DPA references. If the AI feature is optional and disabled by default, state this.]**
+
+<Note>
+  Organizations should advise their users not to include personal data (employee names, IDs, etc.) in queries to the AI guide assistant, as such data may be transmitted to OpenRouter and the underlying LLM provider.
+</Note>
+
+---
+
+## Subprocessor Due Diligence
+
+Before engaging a subprocessor, StaffInOut:
+
+1. Reviews the subprocessor's security and privacy practices
+2. Ensures an appropriate data processing agreement (or equivalent contractual terms) is in place
+3. Verifies the subprocessor's compliance with applicable data protection laws
+4. Identifies the legal mechanism for any international data transfer
+
+**[REQUIRED INPUT: Detail any formal vendor assessment process or certifications required from subprocessors (e.g., SOC 2, ISO 27001).]**
+
+---
+
+## Requesting Objection to a New Subprocessor
+
+**[REQUIRED INPUT: Describe the process by which customers can object to a new subprocessor engagement. For example: "If you object to a new subprocessor, please notify us at privacy@yourdomain.com within [X days] of the notification. We will work with you to resolve the objection. If we cannot accommodate your objection, you may terminate your subscription on notice without penalty."]**
+
+---
+
+## Contact
+
+For questions about our subprocessors or to request a copy of subprocessor DPAs:
+
+**[REQUIRED INPUT: Company Legal Name]**
+**Email:** [REQUIRED INPUT: privacy@yourdomain.com]

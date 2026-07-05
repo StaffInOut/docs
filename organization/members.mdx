@@ -1,0 +1,156 @@
+---
+title: "Manage Organization Members and Roles"
+sidebarTitle: "Members"
+description: "Invite HR managers and administrators to your organization. Assign roles, revoke access, and transfer organization ownership."
+---
+
+Organization members are the admin and manager accounts that operate StaffInOut on behalf of your organization. Members are distinct from employees — members log into the StaffInOut dashboard to manage locations, schedules, reports, and settings, while employees are the workers whose attendance is tracked. This page explains how to invite, manage, and remove members, and how to transfer organization ownership.
+
+## Members vs. employees
+
+| | Members (Users) | Employees |
+|---|---|---|
+| **Who they are** | HR managers, admins, supervisors | Workers whose attendance is recorded |
+| **What they do** | Operate the StaffInOut dashboard | Clock in/out at locations |
+| **How they're added** | Email invitation | Employee record creation |
+| **Counted against** | User subscription limit | Employee subscription limit |
+
+## Organization roles
+
+StaffInOut has two roles for organization members.
+
+| Role | Access level |
+|---|---|
+| `owner` | Full control over all organization settings, billing, subscriptions, members, and data. There is exactly one owner at any time. |
+| `member` | Operational access — can manage employees, locations, shifts, routes, and reports, but cannot access billing, subscriptions, or org-level settings. |
+
+<Note>
+  Every organization has exactly one owner. The owner role cannot be removed directly — you must transfer ownership to another member first before the outgoing owner becomes a regular member (or is removed).
+</Note>
+
+## Inviting a new member
+
+Invite someone to your organization by sending them an email invitation. You can invite anyone by email address — they do not need to have an existing StaffInOut account. If they are already a StaffInOut user, the invitation links directly to their existing account.
+
+<Steps>
+  <Step title="Open the Members page">
+    Navigate to **Organization → Members** in the sidebar.
+  </Step>
+  <Step title="Click Invite Member">
+    Select **Invite Member** and enter the person's email address. Choose whether to assign them the `owner` or `member` role (in most cases you will assign `member`).
+  </Step>
+  <Step title="Send the invitation">
+    Click **Send Invite**. The invitee receives an email with a link to accept the invitation.
+  </Step>
+  <Step title="Track the invitation">
+    The invitation appears in your pending invites list until the recipient accepts, rejects, or the invite expires.
+  </Step>
+</Steps>
+
+```http
+POST /api/v1/org/members/invites
+Authorization: Bearer <your_api_token>
+Content-Type: application/json
+
+{
+  "email": "sara.hassan@example.com",
+  "role": "member"
+}
+```
+
+<Info>
+  The ability to send invitations may be restricted to the owner only, depending on your [Organization Settings](/organization/settings) (`allowUserInvites`). If you cannot see the Invite Member button, ask your organization owner to send the invite or enable member invites in settings.
+</Info>
+
+## Invitation lifecycle
+
+An invitation moves through the following states after it is sent.
+
+| Status | Meaning |
+|---|---|
+| **Pending** | The invite has been sent and is awaiting the recipient's response. |
+| **Accepted** | The recipient clicked the invite link and joined the organization. |
+| **Rejected** | The recipient declined the invitation. |
+| **Revoked** | An admin or owner canceled the invitation before the recipient responded. |
+| **Expired** | The invite link expired before the recipient acted on it. |
+
+## Revoking a pending invitation
+
+If you need to cancel an invitation before the recipient accepts it — for example, if the email address was entered incorrectly — revoke it using the invite ID.
+
+```http
+POST /api/v1/org/members/invites/:inviteId/revoke
+Authorization: Bearer <your_api_token>
+```
+
+Replace `:inviteId` with the ID of the pending invitation. Revoked invitations are immediately invalidated, and the invite link in the recipient's email will no longer work.
+
+## Listing current members
+
+Retrieve the full list of members currently in your organization:
+
+```http
+GET /api/v1/org/members
+Authorization: Bearer <your_api_token>
+```
+
+**Example response item:**
+
+```json
+{
+  "userId": "usr_5mKq3",
+  "fullName": "Sara Hassan",
+  "email": "sara.hassan@example.com",
+  "role": "member",
+  "joinedAt": "2025-03-10T09:15:00Z"
+}
+```
+
+## Removing a member
+
+To remove a member from your organization, send a `DELETE` request with their user ID. The member immediately loses access to the organization.
+
+```http
+DELETE /api/v1/org/members/:userId
+Authorization: Bearer <your_api_token>
+```
+
+<Warning>
+  You cannot remove the organization owner. To remove the current owner, [transfer ownership](#transferring-ownership) to another member first. Once the transfer is complete, the former owner becomes a regular `member` and can be removed if needed.
+</Warning>
+
+## Transferring ownership
+
+The organization owner role can be transferred to any existing `member`. Only the current owner can initiate a transfer.
+
+<Steps>
+  <Step title="Ensure the recipient is already a member">
+    The person you want to make owner must already have a `member` role in your organization. Invite and add them first if they are not yet a member.
+  </Step>
+  <Step title="Initiate the transfer">
+    Send a transfer request with the target user's ID.
+
+    ```http
+    POST /api/v1/org/members/transfer-ownership
+    Authorization: Bearer <your_api_token>
+    Content-Type: application/json
+
+    {
+      "targetUserId": "usr_7nPr8"
+    }
+    ```
+  </Step>
+  <Step title="Confirm the change">
+    After the transfer, the target user becomes the `owner`. Your role changes to `member`. You will retain access to the organization but will no longer have access to billing, subscriptions, or org settings.
+  </Step>
+</Steps>
+
+<Warning>
+  Ownership transfers are immediate and cannot be undone by the former owner. The new owner must initiate a second transfer if you need to reverse it. Ensure you are transferring to the correct user before confirming.
+</Warning>
+
+## Related pages
+
+- [Organization Settings](/organization/settings) — control whether members (not just owners) can send invitations
+- [Billing](/organization/billing) — owner-only access to billing profile management
+- [Subscriptions](/organization/subscriptions) — check how many user slots your current plan allows

@@ -1,0 +1,175 @@
+---
+title: "Data Breach and Incident Response Policy (Draft)"
+sidebarTitle: "Incident Response"
+description: "Draft incident response policy for StaffInOut describing detection, containment, notification, and remediation procedures."
+---
+
+StaffInOut takes data security incidents seriously. This page describes our internal procedures for detecting, classifying, containing, and remediating security incidents — including personal data breaches — and explains how we notify affected parties in accordance with GDPR Article 33/34 and KVKK Article 12.
+
+<Warning>
+This page is a draft prepared for informational and documentation purposes only. It does not constitute legal advice and must be reviewed by qualified legal counsel before publication or use.
+</Warning>
+
+---
+
+## 1. Definitions
+
+| Term | Definition |
+|------|-----------|
+| **Security Incident** | Any event that may compromise the confidentiality, integrity, or availability of StaffInOut systems or data. Includes, but is not limited to, unauthorized access, malware, denial-of-service attacks, and accidental data disclosure. |
+| **Personal Data Breach** | A security incident that results in the accidental or unlawful destruction, loss, alteration, unauthorized disclosure of, or access to, personal data. |
+| **Critical Incident** | A personal data breach that is likely to result in a high risk to the rights and freedoms of data subjects, or that affects a significant volume of data or a sensitive data category. |
+
+---
+
+## 2. Incident Response Team
+
+The following roles are responsible for incident response:
+
+| Role | Responsibility |
+|------|---------------|
+| **Incident Lead** | [REQUIRED INPUT: Title/name of the person who coordinates the response — typically CTO or Head of Engineering] |
+| **Data Protection Officer (DPO)** | [REQUIRED INPUT: DPO name and contact email, or state "Not appointed — contact [role]"] |
+| **Communications Lead** | [REQUIRED INPUT: Person responsible for customer and regulator notifications] |
+| **Legal Counsel** | [REQUIRED INPUT: Internal or external legal contact] |
+| **Engineering On-Call** | [REQUIRED INPUT: Describe the on-call rotation or escalation path] |
+
+**Security incident reporting contact:** [REQUIRED INPUT: security@yourdomain.com]
+
+---
+
+## 3. Incident Detection
+
+StaffInOut monitors for security incidents through the following mechanisms:
+
+- **[REQUIRED INPUT: Application error monitoring — e.g., "Sentry error alerts for unusual server error rates"]**
+- **[REQUIRED INPUT: Infrastructure monitoring — e.g., "Uptime monitoring via Betterstack/Pingdom; alerts for service unavailability"]**
+- **[REQUIRED INPUT: Log analysis — e.g., "Centralized log aggregation with alerts for repeated authentication failures or anomalous API access patterns"]**
+- **External reports**: Security researchers, customers, or other parties may report suspected incidents to **[REQUIRED INPUT: security@yourdomain.com]**
+- **Automated rate-limit and anomaly alerts**: Redis-backed rate limiting triggers alerts on unusual authentication activity patterns
+
+All suspected incidents must be reported to the **Incident Lead** immediately upon discovery.
+
+---
+
+## 4. Incident Classification
+
+Upon receiving an incident report, the Incident Lead classifies the incident:
+
+| Severity | Description | Examples |
+|----------|-------------|---------|
+| **P1 — Critical** | Active breach, data exfiltration in progress, or confirmed exposure of a significant volume of personal data | Database compromise, unauthorized admin access, session token mass theft |
+| **P2 — High** | Confirmed breach but contained, or high likelihood of personal data exposure | Single account compromise, misconfigured access control exposing a data subset |
+| **P3 — Medium** | Security event with low risk of personal data exposure | Failed brute-force attempt, expired token reuse attempt, DDoS with no data access |
+| **P4 — Low** | Minor security configuration finding with no data exposure | Missing security header, non-critical dependency vulnerability |
+
+---
+
+## 5. Containment
+
+Containment actions taken within the first hours of a confirmed incident may include:
+
+<Steps>
+  <Step title="Isolate affected systems">
+    Depending on the nature of the incident, affected containers or services may be temporarily isolated from the network to prevent further data exfiltration or lateral movement.
+  </Step>
+
+  <Step title="Invalidate compromised sessions">
+    If session tokens are believed to be compromised, the affected Redis session keys are deleted, forcing re-authentication for all affected principals. For a broad compromise, all sessions for the affected organization (or platform-wide) may be invalidated.
+  </Step>
+
+  <Step title="Revoke compromised credentials">
+    If API keys, device pairing secrets, or user passwords are believed to be compromised, they are immediately rotated or revoked. Affected device `authVersion` counters are incremented to invalidate device tokens.
+  </Step>
+
+  <Step title="Preserve evidence">
+    Relevant logs, database snapshots, and system state are preserved for forensic investigation before any remediation steps that might overwrite data.
+  </Step>
+
+  <Step title="Patch the vulnerability">
+    The root cause is identified and a fix is deployed as soon as possible, prioritized based on severity.
+  </Step>
+</Steps>
+
+---
+
+## 6. Notification Timeline
+
+### 6.1 Customer (Controller) Notification
+
+StaffInOut will notify affected organization customers **without undue delay** upon confirming that a personal data breach has occurred affecting their data — and in any case **within 48 hours** of becoming aware — to allow customers to meet their own regulatory notification obligations.
+
+The notification will include (to the extent known at the time):
+- Nature of the breach and data categories affected
+- Approximate number of individuals affected
+- Likely consequences of the breach
+- Measures taken or proposed to address the breach and mitigate its effects
+
+Subsequent updates will be provided as the investigation progresses.
+
+### 6.2 Supervisory Authority Notification (GDPR — 72 Hours)
+
+Under GDPR Article 33, where a personal data breach is likely to result in risk to the rights and freedoms of individuals, the relevant EU supervisory authority must be notified **within 72 hours** of becoming aware of the breach.
+
+The notification will include:
+- Description of the nature of the breach, categories and approximate number of individuals affected
+- Contact details of the DPO or other contact point
+- Likely consequences of the breach
+- Measures taken or proposed
+
+**[REQUIRED INPUT: Identify the lead supervisory authority for StaffInOut (e.g., the DPA in the country of establishment) and provide their reporting URL/contact.]**
+
+### 6.3 KVKK Notification (Turkey)
+
+Under KVKK Article 12(5), personal data breaches must be reported to the **Kişisel Verileri Koruma Kurumu (KVKK Authority)** as soon as possible after discovery. The KVKK Authority may require notification to affected data subjects.
+
+Reporting is made via the KVKK notification portal: **[kvkk.gov.tr](https://kvkk.gov.tr)**
+
+**[REQUIRED INPUT: Confirm whether a KVKK notification obligation applies to StaffInOut directly (as a data controller for user accounts) and whether notification is made by StaffInOut or by the customer organization.]**
+
+### 6.4 Data Subject Notification
+
+Under GDPR Article 34, affected data subjects must be directly notified where the breach is likely to result in **high risk** to their rights and freedoms. Notification must be made **without undue delay** and in clear, plain language.
+
+**[REQUIRED INPUT: Describe the process for notifying individual data subjects — e.g., email to registered address, in-app notification, or through the customer organization.]**
+
+---
+
+## 7. Incident Log
+
+All security incidents — regardless of severity — are documented in a secure incident register. Each incident record includes:
+
+- Date and time of discovery
+- Date and time of containment
+- Nature of the incident and affected systems
+- Data categories and estimated number of individuals affected
+- Actions taken
+- Notification dates and recipients
+- Root cause analysis
+- Remediation steps and preventive measures
+
+**[REQUIRED INPUT: Specify the system used to maintain the incident register (e.g., internal ticketing system, dedicated security tool) and who has access.]**
+
+---
+
+## 8. Post-Incident Review
+
+Following the resolution of any P1 or P2 incident, a **post-incident review (PIR)** is conducted within **[REQUIRED INPUT: e.g., 5 business days]** of closure. The PIR includes:
+
+- Root cause analysis
+- Assessment of detection and response effectiveness
+- Identification of systemic vulnerabilities
+- Documented action items to prevent recurrence
+- Review of whether notification obligations were met within required timeframes
+
+---
+
+## 9. Responsible Disclosure
+
+Security researchers and customers who discover potential vulnerabilities are encouraged to report them responsibly:
+
+**Security contact:** [REQUIRED INPUT: security@yourdomain.com]
+**PGP key:** [REQUIRED INPUT: PGP public key or link to security.txt]
+**Response time commitment:** [REQUIRED INPUT: e.g., "We will acknowledge receipt within 48 hours and provide an initial assessment within 5 business days."]
+
+We commit to not pursuing legal action against researchers who act in good faith and comply with our responsible disclosure guidelines.

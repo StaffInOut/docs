@@ -1,0 +1,179 @@
+---
+title: "Create and Assign Work Shifts in StaffInOut"
+sidebarTitle: "Shifts"
+description: "Define repeating work shifts with start and end times, assign employees, and track attendance against scheduled shift windows."
+---
+
+A shift defines a recurring block of working time — for example, a morning shift from 08:00 to 16:00 that runs Monday through Friday. Once you create a shift and assign employees to it, StaffInOut automatically compares each employee's attendance scans against the scheduled window and categorizes them as on-time, early, late, or outside the shift entirely.
+
+## What a shift contains
+
+Every shift record stores the following information:
+
+<ParamField body="displayName" type="string" required>
+  A human-readable label shown in reports and the calendar, for example `"Morning Shift"` or `"Weekend Cover"`.
+</ParamField>
+
+<ParamField body="startTime" type="string" required>
+  The shift start time in `HH:mm` 24-hour format, for example `"08:00"`.
+</ParamField>
+
+<ParamField body="endTime" type="string" required>
+  The shift end time in `HH:mm` 24-hour format, for example `"16:00"`.
+</ParamField>
+
+<ParamField body="daysOfWeek" type="number[]" required>
+  An array of integers representing the days on which this shift repeats. Uses the standard Sunday-origin encoding:
+
+  | Value | Day |
+  |---|---|
+  | `0` | Sunday |
+  | `1` | Monday |
+  | `2` | Tuesday |
+  | `3` | Wednesday |
+  | `4` | Thursday |
+  | `5` | Friday |
+  | `6` | Saturday |
+
+  For example, `[1, 2, 3, 4, 5]` represents Monday to Friday.
+</ParamField>
+
+## Creating a shift
+
+### From the dashboard
+
+<Steps>
+  <Step title="Open the Shifts page">
+    Navigate to **Workforce → Shifts** in the sidebar, then click **Add Shift**.
+  </Step>
+  <Step title="Name the shift">
+    Enter a clear display name that will appear in reports and the calendar view.
+  </Step>
+  <Step title="Set the time window">
+    Choose a start time and end time using the time pickers. Times use 24-hour format.
+  </Step>
+  <Step title="Select days of the week">
+    Check the days on which this shift repeats. You can select any combination of days.
+  </Step>
+  <Step title="Save">
+    Click **Create Shift**. The shift is active immediately and ready to be assigned to employees.
+  </Step>
+</Steps>
+
+### Via the API
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/shifts \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "Morning Shift",
+    "startTime": "08:00",
+    "endTime": "16:00",
+    "daysOfWeek": [1, 2, 3, 4, 5]
+  }'
+```
+
+The response returns the full `ShiftRecord` including the system-assigned `id`.
+
+## Assigning employees to a shift
+
+After creating a shift, assign the employees who work that schedule. You can assign multiple employees in a single request.
+
+### From the dashboard
+
+<Steps>
+  <Step title="Open the shift record">
+    Click the shift name on the Shifts page to open its detail view.
+  </Step>
+  <Step title="Go to Employee Assignment">
+    Click the **Employee Assignment** tab.
+  </Step>
+  <Step title="Select employees">
+    Use the search box to find employees by name or department, check the ones you want to assign, and click **Assign Selected**.
+  </Step>
+</Steps>
+
+### Via the API
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/shifts/:shiftId/employees \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "employeeIds": [
+      "emp_01hx3k2b9n",
+      "emp_01hx3k2baa",
+      "emp_01hx3k2bbb"
+    ]
+  }'
+```
+
+<Note>
+  Sending a new `employeeIds` array replaces the current assignment list for that shift. To add employees without removing existing ones, retrieve the current list first and include all IDs in your request.
+</Note>
+
+## How shift matching works
+
+When an employee scans in or out, StaffInOut compares the scan timestamp to every shift that employee is assigned to and categorizes the event with one of four match types:
+
+| Match type | Meaning |
+|---|---|
+| `inside_window` | The scan occurred within the scheduled start–end window. |
+| `grace_before` | The scan occurred slightly before the shift start (within the configured grace period). |
+| `grace_after` | The scan occurred slightly after the shift end (within the configured grace period). |
+| `outside_window` | The scan fell entirely outside any scheduled window for that employee. |
+
+Grace period durations are set globally in **Settings → Attendance Rules**.
+
+<Info>
+  An `outside_window` event is not automatically an absence — it simply means no matching shift was found. This can occur if an employee scans on a day they have no scheduled shift, or if a shift was not yet assigned to them.
+</Info>
+
+## Viewing shifts
+
+### Today's shifts
+
+To retrieve all shifts that are scheduled for the current day of the week:
+
+```bash
+GET /api/v1/shifts/today
+```
+
+### Currently active shifts
+
+To retrieve shifts whose time window covers the current time right now:
+
+```bash
+GET /api/v1/shifts/active
+```
+
+### Monthly calendar view
+
+```bash
+GET /api/v1/shifts/month?year=2024&month=7
+```
+
+<Tip>
+  Use the monthly calendar view to visualize your coverage before finalizing the schedule. Gaps — days with no active shift for a department — are easy to spot when you can see the full month at a glance. You can also view the calendar directly in the dashboard under **Workforce → Shifts → Calendar**.
+</Tip>
+
+## Activating and deactivating shifts
+
+Deactivating a shift stops it from being matched against new attendance scans without removing its historical data or employee assignments.
+
+To deactivate a shift, open the shift record and toggle it to **Inactive**. Reactivate it at any time using the same toggle. Inactive shifts are hidden from the default list view but remain visible when you filter by **All statuses**.
+
+## Editing a shift
+
+You can update any field of a shift at any time. Changes take effect for all future attendance evaluations — past records are not retroactively recalculated.
+
+```bash
+curl -X PATCH https://app.staffinout.com/api/v1/shifts/:shiftId \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "startTime": "07:30",
+    "endTime": "15:30"
+  }'
+```

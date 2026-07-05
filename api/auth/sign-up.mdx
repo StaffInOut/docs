@@ -1,0 +1,164 @@
+---
+title: "POST /api/v1/auth/sign-up — Create Account"
+sidebarTitle: "Sign Up"
+description: "Create a new StaffInOut account and organization. Returns a session and starts a 14-day trial subscription on the new organization."
+---
+
+Use this endpoint to create a new StaffInOut user account and organization in a single request. When registration succeeds, the API automatically signs you in, sets the `staffio_session` cookie, and starts a **14-day free trial** subscription for the new organization. You are assigned as the `owner` of the organization.
+
+<Note>
+  This endpoint is only available when direct self-service registration is enabled on the platform. If your deployment uses invitation-only onboarding, this endpoint returns `403 FORBIDDEN`. Contact your platform administrator to confirm whether self-registration is available.
+</Note>
+
+## Endpoint
+
+```
+POST /api/v1/auth/sign-up
+```
+
+## Request body
+
+<ParamField body="email" type="string" required>
+  The email address for the new account. Must be a valid email format and must not already be registered.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The password for the new account. Must be at least 8 characters.
+</ParamField>
+
+<ParamField body="firstName" type="string" required>
+  The user's first name.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  The user's last name.
+</ParamField>
+
+<ParamField body="orgName" type="string" required>
+  The display name of the new organization (e.g., `"Acme Corp"`). A URL-friendly slug is automatically derived from this name and used in organization-scoped API paths.
+</ParamField>
+
+## Response
+
+On success, the API returns HTTP `201`, sets the `staffio_session` cookie, and returns the authenticated principal for the newly created account.
+
+<ResponseField name="ok" type="boolean" required>
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="data" type="object" required>
+  The authenticated session principal for the new account.
+
+  <Expandable title="data fields">
+    <ResponseField name="id" type="string" required>
+      The unique ID of the newly created user.
+    </ResponseField>
+    <ResponseField name="saasRole" type="string" required>
+      Always `"user"` for newly registered accounts.
+    </ResponseField>
+    <ResponseField name="orgRole" type="string" required>
+      Always `"owner"` for the creator of a new organization.
+    </ResponseField>
+    <ResponseField name="organizationId" type="string" required>
+      The unique ID of the newly created organization.
+    </ResponseField>
+    <ResponseField name="organizationSlug" type="string" required>
+      The URL-friendly slug derived from `orgName`. You will use this in organization-scoped API paths.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Side effects
+
+When a registration succeeds, the following resources are created automatically:
+
+- A new **user account** linked to the provided email address.
+- A new **organization** with a slug derived from `orgName`.
+- A **14-day free trial** subscription on the new organization, granting full access to the platform's features within trial limits.
+- The new user is assigned as the **owner** of the organization.
+
+## Errors
+
+| Code | HTTP Status | When it occurs |
+|---|---|---|
+| `CONFLICT` | 409 | An account with this email address already exists. |
+| `VALIDATION_ERROR` | 400 | One or more required fields are missing or fail validation. |
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl -i -X POST https://app.staffinout.com/api/v1/auth/sign-up \
+  -H "Content-Type: application/json" \
+  -c cookies.txt \
+  -d '{
+    "email": "jordan@example.com",
+    "password": "strong-password-123",
+    "firstName": "Jordan",
+    "lastName": "Rivera",
+    "orgName": "Acme Corp"
+  }'
+```
+
+```typescript TypeScript
+const res = await fetch("https://app.staffinout.com/api/v1/auth/sign-up", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    email: "jordan@example.com",
+    password: "strong-password-123",
+    firstName: "Jordan",
+    lastName: "Rivera",
+    orgName: "Acme Corp",
+  }),
+});
+
+const body = await res.json();
+
+if (!body.ok) {
+  if (body.error.code === "CONFLICT") {
+    console.error("An account with this email already exists.");
+  }
+  throw new Error(body.error.message);
+}
+
+// The user is now signed in. Proceed to the dashboard.
+console.log("Organization slug:", body.data.organizationSlug);
+```
+
+</CodeGroup>
+
+### Success response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "usr_01hx9z3k4m",
+    "saasRole": "user",
+    "orgRole": "owner",
+    "organizationId": "org_01hx9z3k4n",
+    "organizationSlug": "acme-corp"
+  }
+}
+```
+
+### Email already registered response
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "CONFLICT",
+    "message": "An account with this email address already exists.",
+    "i18nKey": "errors.conflict"
+  },
+  "requestId": "req_01hx9zabc2"
+}
+```
+
+<Note>
+  After registration, call `GET /api/v1/auth/session` to retrieve the full session summary including trial subscription details and plan limits.
+</Note>

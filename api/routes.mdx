@@ -1,0 +1,397 @@
+---
+title: "Routes API: Define Patrol and Field Visit Sequences"
+sidebarTitle: "Routes"
+description: "Create ordered location sequences for route-based attendance. Assign employees and monitor compliance runs."
+---
+
+Routes define an ordered sequence of locations that an employee must visit during their shift — useful for security patrols, field inspections, delivery runs, and any other workflow where visiting multiple sites in a specific order matters. Each step in a route references a location and an expected arrival time. All requests require a valid `staffio_session` cookie.
+
+## Endpoint summary
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/v1/routes` | List all routes |
+| `POST` | `/api/v1/routes` | Create a route |
+| `GET` | `/api/v1/routes/:routeId` | Get a single route |
+| `PATCH` | `/api/v1/routes/:routeId` | Update a route |
+| `DELETE` | `/api/v1/routes/:routeId` | Delete a route |
+| `GET` | `/api/v1/routes/today` | Get today's routes |
+| `GET` | `/api/v1/routes/active` | Get currently active routes |
+| `GET` | `/api/v1/routes/:routeId/employees` | List employees on a route |
+| `POST` | `/api/v1/routes/:routeId/employees` | Bulk-assign employees to a route |
+
+---
+
+## List routes
+
+<br />
+
+**`GET /api/v1/routes`**
+
+Returns all routes defined in your organization.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="page" type="number">
+  Page number (1-based). Defaults to `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Records per page. Defaults to `20`.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "route_01",
+      "organizationId": "org_abc123",
+      "displayName": "North Campus Patrol",
+      "steps": [
+        { "locationId": "loc_01abc", "stepOrder": 1, "expectedAt": "09:00" },
+        { "locationId": "loc_02def", "stepOrder": 2, "expectedAt": "09:30" },
+        { "locationId": "loc_03ghi", "stepOrder": 3, "expectedAt": "10:00" }
+      ],
+      "createdAt": "2024-02-01T00:00:00Z",
+      "updatedAt": "2024-02-01T00:00:00Z"
+    }
+  ],
+  "meta": {
+    "total": 4,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/routes" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Create a route
+
+<br />
+
+**`POST /api/v1/routes`**
+
+Creates a new route with an ordered list of location steps.
+
+**Auth:** Session cookie required.
+
+### Request body
+
+<ParamField body="displayName" type="string" required>
+  A descriptive name for the route (e.g. `"North Campus Patrol"` or `"Evening Warehouse Check"`).
+</ParamField>
+
+<ParamField body="steps" type="object[]" required>
+  An ordered array of steps that make up the route. Each step must include:
+
+  <ParamField body="steps[].locationId" type="string" required>
+    The ID of the location to visit at this step.
+  </ParamField>
+
+  <ParamField body="steps[].stepOrder" type="number" required>
+    The 1-based position of this step within the route. Steps must be sequential starting from `1`.
+  </ParamField>
+
+  <ParamField body="steps[].expectedAt" type="string" required>
+    The expected arrival time at this location, in 24-hour `HH:mm` format.
+  </ParamField>
+</ParamField>
+
+<Note>
+  All locations referenced in `steps` must already exist. Create them through the [Locations API](/api/locations) first.
+</Note>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "route_01",
+    "organizationId": "org_abc123",
+    "displayName": "North Campus Patrol",
+    "steps": [
+      { "locationId": "loc_01abc", "stepOrder": 1, "expectedAt": "09:00" },
+      { "locationId": "loc_02def", "stepOrder": 2, "expectedAt": "09:30" },
+      { "locationId": "loc_03ghi", "stepOrder": 3, "expectedAt": "10:00" }
+    ],
+    "createdAt": "2024-06-01T08:00:00Z",
+    "updatedAt": "2024-06-01T08:00:00Z"
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/routes" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "North Campus Patrol",
+    "steps": [
+      { "locationId": "loc_01abc", "stepOrder": 1, "expectedAt": "09:00" },
+      { "locationId": "loc_02def", "stepOrder": 2, "expectedAt": "09:30" },
+      { "locationId": "loc_03ghi", "stepOrder": 3, "expectedAt": "10:00" }
+    ]
+  }'
+```
+
+---
+
+## Get a route
+
+<br />
+
+**`GET /api/v1/routes/:routeId`**
+
+Retrieves a single route and all of its steps.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="routeId" type="string" required>
+  The unique ID of the route.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/routes/route_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Update a route
+
+<br />
+
+**`PATCH /api/v1/routes/:routeId`**
+
+Updates a route's name or steps. Only the fields you provide are changed.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="routeId" type="string" required>
+  The unique ID of the route to update.
+</ParamField>
+
+### Request body
+
+<ParamField body="displayName" type="string">
+  New display name for the route.
+</ParamField>
+
+<ParamField body="steps" type="object[]">
+  A complete replacement of the route's step list. If provided, all existing steps are replaced. Each step requires `locationId`, `stepOrder`, and `expectedAt`.
+</ParamField>
+
+<Warning>
+  Providing `steps` replaces the entire step list. Make sure to include all desired steps in your request — partial updates to individual steps are not supported.
+</Warning>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/routes/route_01" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "North Campus Patrol (Updated)",
+    "steps": [
+      { "locationId": "loc_01abc", "stepOrder": 1, "expectedAt": "08:45" },
+      { "locationId": "loc_02def", "stepOrder": 2, "expectedAt": "09:15" },
+      { "locationId": "loc_03ghi", "stepOrder": 3, "expectedAt": "09:45" }
+    ]
+  }'
+```
+
+---
+
+## Delete a route
+
+<br />
+
+**`DELETE /api/v1/routes/:routeId`**
+
+Permanently deletes a route and removes all employee assignments for it.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="routeId" type="string" required>
+  The unique ID of the route to delete.
+</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/routes/route_01" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Get today's routes
+
+<br />
+
+**`GET /api/v1/routes/today`**
+
+Returns all routes that have at least one step expected today. Useful for dashboards showing which patrols or field visits are scheduled for the current day.
+
+**Auth:** Session cookie required.
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/routes/today" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Get active routes
+
+<br />
+
+**`GET /api/v1/routes/active`**
+
+Returns routes that are currently in progress — i.e., where the first step's `expectedAt` has passed but the last step's `expectedAt` has not yet been reached.
+
+**Auth:** Session cookie required.
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/routes/active" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## List employees on a route
+
+<br />
+
+**`GET /api/v1/routes/:routeId/employees`**
+
+Returns all employees currently assigned to a specific route.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="routeId" type="string" required>
+  The unique ID of the route.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/routes/route_01/employees" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "emp_01hx9z",
+      "firstName": "Jane",
+      "lastName": "Smith",
+      "username": "jsmith",
+      "department": "Security"
+    }
+  ]
+}
+```
+
+---
+
+## Bulk-assign employees to a route
+
+<br />
+
+**`POST /api/v1/routes/:routeId/employees`**
+
+Assigns multiple employees to a route in a single request. Employees already assigned to the route are not duplicated.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="routeId" type="string" required>
+  The unique ID of the route.
+</ParamField>
+
+### Request body
+
+<ParamField body="employeeIds" type="string[]" required>
+  An array of employee IDs to assign to this route.
+</ParamField>
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/routes/route_01/employees" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"employeeIds": ["emp_01hx9z", "emp_02abc"]}'
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "assigned": 2,
+    "skipped": 0
+  }
+}
+```
+
+---
+
+## Route object reference
+
+<ResponseField name="id" type="string">
+  Unique identifier for the route.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  The organization this route belongs to.
+</ResponseField>
+
+<ResponseField name="displayName" type="string">
+  Human-readable name for the route.
+</ResponseField>
+
+<ResponseField name="steps" type="object[]">
+  Ordered array of steps that make up the route.
+</ResponseField>
+
+<ResponseField name="steps[].locationId" type="string">
+  The ID of the location for this step.
+</ResponseField>
+
+<ResponseField name="steps[].stepOrder" type="number">
+  1-based position of this step within the route.
+</ResponseField>
+
+<ResponseField name="steps[].expectedAt" type="string">
+  Expected arrival time at this location in `HH:mm` format.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp when the route was created.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp of the most recent update.
+</ResponseField>

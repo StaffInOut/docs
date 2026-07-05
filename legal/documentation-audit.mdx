@@ -1,0 +1,259 @@
+---
+title: "Documentation Audit: Sources, Gaps, and Review Items"
+sidebarTitle: "Doc Audit"
+description: "Audit of the StaffInOut documentation: what was generated, what is repository-derived, what is inferred, and what requires human or legal review."
+---
+
+This page is an internal audit record for the StaffInOut technical and legal documentation set. It documents which information was confirmed from source code, which was reasonably inferred, what information is missing and requires human input, and what must be reviewed by qualified legal counsel before publication.
+
+<Warning>
+This page is a draft prepared for informational and documentation purposes only. It does not constitute legal advice and must be reviewed by qualified legal counsel before publication or use.
+</Warning>
+
+---
+
+## 1. Documentation Generated
+
+The following pages were created as part of this documentation set:
+
+### Technical Documentation
+
+| File | Title |
+|------|-------|
+| `technical/architecture.mdx` | StaffInOut Technical Architecture Overview |
+| `technical/data-model.mdx` | StaffInOut Data Model: Entities and Relationships |
+| `technical/environment-variables.mdx` | Environment Variables for Deploying StaffInOut |
+| `technical/deployment.mdx` | Deploy StaffInOut with Docker |
+| `technical/security-overview.mdx` | Security Overview: How StaffInOut Protects Your Data |
+| `technical/authentication-security.mdx` | Authentication Security in StaffInOut |
+| `technical/authorization-model.mdx` | Authorization Model: Roles and Permissions |
+
+### Legal Documentation
+
+| File | Title |
+|------|-------|
+| `legal/overview.mdx` | Legal Overview for StaffInOut Users |
+| `legal/privacy-policy.mdx` | StaffInOut Privacy Policy (Draft) |
+| `legal/cookie-policy.mdx` | Cookie Policy for StaffInOut (Draft) |
+| `legal/terms-of-use.mdx` | Terms of Use for StaffInOut (Draft) |
+| `legal/data-processing.mdx` | Data Processing Agreement Overview (Draft) |
+| `legal/gdpr.mdx` | GDPR Compliance Overview for StaffInOut (Draft) |
+| `legal/kvkk.mdx` | KVKK Compliance Overview for StaffInOut (Draft) |
+| `legal/data-subject-rights.mdx` | Exercise Your Data Subject Rights with StaffInOut |
+| `legal/data-retention.mdx` | Data Retention Policy for StaffInOut (Draft) |
+| `legal/subprocessors.mdx` | Subprocessors and Third-Party Services Used by StaffInOut |
+| `legal/security-measures.mdx` | Technical and Organizational Security Measures (Draft) |
+| `legal/incident-response.mdx` | Data Breach and Incident Response Policy (Draft) |
+| `legal/documentation-audit.mdx` | Documentation Audit: Sources, Gaps, and Review Items (this page) |
+
+---
+
+## 2. Repository-Derived Facts
+
+The following facts were confirmed directly from the source code and configuration files provided:
+
+| Fact | Source Evidence |
+|------|----------------|
+| Framework is Nuxt 4 with Vue 3 | Technology stack specification |
+| Language is TypeScript throughout | Technology stack specification |
+| Database is PostgreSQL managed via Drizzle ORM | Technology stack specification + `.env.example` (`POSTGRES_URL`) |
+| Redis is used for sessions and caching | Technology stack specification + `.env.example` (`REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`) |
+| Email is sent via Resend | Technology stack specification + `.env.example` (`RESEND_API_KEY`, `MAIL_FROM_ADDRESS`) |
+| AI guide uses OpenRouter with primary + fallback model | `.env.example` (`NUXT_OPEN_ROUTER_MODEL_PRIMARY`, `NUXT_OPEN_ROUTER_MODEL_FALLBACK`) |
+| Internationalization supports Turkish (default), English, German | Technology stack specification (`nuxt-i18n`) |
+| Maps and geofencing use Leaflet + GPS + radius meters | Technology stack specification |
+| QR codes use `qr-code-styling` and `vue-qrcode-reader` | Technology stack specification |
+| Charts use `@unovis` | Technology stack specification |
+| UI uses Shadcn-nuxt, Nuxt UI, and Tailwind CSS | Technology stack specification |
+| Real-time device pairing uses WebSockets | Technology stack specification |
+| XLSX export uses `node-xlsx` | Technology stack specification |
+| Passwords are hashed with bcryptjs | Authentication security specification |
+| Sessions are stored in Redis, not JWT | Authentication security specification |
+| Three HTTP-only cookie names: `staffio_session`, `staffio_employee_session`, `staffio_device_token` | Authentication security specification |
+| Password reset tokens are time-limited and single-use | Authentication security specification |
+| Email verification is required | Authentication security specification |
+| Rate limiting is applied to sensitive endpoints | Authentication security specification |
+| `saasRole` enum: `admin`, `user` | Authorization specification |
+| `orgRole` per org: `owner`, `member` | Authorization specification |
+| Employee sessions are isolated per organization | Authorization specification |
+| `ENTITLEMENT_DENIED` error code for subscription limit violations | Authorization specification |
+| `Organization` has: id, slug, displayName, legalName, timezone, countryCode, isActive | Data model specification |
+| `User` has: id, email (verified), passwordHash, firstName, lastName, phone, isActive + saasRole + orgRole | Data model specification |
+| `Employee` has: id, organizationId, firstName, lastName, username, pin, email, phone, department, employmentStartDate, employmentEndDate, isActive | Data model specification |
+| `Location` has: id, organizationId, locationGroupId, displayName, latitude, longitude, radiusMeters | Data model specification |
+| `LocationGroup` has: id, organizationId, displayName, loginStrategiesMask (bitmask) | Data model specification |
+| `Device` has: id, organizationId, displayName, authSecretHash, authVersion, userAgent, browserName, osName, deviceType, lastSeenAt | Data model specification |
+| `Shift` has: id, organizationId, displayName, startTime, endTime, daysOfWeek[] | Data model specification |
+| `Route` + `RouteStep` entities with locationId, stepOrder, expectedAt | Data model specification |
+| `AccessEvent` has: actorType (employee/user/visitor), eventType (entry/exit/check), loginStrategy (5 strategies), locationId, occurredAt, deviceId, userAgent, meta | Data model specification |
+| `LeaveRequest` has: type (annual/sick/unpaid/other), status (pending/approved/rejected/withdrawn), dates[], reason, reviewedByUserId, reviewReason | Data model specification |
+| `Visitor` has: id, organizationId, firstName, lastName, email, phone, company, notes | Data model specification |
+| `Subscription` has: planName, status (active/paused/canceled/expired), startsAt, endsAt, limits (user/location/employee) | Data model specification |
+| Middleware chain order: slug resolution → auth → admin guard | Authorization specification |
+| Input validation uses Zod schemas | Security overview specification |
+| No biometric data is collected or stored | Security overview + context specification |
+| Geofence enforcement is server-side (OUT_OF_GEOFENCE error) | Security overview specification |
+
+---
+
+## 3. Inferred Content
+
+The following content was reasonably inferred from context, common practice, or industry standards. Each item should be verified by a human reviewer before publication:
+
+| Inference | Basis for Inference | Confidence |
+|-----------|--------------------|-----------:|
+| Deployment uses Docker + docker-compose | Common Nuxt self-hosted deployment pattern; mentioned in stack overview | Medium |
+| Build command is `pnpm build` | Standard Nuxt 4 build command | High |
+| Migration command is `pnpm db:migrate` | Standard Drizzle ORM migration command pattern | High |
+| QR token strategy enforces expiry to prevent replay attacks | Security best practice for time-limited QR; consistent with "dynamic QR" naming | Medium |
+| `authVersion` increment invalidates device tokens on re-pair | Standard token versioning pattern; field name strongly implies this | High |
+| After password reset, all existing sessions are invalidated | Security best practice; consistent with Redis session architecture | Medium |
+| Session TTL is refreshed on each active request (sliding window) | Standard session refresh pattern for Redis-backed sessions | Medium |
+| Zod validation returns HTTP 422 for invalid input | Standard H3/Nuxt API validation response code | Medium |
+| All database queries filter by `organizationId` by design | Follows from multi-tenant architecture description | High |
+| GPS coordinates in `AccessEvent.meta` are not stored as a persistent location trail | Follows from geofence validation-only pattern; GPS is an input, not a record | Medium |
+| The SameSite cookie attribute is set to Lax or Strict | Security best practice for session cookies | Medium |
+| Visitor can be the `actorType` in an AccessEvent | Data model specifies `actorType: employee|user|visitor` | High |
+
+---
+
+## 4. Missing Information (Required Inputs)
+
+The following information was not available from the source code and must be provided by the StaffInOut team before publication:
+
+### Company & Legal Identity
+
+- [ ] Company legal name
+- [ ] Company registered address (city, country, postal code)
+- [ ] Company registration number
+- [ ] Privacy contact email address (e.g., privacy@staffinout.com)
+- [ ] Security contact email address (e.g., security@staffinout.com)
+- [ ] Legal contact email address (e.g., legal@staffinout.com)
+- [ ] Data Protection Officer (DPO) name and contact (if appointed; if not, document the basis for not appointing one)
+- [ ] VERBİS registration number (Turkey) or status
+
+### Infrastructure & Deployment
+
+- [ ] Whether PostgreSQL is self-hosted or managed (and if managed, which cloud provider and region)
+- [ ] Whether Redis is self-hosted or managed (and if managed, which provider and region)
+- [ ] Specific LLM providers used (OpenAI, Anthropic, etc.) based on configured OpenRouter models
+- [ ] TLS version and cipher suite configuration
+- [ ] Encryption at rest implementation (PostgreSQL, Redis, backups)
+- [ ] Backup frequency, retention, and restoration test schedule
+- [ ] Recovery Time Objective (RTO) and Recovery Point Objective (RPO)
+- [ ] Cloud infrastructure provider and region (if managed SaaS)
+
+### Legal & Compliance
+
+- [ ] Data retention periods for all categories (user accounts, employees, attendance events, leave requests, visitors, audit logs)
+- [ ] Countries to which personal data is transferred and the legal mechanism for each (SCCs, adequacy decisions, explicit consent)
+- [ ] Lead EU supervisory authority (if applicable)
+- [ ] Free trial terms (duration, payment requirement, what happens at trial end)
+- [ ] Subscription billing cycle (monthly/annual)
+- [ ] Refund policy
+- [ ] Governing law jurisdiction and courts
+- [ ] Notice period for subprocessor changes
+- [ ] Notice period for Terms of Use changes
+- [ ] Price change notice period
+
+### Operational
+
+- [ ] Incident response team members and contacts
+- [ ] Incident log system
+- [ ] Security monitoring and alerting tools
+- [ ] Vulnerability scanning and dependency audit process
+- [ ] Employee security training process
+- [ ] Responsible disclosure / security.txt PGP key
+- [ ] Any ISO 27001, SOC 2, or other certifications
+- [ ] Cookie consent panel link (if implemented)
+- [ ] Language preference cookie name and duration
+- [ ] Aydınlatma metni (KVKK employee privacy notice) template
+
+---
+
+## 5. Items Requiring Legal Review
+
+All legal pages must be reviewed by qualified legal counsel before publication. Specific items requiring legal attention:
+
+| Item | Review Required |
+|------|----------------|
+| **All legal pages** | Full legal review by qualified counsel in applicable jurisdictions |
+| GDPR applicability | Confirm whether GDPR applies based on entity location and customer base |
+| KVKK applicability | Confirm whether StaffInOut is directly subject to KVKK (controller) or only as processor |
+| VERBİS registration | Determine registration obligation and complete if required |
+| Controller/processor analysis | Confirm the controller–processor split for each data category |
+| Lawful bases for employee geofencing | Legitimate interests assessment (LIA) recommended |
+| Sick leave / health data | Confirm GDPR Article 9 / KVKK Article 6 basis for processing leave reasons |
+| International transfer mechanisms | Identify correct mechanism for each subprocessor transfer |
+| DPA terms | Draft full standalone Data Processing Agreement document |
+| Employment law compliance | Retention periods for attendance/leave records vary by jurisdiction |
+| Terms of Use — limitation of liability | Jurisdiction-specific limits on liability exclusion clauses |
+| Terms of Use — governing law | Select jurisdiction and review enforceability |
+| Cookie consent | Review ePrivacy Directive / TR KVKK requirements for cookie banner |
+| Children's data | Confirm age thresholds and safeguards for all relevant jurisdictions |
+| KVKK explicit consent | Review whether employment-context consent is valid for each use case |
+
+---
+
+## 6. Recommended Next Steps
+
+The following actions are recommended to complete and maintain this documentation:
+
+<Steps>
+  <Step title="Fill in all [REQUIRED INPUT] placeholders">
+    Assign a team member to review every `[REQUIRED INPUT]` placeholder across all 20 pages and collect the missing information. Prioritize legal identity, contact emails, and data transfer information.
+  </Step>
+
+  <Step title="Engage legal counsel">
+    Share all legal pages (legal/\*) with qualified legal counsel in the relevant jurisdictions (at minimum Turkey and EU/GDPR) for review before publication. Pay particular attention to KVKK controller analysis, VERBİS registration, and international transfer mechanisms.
+  </Step>
+
+  <Step title="Confirm infrastructure details">
+    Work with the infrastructure team to document encryption at rest, TLS configuration, backup procedures, RTO/RPO, monitoring tools, and whether deployment is managed SaaS or self-hosted.
+  </Step>
+
+  <Step title="Complete retention periods">
+    Consult legal counsel and the HR/compliance team to set documented retention periods for each data category in the data retention table, accounting for Turkish labour law, GDPR member state requirements, and other applicable laws.
+  </Step>
+
+  <Step title="Register in VERBİS">
+    Determine the VERBİS registration obligation and complete registration if required. Add the registration number to the KVKK page and legal overview.
+  </Step>
+
+  <Step title="Draft formal DPA document">
+    Create a standalone Data Processing Agreement document (separate from the terms of use) that can be signed by EU/EEA customers. Reference it from the data-processing.mdx and gdpr.mdx pages.
+  </Step>
+
+  <Step title="Draft employee aydınlatma metni">
+    Create a template KVKK employee privacy notice (aydınlatma metni) that organization customers can adapt for their own employees.
+  </Step>
+
+  <Step title="Add OpenAPI / API reference">
+    Generate or write an OpenAPI specification for the StaffInOut server API to support developer documentation.
+  </Step>
+
+  <Step title="Implement cookie consent banner">
+    Confirm whether a cookie consent banner is implemented in the frontend. If not, assess whether one is required and implement accordingly. Update the cookie policy with the consent panel URL.
+  </Step>
+
+  <Step title="Set up security.txt">
+    Create a `/.well-known/security.txt` file with the responsible disclosure contact and PGP key, and update the incident response page with the link.
+  </Step>
+
+  <Step title="Schedule periodic review">
+    Schedule a documentation review (recommended: every 6 months or after significant product changes) to update all pages for accuracy.
+  </Step>
+</Steps>
+
+---
+
+## 7. Audit Metadata
+
+| Field | Value |
+|-------|-------|
+| Documentation set version | 1.0 (Draft) |
+| Date generated | [REQUIRED INPUT: Date] |
+| Generated by | Documentation generation process based on codebase analysis |
+| Technical reviewer | [REQUIRED INPUT: Name/role] |
+| Legal reviewer | [REQUIRED INPUT: Not yet reviewed — required before publication] |
+| Next review due | [REQUIRED INPUT: Date] |

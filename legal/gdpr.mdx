@@ -1,0 +1,148 @@
+---
+title: "GDPR Compliance Overview for StaffInOut (Draft)"
+sidebarTitle: "GDPR"
+description: "Draft GDPR compliance overview for StaffInOut covering lawful bases, data subject rights, DPA requirements, and cross-border transfer safeguards."
+---
+
+The General Data Protection Regulation (GDPR) is the primary data protection law of the European Union and the European Economic Area (EEA). If your organization is established in the EU/EEA, or if you use StaffInOut to process the personal data of individuals who are in the EU/EEA, the GDPR applies. This page summarizes how StaffInOut is designed to support GDPR compliance and what your obligations are as the data controller.
+
+<Warning>
+This page is a draft prepared for informational and documentation purposes only. It does not constitute legal advice and must be reviewed by qualified legal counsel before publication or use.
+</Warning>
+
+<Note>
+  StaffInOut acts as a **data processor** for employee and visitor data processed on behalf of your organization. Your organization is the **data controller**. This distinction is critical for assigning GDPR responsibilities correctly. See [Data Processing Overview](/legal/data-processing) for the full controller–processor analysis.
+</Note>
+
+---
+
+## 1. GDPR Applicability
+
+The GDPR applies to StaffInOut in the following scenarios:
+
+| Scenario | GDPR Applies? |
+|----------|:---:|
+| Your organization is established in the EU/EEA | ✅ Yes |
+| You process the attendance data of employees located in the EU/EEA | ✅ Yes |
+| You use StaffInOut only for operations entirely outside the EU/EEA | ⚠️ Consult legal counsel |
+
+Even if StaffInOut's operator is not established in the EU, GDPR Article 3(2) may apply where personal data of EU-based individuals is processed. **[REQUIRED INPUT: Confirm the jurisdiction of the operating entity and whether GDPR applies directly or through equivalent adequacy obligations.]**
+
+---
+
+## 2. Lawful Bases for Processing
+
+GDPR requires that every processing activity rests on one of six lawful bases (Article 6). The following applies to typical StaffInOut use cases:
+
+| Processing Activity | Recommended Lawful Basis | Notes |
+|--------------------|--------------------------|-------|
+| Employee attendance recording | **Legitimate interests** (Art. 6(1)(f)) or **Contract performance** (Art. 6(1)(b)) | Performance of employment contract; operators should document the specific basis chosen |
+| Leave request management | **Legal obligation** (Art. 6(1)(c)) and/or **Contract performance** (Art. 6(1)(b)) | Many jurisdictions require employers to maintain leave records |
+| Visitor log management | **Legitimate interests** (Art. 6(1)(f)) | Site security; a Legitimate Interests Assessment (LIA) is recommended |
+| User account management | **Contract performance** (Art. 6(1)(b)) | Necessary to provide the platform service |
+| Geofencing / GPS validation | **Legitimate interests** (Art. 6(1)(f)) | Requires a documented LIA; consider less intrusive alternatives |
+| Email notifications | **Contract performance** / **Consent** (Art. 6(1)(a)) | For non-essential notifications, consent is the safer basis |
+
+<Note>
+  GPS coordinates submitted during geofence validation are used only to verify that the check-in is within the configured radius and are not stored as a persistent GPS location trail.
+</Note>
+
+---
+
+## 3. Special Category Data
+
+GDPR Article 9 imposes stricter rules on **special category data** (health, biometric, racial/ethnic origin, etc.).
+
+- **Biometric data**: StaffInOut does **not** process biometric data. Attendance is recorded via PIN, QR code, or GPS geofencing — none of which are biometric identifiers under GDPR.
+- **Health data**: Sick leave requests may incidentally involve health-related information. Organizations should ensure they have an appropriate Art. 9(2) basis (e.g., Art. 9(2)(b) — employment law obligations) before recording sick leave reasons.
+
+---
+
+## 4. Data Subject Rights
+
+GDPR grants individuals the following rights. As the data controller for employee data, your organization is primarily responsible for responding to these requests. StaffInOut will assist where technically feasible.
+
+| Right | Article | StaffInOut Support |
+|-------|---------|-------------------|
+| Right of access | Art. 15 | Data can be exported from the dashboard |
+| Right to rectification | Art. 16 | Employee records can be edited by org owners/members |
+| Right to erasure | Art. 17 | Employee deactivation; contact us for full account deletion |
+| Right to restriction | Art. 18 | Contact **[REQUIRED INPUT: privacy@yourdomain.com]** |
+| Right to data portability | Art. 20 | Export to XLSX or PDF from the dashboard |
+| Right to object | Art. 21 | Contact **[REQUIRED INPUT: privacy@yourdomain.com]** |
+
+See [Data Subject Rights](/legal/data-subject-rights) for the full request procedure.
+
+---
+
+## 5. Data Processing Agreement (DPA)
+
+GDPR Article 28 requires that where a controller uses a processor, the parties enter into a **written contract** (Data Processing Agreement) covering the processor's obligations. Organizations subject to GDPR **must** have a DPA in place with StaffInOut.
+
+By accepting the [Terms of Use](/legal/terms-of-use), you enter into the standard DPA incorporated therein. A standalone DPA document is available on request at **[REQUIRED INPUT: privacy@yourdomain.com]**.
+
+The DPA covers:
+- Subject matter, duration, and nature of processing
+- Categories of personal data and data subjects
+- Processor obligations (confidentiality, security, sub-processors, deletion)
+- Assistance with data subject rights and regulatory cooperation
+
+---
+
+## 6. Cross-Border Data Transfers
+
+Transfers of personal data outside the EU/EEA require one of the transfer mechanisms listed in GDPR Chapter V.
+
+**[REQUIRED INPUT: Complete this section with the specific transfer mechanisms used. Examples:**
+
+**- If Resend processes data in the US: "Transfers to Resend are covered by the EU-US Data Privacy Framework adequacy decision / Standard Contractual Clauses (SCCs) entered into under Commission Decision 2021/914."**
+
+**- If all processing occurs within the EU/EEA: "All personal data is processed within the EU/EEA. No international transfers take place."**
+
+**- List any other subprocessors that operate outside the EU/EEA and the applicable transfer mechanism.]**
+
+---
+
+## 7. Data Breach Notification
+
+GDPR Article 33 requires notification to the competent supervisory authority within **72 hours** of becoming aware of a personal data breach (where the breach is likely to result in risk to individuals' rights and freedoms).
+
+Article 34 additionally requires notification to affected data subjects where the breach is likely to result in **high risk** to their rights and freedoms.
+
+StaffInOut will notify affected organizations without undue delay upon discovering a breach affecting their data, providing sufficient information for the organization to meet its own notification obligations. See [Incident Response](/legal/incident-response) for the full procedure.
+
+**[REQUIRED INPUT: Identify the EU supervisory authority relevant to your organization's jurisdiction (e.g., Datatilsynet for Denmark, CNIL for France, BfDI for Germany).]**
+
+---
+
+## 8. Data Protection Officer (DPO)
+
+Whether StaffInOut or your organization must appoint a Data Protection Officer depends on the nature and scale of processing (GDPR Art. 37).
+
+**StaffInOut DPO (if applicable):** [REQUIRED INPUT: DPO name and contact email, or state "StaffInOut has not appointed a DPO on the basis that [reason]"]
+
+**Your organization's DPO:** Your organization should conduct its own assessment to determine whether DPO appointment is required.
+
+---
+
+## 9. Records of Processing Activities (ROPA)
+
+GDPR Article 30 requires controllers and processors with 250+ employees (and in other circumstances) to maintain records of processing activities.
+
+As a processor, StaffInOut maintains its own ROPA covering processing on behalf of customers. Organizations should maintain their own ROPA entries documenting their use of StaffInOut as part of their overall HR data processing inventory.
+
+**[REQUIRED INPUT: Confirm whether StaffInOut's ROPA is available to customers on request and the process for requesting it.]**
+
+---
+
+## 10. Privacy by Design and Default
+
+StaffInOut implements privacy-protective defaults:
+
+| Principle | Implementation |
+|-----------|---------------|
+| Data minimization | Geofencing is opt-in; GPS coordinates are used for validation only, not stored as a location trail |
+| Purpose limitation | Attendance data is not used for any purpose beyond the service |
+| Storage limitation | Configurable retention periods; data deleted after the retention window |
+| Security | Server-side sessions, bcryptjs hashing, HTTPS-only cookies, rate limiting, input validation |
+| No biometrics | No biometric data is collected or required |

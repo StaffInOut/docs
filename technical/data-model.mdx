@@ -1,0 +1,306 @@
+---
+title: "StaffInOut Data Model: Entities and Relationships"
+sidebarTitle: "Data Model"
+description: "Reference for all core entities in StaffInOut including Organizations, Employees, Locations, Shifts, Routes, Access Events, and Leave Requests."
+---
+
+StaffInOut's database schema is managed through **Drizzle ORM** against a PostgreSQL backend. Every entity — with the exception of platform-level `User` records — is scoped to an `Organization` via a foreign-key relationship on `organizationId`. This document provides a field-by-field reference for each core entity and explains how the entities relate to each other.
+
+<Info>
+  All tables use auto-generated UUIDs as primary keys unless otherwise noted. Timestamps (`createdAt`, `updatedAt`) are present on most entities but omitted from field tables below for brevity.
+</Info>
+
+## Entity Relationship Summary
+
+```
+Organization
+ ├── User (via org membership)
+ ├── Employee
+ ├── Location ──── LocationGroup
+ ├── Device
+ ├── Shift ──── (assigned to Employees)
+ ├── Route ──── RouteStep ──── Location
+ ├── AccessEvent ──── Employee | User | Visitor
+ │                ──── Location
+ │                ──── Device
+ ├── LeaveRequest ──── Employee
+ ├── Visitor
+ └── Subscription
+```
+
+---
+
+## Organization
+
+The `Organization` is the top-level multi-tenant container. Every piece of operational data belongs to exactly one organization.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `slug` | string (unique) | URL-safe identifier used in all routes (e.g., `acme-corp`) |
+| `displayName` | string | Human-readable organization name shown in the UI |
+| `legalName` | string | Legal entity name, used in compliance documents |
+| `timezone` | string | IANA timezone string (e.g., `Europe/Istanbul`) |
+| `countryCode` | string | ISO 3166-1 alpha-2 country code (e.g., `TR`) |
+| `isActive` | boolean | Whether the organization is currently active on the platform |
+
+<Note>
+  The `slug` field is used in every URL path for organization-scoped resources (e.g., `/acme-corp/dashboard`). It must be globally unique and cannot be changed without updating all resource links.
+</Note>
+
+---
+
+## User
+
+`User` records represent **administrators and managers** who log in via email and password. A user can belong to multiple organizations with different roles in each.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `email` | string (unique) | Login email address; must be verified before access is granted |
+| `passwordHash` | string | bcryptjs-hashed password; never returned in API responses |
+| `firstName` | string | User's given name |
+| `lastName` | string | User's family name |
+| `phone` | string (nullable) | Optional phone number |
+| `isActive` | boolean | Whether the user account is enabled |
+| `saasRole` | enum | Platform role: `admin` (StaffInOut staff) or `user` (organization member) |
+
+### Organization Membership
+
+A separate junction record links a `User` to an `Organization` with an `orgRole`:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `userId` | UUID | Foreign key → User |
+| `organizationId` | UUID | Foreign key → Organization |
+| `orgRole` | enum | `owner` (full control) or `member` (operational access) |
+
+See the [Authorization Model](/technical/authorization-model) for a full explanation of role permissions.
+
+---
+
+## Employee
+
+`Employee` records represent **workforce members** who check in and out. Employee authentication is separate from user authentication — employees use a PIN, QR code, or username/password credentials rather than email + password.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `organizationId` | UUID | Foreign key → Organization |
+| `firstName` | string | Employee's given name |
+| `lastName` | string | Employee's family name |
+| `username` | string | Unique within the organization; used for credential-based login |
+| `pin` | string (hashed) | Numeric PIN for kiosk check-in; stored hashed |
+| `email` | string (nullable) | Optional email address for notifications |
+| `phone` | string (nullable) | Optional phone number |
+| `department` | string (nullable) | Department or team label |
+| `employmentStartDate` | date (nullable) | Start of employment |
+| `employmentEndDate` | date (nullable) | End of employment; null = currently employed |
+| `isActive` | boolean | Whether the employee can currently check in |
+
+<Note>
+  Employee records are scoped to a single organization. An employee's `username` and `pin` are unique within their organization but may duplicate across different organizations.
+</Note>
+
+---
+
+## Location
+
+A `Location` represents a physical place where attendance can be recorded — a building entrance, office floor, warehouse gate, etc. Locations may optionally enforce GPS-based geofencing.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `organizationId` | UUID | Foreign key → Organization |
+| `locationGroupId` | UUID (nullable) | Foreign key → LocationGroup |
+| `displayName` | string | Human-readable name (e.g., "Main Entrance") |
+| `latitude` | decimal (nullable) | GPS latitude for geofence center |
+| `longitude` | decimal (nullable) | GPS longitude for geofence center |
+| `radiusMeters` | integer (nullable) | Geofence radius in meters; null = no geofencing |
+
+When `latitude`, `longitude`, and `radiusMeters` are all set, the server validates the employee's reported GPS position against the geofence on every access event.
+
+---
+
+## LocationGroup
+
+`LocationGroup` records group related locations together and define which **login strategies** are enabled for the group.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `organizationId` | UUID | Foreign key → Organization |
+| `displayName` | string | Human-readable group name |
+| `loginStrategiesMask` | integer | Bitmask of enabled login strategies |
+
+### Login Strategy Bitmask
+
+The `loginStrategiesMask` field encodes which authentication methods are permitted at locations in this group:
+
+| Bit | Strategy | Description |
+|-----|----------|-------------|
+| `1` | `dynamicQr` | Time-limited QR code scanned on a kiosk |
+| `2` | `staticQr` | Persistent QR code attached to a location |
+| `4` | `pin` | Numeric PIN entry |
+| `8` | `credentials` | Username + password |
+| `16` | `manual` | Manually recorded by an administrator |
+
+---
+
+## Device
+
+`Device` records represent **kiosk devices** (tablets, dedicated terminals) that employees use for check-in. A device must be paired to an organization before it can record access events.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `organizationId` | UUID | Foreign key → Organization |
+| `displayName` | string | Administrator-assigned name (e.g., "Lobby Kiosk") |
+| `authSecretHash` | string | Hashed device authentication secret |
+| `authVersion` | integer | Incremented on re-pairing to invalidate old tokens |
+| `userAgent` | string | Full browser user agent string at time of pairing |
+| `browserName` | string | Parsed browser name |
+| `osName` | string | Parsed operating system name |
+| `deviceType` | string | e.g., `tablet`, `desktop` |
+| `lastSeenAt` | timestamp (nullable) | Timestamp of the most recent authenticated request |
+
+---
+
+## Shift
+
+A `Shift` defines a recurring work schedule with a start time, end time, and set of working days.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `organizationId` | UUID | Foreign key → Organization |
+| `displayName` | string | Human-readable shift name (e.g., "Morning Shift") |
+| `startTime` | time | Shift start time (HH:MM) |
+| `endTime` | time | Shift end time (HH:MM) |
+| `daysOfWeek` | integer[] | Array of ISO weekday numbers (1=Monday … 7=Sunday) |
+
+Shifts are assigned to employees via a junction table that records the relationship between an employee and a shift.
+
+---
+
+## Route & RouteStep
+
+A `Route` defines an ordered sequence of locations that an employee or vehicle is expected to visit. This is useful for delivery, security patrol, or multi-site workflows.
+
+### Route
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `organizationId` | UUID | Foreign key → Organization |
+| `displayName` | string | Human-readable route name (e.g., "Security Round A") |
+
+### RouteStep
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `routeId` | UUID | Foreign key → Route |
+| `locationId` | UUID | Foreign key → Location |
+| `stepOrder` | integer | Position in the route sequence (1-indexed) |
+| `expectedAt` | time (nullable) | Expected arrival time at this step |
+
+---
+
+## AccessEvent
+
+`AccessEvent` is the central operational record — each row captures one attendance action taken by an employee, user, or visitor at a location.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `organizationId` | UUID | Foreign key → Organization |
+| `actorType` | enum | Who performed the action: `employee`, `user`, or `visitor` |
+| `actorId` | UUID (nullable) | Foreign key to the Employee, User, or Visitor record |
+| `eventType` | enum | `entry`, `exit`, or `check` |
+| `loginStrategy` | enum | How the actor authenticated: `dynamicQr`, `staticQr`, `pin`, `credentials`, `manual` |
+| `locationId` | UUID (nullable) | Foreign key → Location |
+| `occurredAt` | timestamp | When the event happened (server-assigned UTC timestamp) |
+| `deviceId` | UUID (nullable) | Foreign key → Device (null for manual entries) |
+| `userAgent` | string (nullable) | Browser/device user agent string at time of event |
+| `meta` | jsonb (nullable) | Extensible metadata (GPS coordinates reported by device, notes, etc.) |
+
+<Note>
+  The `actorType` field determines which table `actorId` points to. This is a polymorphic relationship — application code resolves the correct join based on `actorType`.
+</Note>
+
+---
+
+## LeaveRequest
+
+`LeaveRequest` records represent employee absence requests and their approval lifecycle.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `organizationId` | UUID | Foreign key → Organization |
+| `employeeId` | UUID | Foreign key → Employee |
+| `type` | enum | Leave type: `annual`, `sick`, `unpaid`, or `other` |
+| `status` | enum | Lifecycle state: `pending`, `approved`, `rejected`, or `withdrawn` |
+| `dates` | date[] | Array of specific dates covered by the request |
+| `reason` | string (nullable) | Employee-supplied reason for the leave |
+| `reviewedByUserId` | UUID (nullable) | Foreign key → User who approved or rejected the request |
+| `reviewReason` | string (nullable) | Manager-supplied reason for approval or rejection |
+
+---
+
+## Visitor
+
+`Visitor` records capture the details of non-employee, non-user individuals who check in at a location (guests, contractors, delivery personnel, etc.).
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `organizationId` | UUID | Foreign key → Organization |
+| `firstName` | string | Visitor's given name |
+| `lastName` | string | Visitor's family name |
+| `email` | string (nullable) | Optional email address |
+| `phone` | string (nullable) | Optional phone number |
+| `company` | string (nullable) | Visitor's affiliated organization |
+| `notes` | string (nullable) | Free-text notes about the visitor |
+
+---
+
+## Subscription
+
+The `Subscription` entity tracks the organization's current plan and enforces resource limits.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Primary key |
+| `organizationId` | UUID | Foreign key → Organization (one-to-one) |
+| `planName` | string | Name of the subscribed plan |
+| `status` | enum | `active`, `paused`, `canceled`, or `expired` |
+| `startsAt` | timestamp | Plan start date |
+| `endsAt` | timestamp (nullable) | Plan end date; null = no fixed end |
+| `limits.user` | integer | Maximum number of user (admin/manager) seats |
+| `limits.location` | integer | Maximum number of locations |
+| `limits.employee` | integer | Maximum number of active employees |
+
+When any limit is exceeded, the server returns an `ENTITLEMENT_DENIED` error code. See [Authorization Model](/technical/authorization-model) for more detail.
+
+---
+
+## Relationship Reference
+
+| Relationship | Cardinality | Notes |
+|-------------|-------------|-------|
+| Organization → Employee | 1:N | All employees belong to one org |
+| Organization → Location | 1:N | All locations belong to one org |
+| Organization → Device | 1:N | All devices belong to one org |
+| Organization → Shift | 1:N | All shifts belong to one org |
+| Organization → Route | 1:N | All routes belong to one org |
+| Organization → Visitor | 1:N | All visitors belong to one org |
+| Organization → Subscription | 1:1 | One active subscription per org |
+| LocationGroup → Location | 1:N | A group contains many locations |
+| Route → RouteStep | 1:N | Ordered steps within a route |
+| RouteStep → Location | N:1 | Each step references one location |
+| AccessEvent → Employee/User/Visitor | N:1 (polymorphic) | Via actorType + actorId |
+| AccessEvent → Location | N:1 | Event recorded at one location |
+| AccessEvent → Device | N:1 | Event submitted by one device (nullable) |
+| LeaveRequest → Employee | N:1 | Many requests per employee |
+| Employee → Shift | N:M | Via assignment junction table |

@@ -1,0 +1,151 @@
+---
+title: "Track Visitor Check-Ins in StaffInOut"
+sidebarTitle: "Visitor Access"
+description: "Record guest and contractor check-ins at your locations without creating full employee accounts. Manage visitor records and view visit history."
+---
+
+Visitors are guests, contractors, delivery personnel, or any temporary person who needs to check in at one of your locations but does not have — or does not need — a full employee account in StaffInOut. The visitor access system lets you record their arrival quickly, keep a searchable log of who visited and when, and maintain that history without cluttering your employee roster.
+
+<Info>
+  Visitors appear in the **Activity Log** report with the actor type **Visitor**, making it easy to filter and audit guest check-ins separately from employee attendance.
+</Info>
+
+## What Is a Visitor Record?
+
+A visitor record stores contact and context information about a guest. You can create records in advance (for expected visitors) or create them on the spot at the point of check-in.
+
+<ParamField body="firstName" type="string">
+  The visitor's first name.
+</ParamField>
+
+<ParamField body="lastName" type="string">
+  The visitor's last name.
+</ParamField>
+
+<ParamField body="email" type="string">
+  The visitor's email address — useful for sending confirmation or follow-up communications.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  The visitor's phone number. Also used to identify returning visitors at check-in.
+</ParamField>
+
+<ParamField body="company" type="string">
+  The organisation or company the visitor represents.
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Free-text notes — for example, the name of the employee they are visiting, vehicle registration, or security clearance details.
+</ParamField>
+
+## Create a Visitor Record
+
+You can pre-register an expected visitor from the **Visitors** section of the dashboard, or create a record via the API:
+
+```bash
+POST /api/v1/visitors
+```
+
+```json
+{
+  "firstName": "Alex",
+  "lastName": "Rivera",
+  "email": "alex.rivera@example.com",
+  "phone": "+44 7700 900123",
+  "company": "Rivera Consulting",
+  "notes": "Meeting with Sarah Chen — please issue a visitor badge"
+}
+```
+
+**Example response**
+
+```json
+{
+  "id": "vis_01hjkl",
+  "organizationId": "org_01hdef",
+  "firstName": "Alex",
+  "lastName": "Rivera",
+  "email": "alex.rivera@example.com",
+  "phone": "+44 7700 900123",
+  "company": "Rivera Consulting",
+  "notes": "Meeting with Sarah Chen — please issue a visitor badge"
+}
+```
+
+## Visitor Check-In
+
+When a visitor arrives at a location, they check in through the visitor credentials form on the kiosk or reception screen. They only need to provide their name and phone number — no password required.
+
+```bash
+POST /api/v1/access/visitor
+```
+
+```json
+{
+  "locationId": "loc_01habc",
+  "firstName": "Alex",
+  "lastName": "Rivera",
+  "phone": "+44 7700 900123"
+}
+```
+
+StaffInOut matches the submission against existing visitor records using the phone number. If a match is found, the check-in is linked to that record. If no record exists, a new visitor record is created automatically at the point of check-in.
+
+<Tip>
+  Pre-registering expected visitors speeds up the check-in process and ensures that the `company` and `notes` fields are populated before the guest arrives.
+</Tip>
+
+## Managing Visitor Records
+
+### List visitors
+
+Retrieve all visitor records for your organisation from the **Visitors** page in the dashboard, or via the API. You can search by name, phone number, company, or email to find a specific guest quickly.
+
+### Update a visitor
+
+Edit any field on an existing visitor record — for example, to add notes after a visit or correct a misspelled name:
+
+```bash
+PATCH /api/v1/visitors/:visitorId
+```
+
+```json
+{
+  "notes": "Regular contractor — pre-approved for unescorted access to Workshop B"
+}
+```
+
+### Import and export
+
+You can **import** a list of expected visitors in bulk using a CSV file, which is useful before large events or recurring contractor visits. You can also **export** your full visitor list to CSV for record-keeping, compliance reporting, or integration with a third-party visitor management system.
+
+## View Visit History
+
+Every visitor check-in creates an **access event** in the Activity Log with `actorType` set to `"visitor"`. This gives you a complete chronological record of:
+
+- Which visitor checked in
+- Which location they checked in at
+- The date and time of each visit
+
+Navigate to **Reports → Activity Log** and filter by **Actor Type: Visitor** to see a dedicated view of all guest check-ins across your locations.
+
+<Info>
+  Visitor access events are included in exported Activity Log reports, making it straightforward to produce a full site-access audit for compliance or insurance purposes.
+</Info>
+
+## Visitor Check-In Flow Summary
+
+<Steps>
+  <Step title="Visitor arrives at the location">
+    The visitor approaches the kiosk or reception screen. The visitor check-in form is available alongside any employee entry methods configured for that location group.
+  </Step>
+  <Step title="Visitor enters their details">
+    The visitor types their first name, last name, and phone number into the form and submits.
+  </Step>
+  <Step title="StaffInOut records the check-in">
+    The system matches the submission to an existing visitor record (or creates a new one) and logs the access event against the location, timestamped to the second.
+  </Step>
+  <Step title="Visit appears in the Activity Log">
+    The check-in is immediately visible in **Reports → Activity Log** with actor type **Visitor**, along with all details of the visit.
+  </Step>
+</Steps>

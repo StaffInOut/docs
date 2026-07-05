@@ -1,0 +1,114 @@
+---
+title: "StaffInOut REST API Overview and Base URL"
+sidebarTitle: "Overview"
+description: "Introduction to the StaffInOut REST API. All endpoints return JSON with a consistent ok/data/error envelope. Base URL and versioning explained."
+---
+
+The StaffInOut REST API gives you programmatic access to your workforce attendance data. Every endpoint speaks JSON, uses a consistent response envelope, and authenticates via secure HTTP-only session cookies. Whether you are building a custom integration, automating shift management, or pulling attendance reports, this reference covers everything you need.
+
+## Base URL
+
+All API requests target the following base URL:
+
+```
+https://app.staffinout.com/api/v1
+```
+
+The `/v1` path prefix identifies the API version. All endpoints documented here are stable under this version. Breaking changes — if ever introduced — will be published under a new version prefix with a deprecation window.
+
+## Content type
+
+Every request that includes a body must set the `Content-Type` header to `application/json`. Every response body is also `application/json`.
+
+```http
+Content-Type: application/json
+Accept: application/json
+```
+
+## Response envelope
+
+All responses — success and error alike — share the same top-level shape. You can always check the `ok` boolean before reading further.
+
+**Success responses** wrap the returned resource or list in a `data` field:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "usr_01hx9z3k4m",
+    "fullName": "Jordan Rivera",
+    "saasRole": "user"
+  }
+}
+```
+
+**List endpoints** additionally include a `meta` field with pagination details:
+
+```json
+{
+  "ok": true,
+  "data": [
+    { "id": "emp_01hx9z3k4m", "fullName": "Casey Nguyen" },
+    { "id": "emp_01hx9z3k5n", "fullName": "Morgan Lee" }
+  ],
+  "meta": {
+    "total": 48,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 3,
+    "sortBy": "fullName",
+    "sortDir": "asc",
+    "appliedFilters": {}
+  }
+}
+```
+
+**Error responses** set `ok` to `false` and describe the problem in the `error` field:
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "INVALID_CREDENTIALS",
+    "message": "The email address or password you entered is incorrect.",
+    "i18nKey": "errors.invalidCredentials"
+  },
+  "requestId": "req_01hx9z9abc"
+}
+```
+
+See the [Errors](/api/errors) page for a complete list of error codes and their meanings.
+
+## Authentication
+
+The StaffInOut API authenticates requests using HTTP-only session cookies. You obtain a cookie by signing in via `POST /api/v1/auth/sign-in`, and the browser (or your HTTP client) attaches it automatically on every subsequent request. No API keys or Bearer tokens are required.
+
+See the [Authentication](/api/authentication) guide for full details, including how to refresh sessions and handle employee auth.
+
+## API versioning
+
+The current stable version is **v1**. The version is embedded in the URL path rather than a request header, making it easy to pin and upgrade independently. Future versions will be announced in the changelog before any v1 endpoints are sunset.
+
+## Datetime handling
+
+StaffInOut stores all timestamps internally in UTC. When the API returns datetimes for organization-scoped resources, it formats them as ISO 8601 strings with the organization's UTC offset applied — for example, `2025-06-15T09:00:00+05:30`. This means the value you receive already reflects the local time for that organization.
+
+When you supply datetime values as query parameters for filtering or searching, pass them as UTC values (either `Z` suffix or `+00:00` offset).
+
+If you need responses in a specific timezone, set the `Accept-Timezone` header using a valid IANA timezone name (e.g., `America/New_York`). If omitted, the organization's configured timezone is used.
+
+```http
+Accept-Timezone: America/New_York
+```
+
+<Note>
+  Datetime filter parameters are always interpreted as UTC regardless of the `Accept-Timezone` header. Only display-oriented response fields are shifted into the requested timezone.
+</Note>
+
+## Rate limiting
+
+The API enforces rate limits to protect service quality for all customers. When you exceed the limit, the API returns an HTTP `429` status with error code `RATE_LIMITED`. Back off and retry after a short delay. The response headers include retry guidance when applicable.
+
+## Request IDs
+
+Error responses include a `requestId` string whenever available. Include this value when contacting support — it lets the team trace the exact server-side context for your failed request.

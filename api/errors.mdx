@@ -1,0 +1,159 @@
+---
+title: "API Error Codes and Response Format"
+sidebarTitle: "Errors"
+description: "All StaffInOut API errors follow a consistent format with machine-readable codes. Reference all error codes and their meanings here."
+---
+
+When something goes wrong, the StaffInOut API always responds with `ok: false` and a structured `error` object. The `code` field is a stable, machine-readable string you can branch on in your code — it never changes between API versions. The `message` field provides a human-readable explanation, while `i18nKey` maps to a localization key for building translated UIs.
+
+## Error response shape
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "The requested resource does not exist.",
+    "i18nKey": "errors.notFound",
+    "details": {}
+  },
+  "requestId": "req_01hx9z9abc"
+}
+```
+
+<ResponseField name="ok" type="boolean" required>
+  Always `false` for error responses.
+</ResponseField>
+
+<ResponseField name="error" type="object" required>
+  The error descriptor object.
+
+  <Expandable title="error fields">
+    <ResponseField name="code" type="string" required>
+      A stable, uppercase error code. Use this field to handle specific error cases in your code.
+    </ResponseField>
+    <ResponseField name="message" type="string" required>
+      A human-readable description of what went wrong.
+    </ResponseField>
+    <ResponseField name="i18nKey" type="string" required>
+      A dot-separated localization key you can use to display translated error messages in your UI.
+    </ResponseField>
+    <ResponseField name="details" type="object">
+      Optional additional context for the error. Present on `VALIDATION_ERROR` responses as a `details.issues` array. Other error codes may include domain-specific fields.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="requestId" type="string">
+  A unique identifier for the server-side request. Include this value when contacting support to help trace the exact failure.
+</ResponseField>
+
+## HTTP status codes
+
+The HTTP status code and the `error.code` field carry complementary information. The status code tells you the broad category of failure; the `error.code` gives you the precise reason.
+
+| HTTP Status | Meaning |
+|---|---|
+| `400` | Bad request — validation failure, expired token, or invalid operation |
+| `401` | Unauthenticated — no session or wrong credentials |
+| `402` | Payment required — subscription issue |
+| `403` | Forbidden — valid session but insufficient permission |
+| `404` | Not found — resource or tenant does not exist |
+| `409` | Conflict — duplicate resource |
+| `429` | Rate limited — slow down and retry |
+| `500` | Internal server error — unexpected failure on our end |
+
+## Error codes
+
+The table below lists every error code the API can return, along with its associated HTTP status and a description of when you will encounter it.
+
+| Code | HTTP Status | Description |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | Request body or query parameter validation failed. Check `details.issues` for field-level errors. |
+| `UNAUTHENTICATED` | 401 | No valid session found. Sign in first. |
+| `FORBIDDEN` | 403 | Your session is valid but you do not have permission to perform this action. |
+| `TENANT_NOT_FOUND` | 404 | The organization slug in the URL path does not correspond to any existing organization. |
+| `TENANT_ACCESS_DENIED` | 403 | The organization exists but your account is not a member of it. |
+| `NOT_FOUND` | 404 | The requested resource does not exist. |
+| `CONFLICT` | 409 | A resource with the same unique identifier already exists. |
+| `RATE_LIMITED` | 429 | You have sent too many requests in a short window. Back off and retry. |
+| `SUBSCRIPTION_STATE_INVALID` | 402 | Your subscription is not in a valid state (e.g., expired or paused) for this action. |
+| `ENTITLEMENT_DENIED` | 403 | Your current plan does not include this feature, or you have reached a plan limit. |
+| `INTERNAL_ERROR` | 500 | An unexpected server-side error occurred. The error is logged on our end. |
+| `INVALID_CREDENTIALS` | 401 | The email/password or username/password combination is incorrect. |
+| `RESET_TOKEN_EXPIRED` | 400 | The password reset token has expired or has already been used. Request a new one. |
+| `ALREADY_ORG_MEMBER` | 409 | The user you are trying to invite is already a member of this organization. |
+| `ACTIVE_INVITE_ALREADY_EXISTS` | 409 | An active invitation for this email address already exists. Revoke it before sending a new one. |
+| `INVITE_NOT_REVOCABLE` | 400 | The invitation cannot be revoked in its current state (e.g., it has already been accepted). |
+| `INVITE_TARGET_MISMATCH` | 400 | The invite token was issued for a different email address or organization than the one provided. |
+| `INVITE_EXPIRED_OR_INVALID` | 400 | The invitation token is invalid or has passed its expiry date. |
+| `OWNER_CANNOT_BE_REMOVED` | 400 | You cannot remove the organization owner. Transfer ownership to another member first. |
+| `CANNOT_REMOVE_SELF` | 400 | You cannot remove your own account from the organization. |
+| `PENDING_SUPPORT_REQUEST_EXISTS` | 409 | A support request is already open and pending for this topic. |
+| `OUT_OF_GEOFENCE` | 400 | The check-in attempt was made outside the allowed GPS radius for this location. |
+
+## Validation errors
+
+`VALIDATION_ERROR` responses include a `details.issues` array that describes every field-level problem. Each issue identifies the input path and the reason it failed.
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed.",
+    "i18nKey": "errors.validationError",
+    "details": {
+      "issues": [
+        {
+          "path": ["email"],
+          "message": "Invalid email address."
+        },
+        {
+          "path": ["password"],
+          "message": "Password must be at least 8 characters."
+        }
+      ]
+    }
+  },
+  "requestId": "req_01hx9zabc1"
+}
+```
+
+Iterate over `details.issues` to surface per-field messages in your form UI rather than displaying the top-level `message` string alone.
+
+## Handling errors in code
+
+Always check the `ok` field before accessing `data`. Here is a minimal pattern in TypeScript:
+
+```typescript
+const res = await fetch("https://app.staffinout.com/api/v1/auth/sign-in", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ email, password }),
+});
+
+const body = await res.json();
+
+if (!body.ok) {
+  switch (body.error.code) {
+    case "INVALID_CREDENTIALS":
+      showError("Your email or password is incorrect.");
+      break;
+    case "RATE_LIMITED":
+      showError("Too many attempts. Please wait and try again.");
+      break;
+    default:
+      showError(body.error.message);
+  }
+  return;
+}
+
+// body.data is safe to access here
+console.log("Signed in as", body.data.id);
+```
+
+<Note>
+  If you receive an `INTERNAL_ERROR`, the failure is on our side — retrying after a brief delay is reasonable. Include the `requestId` from the response body when you open a support ticket.
+</Note>

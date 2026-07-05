@@ -1,0 +1,131 @@
+---
+title: "Leave Balance Report: Track Employee Leave Allowances"
+sidebarTitle: "Leave Balance"
+description: "View remaining leave days for every employee. See used and total allowances for annual, medical, and other leave types."
+---
+
+The Leave Balance report gives you an at-a-glance view of how much paid leave each employee has used and how much they have remaining across all leave categories. Use it to answer employee queries, plan staffing around upcoming leave, or audit leave consumption before the end of a leave cycle.
+
+<Info>
+  Leave allowances are set organization-wide in [Organization Settings](/organization/settings). Every employee inherits the default annual, medical, and other leave allocations unless overridden at the individual level.
+</Info>
+
+## What the Leave Balance report shows
+
+Each row in the report represents one employee and displays their leave position across three leave types: annual (yearly), medical, and other. For each type, you can see the full allowance, the days already used, and — by subtracting used from allowance — the days remaining.
+
+## Leave types
+
+| Leave Type | Description |
+|---|---|
+| **Annual (Yearly) Leave** | Standard paid vacation leave. Governed by `yearlyAllowanceDays` in org settings. |
+| **Medical Leave** | Paid sick leave. Governed by `medicalAllowanceDays` in org settings. |
+| **Other Leave** | Any other organization-defined paid leave category. Governed by `otherAllowanceDays` in org settings. |
+
+<Note>
+  Unpaid leave days are tracked in the [Timesheet report](/reports/timesheet) but do not appear in the Leave Balance report because they do not consume a paid leave allowance.
+</Note>
+
+## Reading the report fields
+
+### Allowance fields
+
+These values reflect the total leave days the employee is entitled to for the current leave cycle.
+
+| Field | Description |
+|---|---|
+| `yearlyAllowanceDays` | Total annual leave days allocated to the employee. |
+| `medicalAllowanceDays` | Total medical leave days allocated to the employee. |
+| `otherAllowanceDays` | Total other leave days allocated to the employee. |
+| `totalAllowanceDays` | The sum of all three allowance fields. |
+
+### Used fields
+
+These values reflect leave days that have been approved and applied to the employee's record.
+
+| Field | Description |
+|---|---|
+| `yearlyUsedDays` | Annual leave days already taken or approved. |
+| `medicalUsedDays` | Medical leave days already taken or approved. |
+| `otherUsedDays` | Other leave days already taken or approved. |
+| `totalUsedDays` | The sum of all three used fields. |
+
+### Calculating remaining days
+
+The Leave Balance report does not expose a dedicated `remainingDays` field. Calculate the remaining balance for any leave type using the following formula:
+
+```
+remaining = allowanceDays − usedDays
+```
+
+For example, if an employee has `yearlyAllowanceDays: 14` and `yearlyUsedDays: 5`, they have **9 annual leave days remaining**.
+
+For the overall balance:
+
+```
+totalRemaining = totalAllowanceDays − totalUsedDays
+```
+
+<Tip>
+  When exporting to XLSX, add a formula column in Excel to calculate remaining days per type. This makes the spreadsheet ready for distribution to employees or HR partners without additional processing.
+</Tip>
+
+## Filtering the report
+
+<ParamField query="employeeId" type="array">
+  Filter to one or more specific employees by their IDs. Useful when an employee queries their own balance.
+</ParamField>
+
+<ParamField query="reportDate" type="string">
+  A date in `YYYY-MM-DD` format that determines which leave cycle to evaluate balances against. Defaults to the current date if omitted.
+</ParamField>
+
+## Exporting the Leave Balance report
+
+Export the full leave balance snapshot as an Excel file (`.xlsx`). The export includes every employee matching your filters along with all allowance, used, and total columns.
+
+```http
+GET /api/v1/reports/leave-balances/export?format=xlsx
+```
+
+Example:
+
+```http
+GET /api/v1/reports/leave-balances/export?format=xlsx&reportDate=2025-06-01
+```
+
+### Example: fetch leave balances
+
+```http
+GET /api/v1/reports/leave-balances?reportDate=2025-06-01
+Authorization: Bearer <your_api_token>
+```
+
+**Example response item:**
+
+```json
+{
+  "employeeId": "emp_8wNv1",
+  "employeeName": "Priya Nair",
+  "yearlyAllowanceDays": 14,
+  "medicalAllowanceDays": 10,
+  "otherAllowanceDays": 3,
+  "yearlyUsedDays": 6,
+  "medicalUsedDays": 2,
+  "otherUsedDays": 0,
+  "totalAllowanceDays": 27,
+  "totalUsedDays": 8
+}
+```
+
+From this example:
+- Priya has **8 annual leave days remaining** (14 − 6)
+- She has **8 medical leave days remaining** (10 − 2)
+- She has **3 other leave days remaining** (3 − 0)
+- Her **total remaining balance is 19 days** (27 − 8)
+
+## Related pages
+
+- [Timesheet Report](/reports/timesheet) — view day-by-day leave entries alongside attendance hours
+- [Organization Settings](/organization/settings) — configure the default leave allowances that populate this report
+- [Leave Management](/workforce/leave-management) — approve and manage individual leave requests

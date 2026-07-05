@@ -1,0 +1,188 @@
+---
+title: "Set Up Locations for Attendance Tracking"
+sidebarTitle: "Locations"
+description: "Create and configure locations in StaffInOut. Group locations together, enable geofencing, and assign entry methods to each group."
+---
+
+Locations are the physical places where your employees clock in and out — an office building, a warehouse floor, a retail store, or any other site you want to track attendance at. Every check-in event in StaffInOut is tied to a location, giving you a clear picture of where your workforce is present at any given time.
+
+## Locations and Location Groups
+
+StaffInOut organises locations into **Location Groups**. A location group is a named collection of one or more locations that share the same set of entry methods (login strategies). This lets you apply a consistent check-in policy across multiple sites with a single configuration.
+
+For example, you might create a group called "Head Office" containing several floors or entrances, and another group called "Warehouse" with a different set of entry methods enabled.
+
+<Note>
+  Login strategies are configured at the **Location Group** level, not on individual locations. If you need different entry methods at two sites, place them in separate groups.
+</Note>
+
+## Create a Location
+
+When you create a location you can either assign it to an existing group or create a brand-new group at the same time.
+
+<Steps>
+  <Step title="Open the Locations page">
+    In the sidebar, navigate to **Attendance → Locations** and click **Add Location**.
+  </Step>
+  <Step title="Name the location">
+    Enter a **Display Name** that clearly identifies the physical site (for example, "Main Entrance" or "Warehouse Bay 3").
+  </Step>
+  <Step title="Assign or create a group">
+    - To add to an existing group, select it from the **Location Group** dropdown.
+    - To start a new group, leave the dropdown empty and type a name in the **New Group Name** field.
+  </Step>
+  <Step title="Configure geofencing (optional)">
+    Enter the **Latitude**, **Longitude**, and **Radius (metres)** if you want to restrict check-ins to employees who are physically on-site. See [Geofencing](#geofencing) below.
+  </Step>
+  <Step title="Save">
+    Click **Create Location**. The location appears in the list immediately and is active by default.
+  </Step>
+</Steps>
+
+### API — Create a location
+
+```bash
+POST /api/v1/locations
+```
+
+```json
+{
+  "displayName": "Main Entrance",
+  "newLocationGroupName": "Head Office",
+  "latitude": "51.5074",
+  "longitude": "-0.1278",
+  "radiusMeters": 150
+}
+```
+
+To assign the location to an existing group instead of creating a new one, replace `newLocationGroupName` with the `locationGroupId`:
+
+```json
+{
+  "displayName": "Side Gate",
+  "locationGroupId": "grp_01hxyz",
+  "latitude": "51.5074",
+  "longitude": "-0.1278",
+  "radiusMeters": 150
+}
+```
+
+**Response — `LocationRecord`**
+
+```json
+{
+  "id": "loc_01habc",
+  "organizationId": "org_01hdef",
+  "locationGroupId": "grp_01hxyz",
+  "displayName": "Main Entrance",
+  "latitude": "51.5074",
+  "longitude": "-0.1278",
+  "radiusMeters": 150,
+  "isActive": true
+}
+```
+
+## Geofencing
+
+Geofencing lets you reject check-in attempts from employees who are not physically within range of a location. When a check-in request includes GPS coordinates that fall outside the configured radius, StaffInOut returns an `OUT_OF_GEOFENCE` error and the attempt is not recorded as a successful check-in.
+
+<ParamField body="latitude" type="string">
+  The decimal latitude of the location's centre point (for example, `"51.5074"`).
+</ParamField>
+
+<ParamField body="longitude" type="string">
+  The decimal longitude of the location's centre point (for example, `"-0.1278"`).
+</ParamField>
+
+<ParamField body="radiusMeters" type="number">
+  The maximum allowed distance in metres from the centre point. Check-ins from outside this radius are rejected with an `OUT_OF_GEOFENCE` error.
+</ParamField>
+
+<Tip>
+  Start with a generous radius (150–300 m) to account for GPS drift on mobile devices, then tighten it once you have real-world data from your site.
+</Tip>
+
+If you leave `latitude`, `longitude`, and `radiusMeters` empty, geofencing is disabled for that location and check-ins are accepted regardless of the employee's GPS position.
+
+## Update a Location
+
+Edit a location's display name or geofencing settings at any time with a `PATCH` request.
+
+```bash
+PATCH /api/v1/locations/:locationId
+```
+
+```json
+{
+  "displayName": "Main Entrance (Updated)",
+  "radiusMeters": 100
+}
+```
+
+### Move a location to a different group
+
+```bash
+PATCH /api/v1/locations/:locationId/group
+```
+
+```json
+{
+  "locationGroupId": "grp_01hnew"
+}
+```
+
+<Warning>
+  Moving a location to a different group immediately applies that group's login strategies to the location. Employees using kiosks at that location will see the updated entry methods on their next page load.
+</Warning>
+
+## Configure Entry Methods for a Group
+
+Login strategies are assigned to a Location Group and automatically apply to every location within the group.
+
+```bash
+PATCH /api/v1/locations/:locationId/entry-types
+```
+
+Pass a **login strategies mask** that encodes which strategies are active. The available strategies are `dynamicQr`, `staticQr`, `form`, and `pin`. See [Entry Methods](/attendance/login-strategies) for a full description of each option.
+
+```json
+{
+  "loginStrategiesMask": 3
+}
+```
+
+<Note>
+  The `loginStrategiesMask` is a bitmask integer. Refer to the [Entry Methods](/attendance/login-strategies) page for details on which bit corresponds to each strategy.
+</Note>
+
+## List and Filter Locations
+
+Retrieve all locations for your organisation:
+
+```bash
+GET /api/v1/locations
+```
+
+The response returns an array of `LocationRecord` objects. You can filter the results in the dashboard by:
+
+- **Search** — match on display name
+- **GPS presence** — show only locations that have (or don't have) geofencing configured
+- **Login strategy** — show only locations whose group has a specific entry method enabled
+
+To list Location Groups separately:
+
+```bash
+GET /api/v1/location-groups
+```
+
+Each `LocationGroupRecord` includes the `loginStrategiesMask` so you can inspect which strategies are active for that group.
+
+## QR Display for a Location
+
+When you open the kiosk QR display for a location, the display page fetches its configuration from:
+
+```bash
+GET /api/v1/locations/:locationId/display
+```
+
+This endpoint returns the QR token, organisation details, and the active login strategies for the location's group. Kiosk devices call this endpoint to render the correct check-in interface automatically.

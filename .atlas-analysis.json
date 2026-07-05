@@ -1,0 +1,278 @@
+{
+  "projectType": "saas",
+  "projectName": "StaffInOut",
+  "projectDescription": "StaffInOut is a modern workforce attendance and operations platform that enables organizations to track employee check-ins, manage shifts and routes, handle leave requests, and generate compliance reports — without requiring biometric data.",
+  "theme": "almond",
+  "primaryColor": "#64748c",
+  "lightColor": "#04db83",
+  "darkColor": "#040404",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "introduction",
+              "key-concepts",
+              "faq"
+            ]
+          },
+          {
+            "group": "Get Started",
+            "pages": [
+              "getting-started/registration",
+              "getting-started/organization-setup",
+              "getting-started/inviting-team-members"
+            ]
+          },
+          {
+            "group": "Attendance",
+            "pages": [
+              "attendance/locations",
+              "attendance/login-strategies",
+              "attendance/device-management",
+              "attendance/visitor-access"
+            ]
+          },
+          {
+            "group": "Workforce",
+            "pages": [
+              "workforce/employees",
+              "workforce/shifts",
+              "workforce/routes",
+              "workforce/leave-management"
+            ]
+          },
+          {
+            "group": "Reports",
+            "pages": [
+              "reports/activity-log",
+              "reports/timesheet",
+              "reports/route-compliance",
+              "reports/leave-balance"
+            ]
+          },
+          {
+            "group": "Organization",
+            "pages": [
+              "organization/settings",
+              "organization/billing",
+              "organization/subscriptions",
+              "organization/members"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Introduction",
+            "pages": [
+              "api/overview",
+              "api/authentication",
+              "api/errors",
+              "api/pagination"
+            ]
+          },
+          {
+            "group": "Auth",
+            "pages": [
+              "api/auth/sign-in",
+              "api/auth/sign-up",
+              "api/auth/employee-auth"
+            ]
+          },
+          {
+            "group": "Core Resources",
+            "pages": [
+              "api/employees",
+              "api/locations",
+              "api/shifts",
+              "api/routes",
+              "api/visitors"
+            ]
+          },
+          {
+            "group": "Access & Reporting",
+            "pages": [
+              "api/access",
+              "api/leave-requests",
+              "api/reports",
+              "api/devices"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Technical",
+        "groups": [
+          {
+            "group": "Architecture",
+            "pages": [
+              "technical/architecture",
+              "technical/data-model",
+              "technical/environment-variables",
+              "technical/deployment"
+            ]
+          },
+          {
+            "group": "Security",
+            "pages": [
+              "technical/security-overview",
+              "technical/authentication-security",
+              "technical/authorization-model"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Legal",
+        "groups": [
+          {
+            "group": "Legal Overview",
+            "pages": [
+              "legal/overview",
+              "legal/privacy-policy",
+              "legal/cookie-policy",
+              "legal/terms-of-use"
+            ]
+          },
+          {
+            "group": "Data & Compliance",
+            "pages": [
+              "legal/data-processing",
+              "legal/gdpr",
+              "legal/kvkk",
+              "legal/data-subject-rights",
+              "legal/data-retention",
+              "legal/subprocessors"
+            ]
+          },
+          {
+            "group": "Security & Incidents",
+            "pages": [
+              "legal/security-measures",
+              "legal/incident-response",
+              "legal/documentation-audit"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "QR code-based attendance check-in (dynamic and static QR codes)",
+    "PIN-based and credential-based employee login",
+    "Geofenced location check-in with GPS radius validation",
+    "Device pairing for dedicated attendance kiosks (tablets, displays)",
+    "Shift management with day-of-week scheduling and employee assignments",
+    "Route management with ordered location steps and compliance tracking",
+    "Leave request management (annual, sick, unpaid, other) with approval workflows",
+    "Visitor access tracking without biometric data",
+    "Activity log reports with entry/exit/check event types",
+    "Timesheet reports with overtime, undertime, and absence calculations",
+    "Route compliance scoring and reporting",
+    "Leave balance reports per employee",
+    "Multi-language support (Turkish, English, German)",
+    "Multi-organization / multi-tenant support",
+    "Team member invitation and role management (owner, member)",
+    "AI-powered in-app usage guide assistant",
+    "Export to XLSX and PDF formats",
+    "Subscription management and billing profiles"
+  ],
+  "publicApiSurface": [
+    "POST /api/v1/auth/sign-in",
+    "POST /api/v1/auth/sign-up",
+    "POST /api/v1/auth/logout",
+    "POST /api/v1/auth/forgot-password",
+    "POST /api/v1/auth/reset-password",
+    "POST /api/v1/auth/refresh",
+    "GET  /api/v1/auth/me",
+    "GET  /api/v1/auth/session",
+    "POST /api/v1/orgs/:orgSlug/employee/auth/sign-in",
+    "POST /api/v1/orgs/:orgSlug/employee/auth/logout",
+    "POST /api/v1/orgs/:orgSlug/employee/auth/refresh",
+    "GET  /api/v1/account/profile",
+    "PATCH /api/v1/account/profile",
+    "POST /api/v1/account/change-password",
+    "POST /api/v1/account/email-verification/send",
+    "POST /api/v1/account/email-verification/verify",
+    "GET  /api/v1/employees",
+    "POST /api/v1/employees",
+    "GET  /api/v1/employees/:employeeId",
+    "PATCH /api/v1/employees/:employeeId",
+    "DELETE /api/v1/employees/:employeeId",
+    "PATCH /api/v1/employees/:employeeId/status",
+    "GET  /api/v1/employees/:employeeId/history",
+    "GET  /api/v1/employees/:employeeId/time-assignments",
+    "POST /api/v1/employees/:employeeId/shifts",
+    "DELETE /api/v1/employees/:employeeId/shifts/:shiftId",
+    "POST /api/v1/employees/:employeeId/routes",
+    "DELETE /api/v1/employees/:employeeId/routes/:routeId",
+    "GET  /api/v1/locations",
+    "POST /api/v1/locations",
+    "GET  /api/v1/locations/:locationId",
+    "PATCH /api/v1/locations/:locationId",
+    "DELETE /api/v1/locations/:locationId",
+    "PATCH /api/v1/locations/:locationId/entry-types",
+    "PATCH /api/v1/locations/:locationId/group",
+    "GET  /api/v1/locations/:locationId/display",
+    "GET  /api/v1/location-groups",
+    "GET  /api/v1/shifts",
+    "POST /api/v1/shifts",
+    "GET  /api/v1/shifts/:shiftId",
+    "PATCH /api/v1/shifts/:shiftId",
+    "DELETE /api/v1/shifts/:shiftId",
+    "GET  /api/v1/shifts/today",
+    "GET  /api/v1/shifts/active",
+    "GET  /api/v1/shifts/month",
+    "POST /api/v1/shifts/:shiftId/employees",
+    "GET  /api/v1/routes",
+    "POST /api/v1/routes",
+    "GET  /api/v1/routes/:routeId",
+    "PATCH /api/v1/routes/:routeId",
+    "DELETE /api/v1/routes/:routeId",
+    "POST /api/v1/routes/:routeId/employees",
+    "GET  /api/v1/visitors",
+    "POST /api/v1/visitors",
+    "GET  /api/v1/visitors/:visitorId",
+    "PATCH /api/v1/visitors/:visitorId",
+    "GET  /api/v1/access/prepare",
+    "POST /api/v1/access/scan",
+    "POST /api/v1/access/credentials",
+    "POST /api/v1/access/pin",
+    "POST /api/v1/access/visitor-credentials",
+    "GET  /api/v1/leave-requests",
+    "POST /api/v1/leave-requests",
+    "GET  /api/v1/leave-requests/:leaveRequestId",
+    "PATCH /api/v1/leave-requests/:leaveRequestId",
+    "POST /api/v1/leave-requests/:leaveRequestId/approve",
+    "POST /api/v1/leave-requests/:leaveRequestId/reject",
+    "GET  /api/v1/devices",
+    "GET  /api/v1/devices/:deviceId",
+    "DELETE /api/v1/devices/:deviceId/pairing",
+    "POST /api/v1/devices/pairing/finalize",
+    "GET  /api/v1/reports/activity-log",
+    "GET  /api/v1/reports/activity-log/export",
+    "GET  /api/v1/reports/timesheet",
+    "GET  /api/v1/reports/timesheet/export",
+    "GET  /api/v1/reports/route-compliance",
+    "GET  /api/v1/reports/route-compliance/export",
+    "GET  /api/v1/reports/leave-balances",
+    "GET  /api/v1/reports/leave-balances/export",
+    "GET  /api/v1/org/settings",
+    "PATCH /api/v1/org/settings",
+    "GET  /api/v1/org/members",
+    "POST /api/v1/org/members/invites",
+    "POST /api/v1/org/members/transfer-ownership",
+    "GET  /api/v1/org/billing",
+    "PATCH /api/v1/org/billing",
+    "GET  /api/v1/org/subscriptions",
+    "GET  /api/v1/dashboard/user",
+    "GET  /api/v1/dashboard/employee",
+    "POST /api/v1/ai/guide"
+  ]
+}

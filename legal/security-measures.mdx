@@ -1,0 +1,149 @@
+---
+title: "Technical and Organizational Security Measures (Draft)"
+sidebarTitle: "Security Measures"
+description: "Draft overview of technical and organizational measures implemented in StaffInOut to protect personal data."
+---
+
+This page describes the technical and organizational measures (TOMs) that StaffInOut implements to protect personal data against unauthorized access, loss, disclosure, or destruction. These measures form part of our obligations as a data processor under GDPR Article 32, KVKK Article 12, and equivalent legislation in other jurisdictions.
+
+<Warning>
+This page is a draft prepared for informational and documentation purposes only. It does not constitute legal advice and must be reviewed by qualified legal counsel before publication or use.
+</Warning>
+
+<Note>
+  The measures described below are those confirmed from codebase analysis. Items marked with **[REQUIRED INPUT]** require additional information from the infrastructure and operations teams before this document can be finalized.
+</Note>
+
+---
+
+## 1. Access Control
+
+### 1.1 Authentication
+
+| Measure | Implementation |
+|---------|---------------|
+| Password storage | bcryptjs adaptive hashing — passwords are never stored in plaintext and are never returned in API responses |
+| PIN storage | PIN codes for employee kiosk access are stored as bcryptjs hashes |
+| Session management | Server-side sessions stored in Redis; only session identifiers are transmitted to clients |
+| Session cookies | HTTP-only and Secure flags set on all session cookies (`staffio_session`, `staffio_employee_session`, `staffio_device_token`) — cookies are inaccessible to JavaScript |
+| Email verification | Required for all user accounts before login is permitted |
+| Password reset | Time-limited, single-use cryptographically random tokens; all existing sessions invalidated on reset |
+| Device authentication | Kiosk devices authenticated via hashed pairing secrets; re-pairing increments `authVersion` to invalidate prior tokens |
+| Rate limiting | Redis-backed sliding-window rate limiting on all authentication endpoints (login, PIN entry, password reset) to prevent brute-force attacks |
+
+### 1.2 Authorization
+
+| Measure | Implementation |
+|---------|---------------|
+| Role-based access control (RBAC) | Platform roles (`saasRole`) and organization roles (`orgRole`) enforced via middleware before every API handler |
+| Tenant isolation | All data queries are scoped to `organizationId`; cross-organization data access requires platform admin role |
+| Employee session isolation | Employee sessions are scoped to a single organization and cannot access administrative routes |
+| Device session isolation | Device sessions are scoped to a single organization and limited to event submission only |
+| Subscription entitlement enforcement | Resource limit violations return `ENTITLEMENT_DENIED` before any write operation is committed |
+
+---
+
+## 2. Data Integrity and Validation
+
+| Measure | Implementation |
+|---------|---------------|
+| Input validation | All API endpoints validate incoming data using **Zod schemas** before database access — invalid inputs are rejected with structured error responses |
+| ORM parameterized queries | All database queries use **Drizzle ORM** with parameterized queries, preventing SQL injection |
+| TypeScript end-to-end | Full-stack TypeScript ensures type safety from API input to database write |
+
+---
+
+## 3. Transport Security
+
+| Measure | Implementation |
+|---------|---------------|
+| HTTPS enforcement | Session cookies set with `Secure: true` — only transmitted over HTTPS connections |
+| Reverse proxy TLS | Deployment documentation recommends TLS termination via Caddy or nginx with valid certificates |
+| WebSocket security | Device pairing WebSocket connections are conducted over WSS (WebSocket Secure) when TLS is configured |
+| **TLS version and cipher suites** | [REQUIRED INPUT: Specify minimum TLS version (e.g., TLS 1.2 or 1.3) and any restricted cipher suites configured at the reverse proxy level] |
+
+---
+
+## 4. Data at Rest
+
+| Measure | Implementation |
+|---------|---------------|
+| **Database encryption at rest** | [REQUIRED INPUT: Specify whether PostgreSQL data-at-rest encryption is implemented (e.g., disk-level encryption via cloud provider, PostgreSQL pgcrypto, or filesystem encryption). Specify the encryption standard used.] |
+| **Redis encryption at rest** | [REQUIRED INPUT: Specify whether Redis persistence (RDB/AOF) is stored on encrypted volumes.] |
+| **Backup encryption** | [REQUIRED INPUT: Specify whether database backups are encrypted, the encryption method, and where backup keys are stored.] |
+
+---
+
+## 5. Geofencing and Physical Access Integrity
+
+| Measure | Implementation |
+|---------|---------------|
+| Server-side geofence enforcement | GPS coordinates submitted by clients are validated server-side against `Location.radiusMeters`; the enforcement decision cannot be bypassed by a compromised client |
+| Out-of-geofence rejection | Access events with coordinates outside the configured radius are rejected with `OUT_OF_GEOFENCE` error before recording |
+| Device pairing over WebSocket | Kiosk device secrets are delivered only via the authenticated WebSocket pairing channel, never via URL parameters or form fields |
+
+---
+
+## 6. Operational Security
+
+### 6.1 Infrastructure
+
+| Measure | Status |
+|---------|--------|
+| Database not publicly accessible | Recommended in deployment documentation (PostgreSQL exposed only to application container) |
+| Redis not publicly accessible | Recommended in deployment documentation (Redis password-protected, on private network) |
+| Container-based deployment | Reduces host-level attack surface; application runs in isolated Docker container |
+| Automated restart on failure | `restart: unless-stopped` policy in Docker Compose |
+| **Network firewall configuration** | [REQUIRED INPUT: Describe firewall rules applied at the infrastructure level] |
+| **Vulnerability scanning** | [REQUIRED INPUT: Describe whether container images and dependencies are scanned for vulnerabilities, and how often] |
+| **Penetration testing** | [REQUIRED INPUT: Describe whether periodic penetration tests are conducted, by whom, and how frequently] |
+
+### 6.2 Software Supply Chain
+
+| Measure | Status |
+|---------|--------|
+| Package management | pnpm with lock file; dependencies pinned to specific versions |
+| **Dependency auditing** | [REQUIRED INPUT: Describe whether automated `pnpm audit` or equivalent is run in CI/CD and how findings are addressed] |
+| **SBOM (Software Bill of Materials)** | [REQUIRED INPUT: Describe whether an SBOM is generated and maintained] |
+
+---
+
+## 7. Organizational Measures
+
+| Measure | Status |
+|---------|--------|
+| **Access management policy** | [REQUIRED INPUT: Describe who has access to production systems, how access is granted, reviewed, and revoked] |
+| **Employee security training** | [REQUIRED INPUT: Describe security awareness training provided to staff with access to personal data or production infrastructure] |
+| **Confidentiality agreements** | [REQUIRED INPUT: Confirm whether employees and contractors with access to personal data sign confidentiality/NDA agreements] |
+| **Incident response policy** | Documented — see [Incident Response](/legal/incident-response) |
+| **Data processing agreements with subprocessors** | Documented — see [Subprocessors](/legal/subprocessors) |
+| **Security review on new features** | [REQUIRED INPUT: Describe whether security reviews or threat modeling are conducted during development] |
+
+---
+
+## 8. Backup and Recovery
+
+| Measure | Status |
+|---------|--------|
+| **PostgreSQL backup frequency** | [REQUIRED INPUT: e.g., "Daily automated backups, retained for 30 days"] |
+| **Backup storage location** | [REQUIRED INPUT: e.g., "Encrypted off-site object storage (S3-compatible)"] |
+| **Recovery Time Objective (RTO)** | [REQUIRED INPUT: e.g., "Target RTO of 4 hours for full restoration"] |
+| **Recovery Point Objective (RPO)** | [REQUIRED INPUT: e.g., "Target RPO of 24 hours (last daily backup)"] |
+| **Backup restoration testing** | [REQUIRED INPUT: Describe backup restoration test frequency and process] |
+
+---
+
+## 9. Monitoring and Logging
+
+| Measure | Status |
+|---------|--------|
+| **Application logging** | [REQUIRED INPUT: Describe what is logged (authentication events, errors, access events) and where logs are stored] |
+| **Log retention** | [REQUIRED INPUT: Specify how long logs are retained] |
+| **Alerting** | [REQUIRED INPUT: Describe alerting mechanisms for security events (e.g., repeated login failures, unusual access patterns)] |
+| **Uptime monitoring** | [REQUIRED INPUT: Describe uptime and availability monitoring] |
+
+---
+
+## 10. ISO/SOC Certifications
+
+**[REQUIRED INPUT: List any security certifications held by StaffInOut or its infrastructure providers — e.g., ISO 27001, SOC 2 Type II, CSA STAR. If no certifications are currently held, state this and describe the roadmap if applicable.]**

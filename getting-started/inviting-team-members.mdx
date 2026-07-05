@@ -1,0 +1,131 @@
+---
+title: "Invite Team Members to Your StaffInOut Organization"
+sidebarTitle: "Invite Members"
+description: "Add HR managers and administrators to your StaffInOut organization using email invitations. Manage roles and transfer ownership."
+---
+
+StaffInOut distinguishes between two types of people in your organization: **users** and **employees**. Users are the managers, HR staff, and administrators who log in to the StaffInOut dashboard to configure settings, review attendance, and manage leave. Employees are the workers whose attendance is being tracked — they interact with kiosks or the employee-facing interface but do not have dashboard access by default. This guide covers how to add users to your organization.
+
+## Organization roles
+
+Every user in your organization is assigned one of two roles:
+
+**Owner** — The account that created the organization is the owner by default. The owner has full control over all settings, billing, member management, and can transfer ownership to another user. There is always exactly one owner per organization.
+
+**Member** — All other users are members. Members have operational access: they can manage employees, review attendance records, handle leave requests, and use day-to-day features. Members cannot access billing settings or delete the organization.
+
+<Info>
+  If you need a team member to manage billing or have full administrative control, transfer ownership to them rather than expecting the member role to cover those actions.
+</Info>
+
+## Send an invitation
+
+Invite a new user by providing their email address. StaffInOut handles two scenarios automatically:
+
+- **New user** — the email address is not associated with any StaffInOut account. The invitee receives an email with a link to create their account and join your organization in one step.
+- **Existing user** — the email address belongs to someone who already has a StaffInOut account. They receive a notification and can accept the invite directly without creating a new account.
+
+<Steps>
+  <Step title="Open the Members page">
+    In the StaffInOut dashboard, navigate to **Settings → Members**.
+  </Step>
+  <Step title="Click Invite Member">
+    Click the **Invite Member** button to open the invite form.
+  </Step>
+  <Step title="Enter the email address">
+    Type the email address of the person you want to add. You can send one invite at a time.
+  </Step>
+  <Step title="Send the invite">
+    Click **Send Invite**. StaffInOut sends the invitation email immediately and the invite appears in your pending invites list with a `pending` status.
+  </Step>
+</Steps>
+
+<Tip>
+  If the `allowUserInvites` setting is disabled on your organization, only the owner can send invitations. A member who tries to invite someone will not see the invite option. Ask your owner to enable this in [organization settings](/getting-started/organization-setup) or to send the invite directly.
+</Tip>
+
+## Invite lifecycle
+
+An invite moves through the following states from the moment it is sent until it is resolved:
+
+| Status | Meaning |
+|---|---|
+| `pending` | The invite has been sent and is waiting for the recipient to respond. |
+| `accepted` | The recipient accepted the invite and has joined the organization. |
+| `rejected` | The recipient declined the invite. |
+| `revoked` | An admin or owner cancelled the invite before it was acted on. |
+| `expired` | The invite was not accepted within the allowed time window and is no longer valid. |
+
+You can view all invites and their current status on the **Settings → Members → Invites** tab.
+
+## Revoke a pending invite
+
+If you sent an invite by mistake or the person's role has changed before they accepted, you can revoke the invite at any time while it is still `pending`.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/org/members/invites/INVITE_ID/revoke \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+Replace `INVITE_ID` with the identifier of the invite you want to cancel. Revoking an invite does not notify the recipient; the link in their invitation email will simply no longer work.
+
+## Send an invite via the API
+
+To invite a team member programmatically, send a `POST` request with the invitee's email address:
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/org/members/invites \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -d '{
+    "email": "hrmanager@acme.com"
+  }'
+```
+
+A successful response returns the created invite object, including the invite ID, the target type (`new_user` or `existing_user`), and the current status (`pending`).
+
+## Remove a member
+
+To remove an existing member from your organization, send a `DELETE` request with the user's ID:
+
+```bash
+curl -X DELETE https://app.staffinout.com/api/v1/org/members/USER_ID \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+Replace `USER_ID` with the identifier of the member you want to remove. Removing a member revokes their access to the dashboard immediately. Their historical records — such as attendance entries they created or leave requests they approved — are preserved.
+
+<Warning>
+  You cannot remove the organization owner using the remove member endpoint. If you need to remove the current owner, transfer ownership to another member first, then remove the former owner as a regular member.
+</Warning>
+
+## Transfer ownership
+
+Ownership can be transferred to any existing member of your organization. Only the current owner can initiate a transfer.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/org/members/transfer-ownership \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -d '{
+    "targetUserId": "USER_ID"
+  }'
+```
+
+After a successful transfer:
+
+- The target user becomes the new `owner` with full control and billing access.
+- Your role is downgraded to `member`.
+- The change takes effect immediately.
+
+<Note>
+  Ownership transfer is irreversible without the cooperation of the new owner. Make sure you are transferring to the correct user before confirming.
+</Note>
+
+## Next steps
+
+With your team members invited and roles assigned, you are ready to start setting up your workforce.
+
+- **Add employees** — Create employee records for the workers you want to track attendance for.
+- **Set up locations** — Define the physical locations or sites where employees clock in and out.
+- **Pair kiosk devices** — If you enabled device pairing in organization settings, register your kiosk tablets to locations.

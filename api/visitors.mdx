@@ -1,0 +1,279 @@
+---
+title: "Visitors API: Track Guest and Contractor Check-Ins"
+sidebarTitle: "Visitors"
+description: "Create and manage visitor records for guests who check in at your locations without a full employee account."
+---
+
+The Visitors API lets you maintain a record of guests, contractors, and any other non-employee individuals who check in at your locations. Visitor records are lightweight — they don't require a username or password — and can be referenced when a visitor checks in through the [Access API](/api/access) using the visitor credentials method. All requests require a valid `staffio_session` cookie.
+
+## Endpoint summary
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/v1/visitors` | List all visitors |
+| `POST` | `/api/v1/visitors` | Create a visitor record |
+| `GET` | `/api/v1/visitors/:visitorId` | Get a single visitor |
+| `PATCH` | `/api/v1/visitors/:visitorId` | Update a visitor record |
+
+---
+
+## List visitors
+
+<br />
+
+**`GET /api/v1/visitors`**
+
+Returns a paginated list of all visitor records in your organization.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="page" type="number">
+  Page number (1-based). Defaults to `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Records per page. Defaults to `20`.
+</ParamField>
+
+<ParamField query="search" type="string">
+  Filter visitors by name, email, phone, or company.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "vis_01xyz",
+      "organizationId": "org_abc123",
+      "firstName": "Alex",
+      "lastName": "Taylor",
+      "email": "alex.taylor@contractor.com",
+      "phone": "+1-555-0200",
+      "company": "Acme Contractors Ltd.",
+      "notes": "On-site every Tuesday for equipment maintenance.",
+      "createdAt": "2024-03-10T10:00:00Z",
+      "updatedAt": "2024-05-15T09:30:00Z"
+    }
+  ],
+  "meta": {
+    "total": 12,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/visitors" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Create a visitor
+
+<br />
+
+**`POST /api/v1/visitors`**
+
+Creates a new visitor record. All fields are optional, but you should provide enough identifying information to distinguish the visitor in your logs. At minimum, a name or phone number is recommended.
+
+**Auth:** Session cookie required.
+
+### Request body
+
+<ParamField body="firstName" type="string">
+  Visitor's first name.
+</ParamField>
+
+<ParamField body="lastName" type="string">
+  Visitor's last name.
+</ParamField>
+
+<ParamField body="email" type="string">
+  Visitor's email address.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Visitor's phone number. This field is used to identify the visitor at the kiosk during a visitor credential check-in.
+</ParamField>
+
+<ParamField body="company" type="string">
+  The company or organization the visitor represents.
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Any additional free-text notes about the visitor (e.g. access restrictions, purpose of visit, recurring schedule).
+</ParamField>
+
+<Note>
+  All fields are optional, but providing a `phone` number enables the visitor to be matched during a [visitor credentials check-in](/api/access#visitor-check-in) at the kiosk.
+</Note>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "vis_01xyz",
+    "organizationId": "org_abc123",
+    "firstName": "Alex",
+    "lastName": "Taylor",
+    "email": "alex.taylor@contractor.com",
+    "phone": "+1-555-0200",
+    "company": "Acme Contractors Ltd.",
+    "notes": "On-site every Tuesday for equipment maintenance.",
+    "createdAt": "2024-06-01T09:00:00Z",
+    "updatedAt": "2024-06-01T09:00:00Z"
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/visitors" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstName": "Alex",
+    "lastName": "Taylor",
+    "email": "alex.taylor@contractor.com",
+    "phone": "+1-555-0200",
+    "company": "Acme Contractors Ltd.",
+    "notes": "On-site every Tuesday for equipment maintenance."
+  }'
+```
+
+---
+
+## Get a visitor
+
+<br />
+
+**`GET /api/v1/visitors/:visitorId`**
+
+Retrieves a single visitor record by its ID.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="visitorId" type="string" required>
+  The unique ID of the visitor.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/visitors/vis_01xyz" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Update a visitor
+
+<br />
+
+**`PATCH /api/v1/visitors/:visitorId`**
+
+Updates one or more fields on an existing visitor record. Only fields included in the request body are changed.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="visitorId" type="string" required>
+  The unique ID of the visitor to update.
+</ParamField>
+
+### Request body
+
+All fields are optional. Provide only the fields you wish to change.
+
+<ParamField body="firstName" type="string">Updated first name.</ParamField>
+<ParamField body="lastName" type="string">Updated last name.</ParamField>
+<ParamField body="email" type="string">Updated email address.</ParamField>
+<ParamField body="phone" type="string">Updated phone number.</ParamField>
+<ParamField body="company" type="string">Updated company name.</ParamField>
+<ParamField body="notes" type="string">Updated notes.</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/visitors/vis_01xyz" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "company": "Acme Services Ltd.",
+    "notes": "Updated contract — now visits Mondays and Thursdays."
+  }'
+```
+
+### Response
+
+Returns the updated visitor object.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "vis_01xyz",
+    "organizationId": "org_abc123",
+    "firstName": "Alex",
+    "lastName": "Taylor",
+    "email": "alex.taylor@contractor.com",
+    "phone": "+1-555-0200",
+    "company": "Acme Services Ltd.",
+    "notes": "Updated contract — now visits Mondays and Thursdays.",
+    "createdAt": "2024-06-01T09:00:00Z",
+    "updatedAt": "2024-06-10T11:15:00Z"
+  }
+}
+```
+
+---
+
+## Visitor object reference
+
+<ResponseField name="id" type="string">
+  Unique identifier for the visitor record.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  The organization this visitor is associated with.
+</ResponseField>
+
+<ResponseField name="firstName" type="string">
+  Visitor's first name, if provided.
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  Visitor's last name, if provided.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Visitor's email address, if provided.
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Visitor's phone number, if provided. Used for kiosk check-in matching.
+</ResponseField>
+
+<ResponseField name="company" type="string">
+  The visitor's company or organization, if provided.
+</ResponseField>
+
+<ResponseField name="notes" type="string">
+  Free-text notes about the visitor, if provided.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp when the visitor record was created.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp of the most recent update.
+</ResponseField>

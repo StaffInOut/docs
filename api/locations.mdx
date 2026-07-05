@@ -1,0 +1,427 @@
+---
+title: "Locations API: Configure Attendance Points"
+sidebarTitle: "Locations"
+description: "Create and update locations for attendance tracking. Configure geofencing, login strategies, and location groups."
+---
+
+Locations are the physical or logical points where employees and visitors check in or out. Each location can be tied to GPS coordinates for geofence enforcement, assigned to a group for organizational clarity, and configured with one or more login strategies (QR code, PIN, credentials, etc.). All requests require a valid `staffio_session` cookie.
+
+## Endpoint summary
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/v1/locations` | List all locations |
+| `POST` | `/api/v1/locations` | Create a location |
+| `GET` | `/api/v1/locations/:locationId` | Get a single location |
+| `PATCH` | `/api/v1/locations/:locationId` | Update a location |
+| `DELETE` | `/api/v1/locations/:locationId` | Soft-delete a location |
+| `PATCH` | `/api/v1/locations/:locationId/entry-types` | Update login strategies |
+| `PATCH` | `/api/v1/locations/:locationId/group` | Change the location's group |
+| `GET` | `/api/v1/locations/:locationId/display` | Get kiosk display info |
+| `GET` | `/api/v1/location-groups` | List all location groups |
+
+---
+
+## List locations
+
+<br />
+
+**`GET /api/v1/locations`**
+
+Returns a paginated list of all locations in your organization.
+
+**Auth:** Session cookie required.
+
+### Query parameters
+
+<ParamField query="page" type="number">
+  Page number (1-based). Defaults to `1`.
+</ParamField>
+
+<ParamField query="pageSize" type="number">
+  Records per page. Defaults to `20`.
+</ParamField>
+
+<ParamField query="groupId" type="string">
+  Filter locations by a specific group ID.
+</ParamField>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "loc_01abc",
+      "organizationId": "org_abc123",
+      "displayName": "Head Office - Main Entrance",
+      "latitude": "37.7749",
+      "longitude": "-122.4194",
+      "radiusMeters": 50,
+      "locationGroupId": "grp_01",
+      "loginStrategiesMask": 7,
+      "isDeleted": false,
+      "createdAt": "2024-01-10T09:00:00Z",
+      "updatedAt": "2024-05-20T14:00:00Z"
+    }
+  ],
+  "meta": {
+    "total": 8,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/locations" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Create a location
+
+<br />
+
+**`POST /api/v1/locations`**
+
+Creates a new attendance location. You can assign it to an existing group or create a new group in the same request.
+
+**Auth:** Session cookie required.
+
+### Request body
+
+<ParamField body="displayName" type="string" required>
+  A human-readable name for the location (e.g. `"Head Office - Main Entrance"`).
+</ParamField>
+
+<ParamField body="locationGroupId" type="string">
+  The ID of an existing location group to assign this location to. Mutually exclusive with `newLocationGroupName`.
+</ParamField>
+
+<ParamField body="newLocationGroupName" type="string">
+  Creates a new group with this name and assigns the location to it. Mutually exclusive with `locationGroupId`.
+</ParamField>
+
+<ParamField body="latitude" type="string">
+  Latitude of the location for geofence enforcement (e.g. `"37.7749"`).
+</ParamField>
+
+<ParamField body="longitude" type="string">
+  Longitude of the location for geofence enforcement (e.g. `"-122.4194"`).
+</ParamField>
+
+<ParamField body="radiusMeters" type="number">
+  Geofence radius in meters. Employees must be within this radius to check in. Only applies when latitude and longitude are set.
+</ParamField>
+
+<Note>
+  If you omit `latitude` and `longitude`, geofence enforcement is disabled for this location and employees can check in from anywhere.
+</Note>
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "loc_01abc",
+    "organizationId": "org_abc123",
+    "displayName": "Head Office - Main Entrance",
+    "latitude": "37.7749",
+    "longitude": "-122.4194",
+    "radiusMeters": 50,
+    "locationGroupId": "grp_01",
+    "loginStrategiesMask": 0,
+    "isDeleted": false,
+    "createdAt": "2024-06-01T08:00:00Z",
+    "updatedAt": "2024-06-01T08:00:00Z"
+  }
+}
+```
+
+```bash
+curl -X POST "https://app.staffinout.com/api/v1/locations" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "displayName": "Head Office - Main Entrance",
+    "newLocationGroupName": "San Francisco Campus",
+    "latitude": "37.7749",
+    "longitude": "-122.4194",
+    "radiusMeters": 50
+  }'
+```
+
+---
+
+## Get a location
+
+<br />
+
+**`GET /api/v1/locations/:locationId`**
+
+Retrieves a single location by its ID.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="locationId" type="string" required>
+  The unique ID of the location.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/locations/loc_01abc" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Update a location
+
+<br />
+
+**`PATCH /api/v1/locations/:locationId`**
+
+Updates one or more fields on an existing location. Only fields included in the request body are modified.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="locationId" type="string" required>
+  The unique ID of the location to update.
+</ParamField>
+
+### Request body
+
+All fields are optional.
+
+<ParamField body="displayName" type="string">Updated display name.</ParamField>
+<ParamField body="latitude" type="string">Updated latitude.</ParamField>
+<ParamField body="longitude" type="string">Updated longitude.</ParamField>
+<ParamField body="radiusMeters" type="number">Updated geofence radius in meters.</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/locations/loc_01abc" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"displayName": "Head Office - Side Entrance", "radiusMeters": 75}'
+```
+
+---
+
+## Delete a location
+
+<br />
+
+**`DELETE /api/v1/locations/:locationId`**
+
+Soft-deletes a location. The record is retained in the database and will continue to appear in historical access logs, but the location will no longer accept new check-ins.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="locationId" type="string" required>
+  The unique ID of the location to delete.
+</ParamField>
+
+```bash
+curl -X DELETE "https://app.staffinout.com/api/v1/locations/loc_01abc" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Update login strategies
+
+<br />
+
+**`PATCH /api/v1/locations/:locationId/entry-types`**
+
+Sets which check-in methods are enabled for a location using a bitmask. Each bit position corresponds to a login strategy.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="locationId" type="string" required>
+  The unique ID of the location.
+</ParamField>
+
+### Request body
+
+<ParamField body="loginStrategiesMask" type="number" required>
+  A bitmask of enabled login strategies. Combine values using bitwise OR:
+
+  | Bit | Value | Strategy |
+  |-----|-------|----------|
+  | 0 | `1` | Dynamic QR |
+  | 1 | `2` | Static QR |
+  | 2 | `4` | PIN |
+  | 3 | `8` | Username + password |
+
+  For example, to enable Dynamic QR and PIN, set `loginStrategiesMask` to `5` (`1 | 4`).
+</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/locations/loc_01abc/entry-types" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"loginStrategiesMask": 5}'
+```
+
+---
+
+## Change location group
+
+<br />
+
+**`PATCH /api/v1/locations/:locationId/group`**
+
+Moves a location to a different group, or creates a new group and assigns the location to it.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="locationId" type="string" required>
+  The unique ID of the location.
+</ParamField>
+
+### Request body
+
+<ParamField body="locationGroupId" type="string">
+  The ID of an existing group to move this location into. Mutually exclusive with `newLocationGroupName`.
+</ParamField>
+
+<ParamField body="newLocationGroupName" type="string">
+  Creates a new group with this name and moves the location into it. Mutually exclusive with `locationGroupId`.
+</ParamField>
+
+```bash
+curl -X PATCH "https://app.staffinout.com/api/v1/locations/loc_01abc/group" \
+  -H "Cookie: staffio_session=<your_session_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"locationGroupId": "grp_02"}'
+```
+
+---
+
+## Get kiosk display info
+
+<br />
+
+**`GET /api/v1/locations/:locationId/display`**
+
+Returns the display configuration for a kiosk device at a specific location, including the location name, enabled login strategies, and any active QR token.
+
+**Auth:** Session cookie required.
+
+### Path parameters
+
+<ParamField path="locationId" type="string" required>
+  The unique ID of the location.
+</ParamField>
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/locations/loc_01abc/display" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": {
+    "locationId": "loc_01abc",
+    "displayName": "Head Office - Main Entrance",
+    "loginStrategiesMask": 7,
+    "qrToken": "eyJhbGciOiJIUzI1NiJ9...",
+    "qrExpiresAt": "2024-06-01T09:05:00Z"
+  }
+}
+```
+
+---
+
+## List location groups
+
+<br />
+
+**`GET /api/v1/location-groups`**
+
+Returns all location groups for your organization.
+
+**Auth:** Session cookie required.
+
+### Response
+
+```json
+{
+  "ok": true,
+  "data": [
+    { "id": "grp_01", "displayName": "San Francisco Campus", "locationCount": 3 },
+    { "id": "grp_02", "displayName": "New York Office", "locationCount": 2 }
+  ]
+}
+```
+
+```bash
+curl -X GET "https://app.staffinout.com/api/v1/location-groups" \
+  -H "Cookie: staffio_session=<your_session_token>"
+```
+
+---
+
+## Location object reference
+
+<ResponseField name="id" type="string">
+  Unique identifier for the location.
+</ResponseField>
+
+<ResponseField name="organizationId" type="string">
+  The organization this location belongs to.
+</ResponseField>
+
+<ResponseField name="displayName" type="string">
+  Human-readable name for the location.
+</ResponseField>
+
+<ResponseField name="latitude" type="string">
+  Latitude coordinate used for geofencing, if set.
+</ResponseField>
+
+<ResponseField name="longitude" type="string">
+  Longitude coordinate used for geofencing, if set.
+</ResponseField>
+
+<ResponseField name="radiusMeters" type="number">
+  Geofence radius in meters, if geofencing is configured.
+</ResponseField>
+
+<ResponseField name="locationGroupId" type="string">
+  The ID of the group this location belongs to, if any.
+</ResponseField>
+
+<ResponseField name="loginStrategiesMask" type="number">
+  Bitmask indicating which check-in methods are enabled.
+</ResponseField>
+
+<ResponseField name="isDeleted" type="boolean">
+  Whether the location has been soft-deleted.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp when the location was created.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp of the most recent update.
+</ResponseField>

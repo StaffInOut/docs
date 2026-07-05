@@ -1,0 +1,161 @@
+---
+title: "KVKK Compliance Overview for StaffInOut (Draft)"
+sidebarTitle: "KVKK"
+description: "Draft KVKK (Turkish Personal Data Protection Law) compliance overview for StaffInOut including explicit consent, data registration, and data subject rights."
+---
+
+6698 sayılı **Kişisel Verilerin Korunması Kanunu** (KVKK), Türkiye'de kişisel verilerin işlenmesine ilişkin temel yasal düzenlemedir. StaffInOut'u Türkiye'de veya Türkiye'de mukim bireylerin kişisel verilerini işlemek amacıyla kullanan kuruluşlar KVKK'ya tabidir. Bu sayfa, StaffInOut'un KVKK uyumu için nasıl tasarlandığını ve veri sorumlusu olarak yükümlülüklerinizi özetlemektedir.
+
+The **Personal Data Protection Law No. 6698** (KVKK) is Turkey's primary data protection legislation. Organizations using StaffInOut in Turkey, or to process personal data of individuals based in Turkey, are subject to KVKK. This page summarizes how StaffInOut is designed to support KVKK compliance and what your obligations are as the data controller.
+
+<Warning>
+This page is a draft prepared for informational and documentation purposes only. It does not constitute legal advice and must be reviewed by qualified legal counsel before publication or use.
+</Warning>
+
+---
+
+## 1. KVKK Applicability
+
+KVKK applies whenever personal data of natural persons is processed wholly or partly by automated means, or by non-automated means where the data is part of a structured data system.
+
+StaffInOut is subject to KVKK when:
+
+| Scenario | KVKK Applies? |
+|----------|:---:|
+| The operating company is established in Turkey | ✅ Yes |
+| The organization customer is established in Turkey | ✅ Yes (org is controller) |
+| Processing involves personal data of individuals located in Turkey | ✅ Yes |
+
+---
+
+## 2. Data Controller Registration (VERBİS)
+
+KVKK Article 16 requires data controllers who process personal data by automated means to register with the **Veri Sorumluları Sicili Bilgi Sistemi (VERBİS)** — the data controller registry maintained by the Personal Data Protection Authority (Kişisel Verileri Koruma Kurumu, KVKK Authority).
+
+**StaffInOut VERBİS Registration:**
+**[REQUIRED INPUT: VERBİS registration number, or state "Registration pending" / "Exempt on the basis of [reason]"]**
+
+**Your organization's VERBİS obligation:**
+If your organization is established in Turkey and processes personal data by automated means (which includes using StaffInOut to track employee attendance), you may independently be required to register in VERBİS. Consult qualified legal counsel to determine your registration obligations.
+
+---
+
+## 3. Lawful Processing Conditions
+
+Under KVKK Article 5, personal data may be processed without explicit consent if one of the following conditions is met:
+
+| Condition | Applicable StaffInOut Use Cases |
+|-----------|-------------------------------|
+| Explicitly provided for by law | Leave record-keeping required by Turkish Labour Law (İş Kanunu) |
+| Necessary for the protection of life | Emergency access control scenarios |
+| Necessary for the performance of a contract to which the data subject is party | Employee attendance tracking as part of the employment contract |
+| Necessary for compliance with a legal obligation | Labour inspection record-keeping requirements |
+| Necessary for the establishment, exercise, or defence of a right | HR dispute documentation |
+| Necessary for the data controller's legitimate interests, provided it does not override the data subject's fundamental rights | Operational attendance monitoring (requires balancing test) |
+
+Where none of the above conditions applies, **explicit consent (açık rıza)** must be obtained from the data subject before processing.
+
+---
+
+## 4. Explicit Consent Requirements
+
+For processing activities that require explicit consent under KVKK, consent must be:
+
+- **Freely given** — not bundled with employment conditions in a coercive way
+- **Specific** — covering a clearly described and limited purpose
+- **Informed** — given after the data subject has received adequate information (e.g., via a privacy notice)
+- **Unambiguous** — expressed through an affirmative act
+
+<Note>
+  Under Turkish law and KVKK guidance, **consent obtained in the employment context requires special care** because the power imbalance between employer and employee may undermine freely given consent. Where possible, process attendance data on an alternative lawful basis (contract performance or legal obligation) rather than consent.
+</Note>
+
+---
+
+## 5. Special Category Data Under KVKK
+
+KVKK Article 6 identifies **special categories** of personal data (özel nitelikli kişisel veri) that require explicit consent or satisfaction of additional conditions:
+
+| Special Category | Relevant to StaffInOut? | Notes |
+|-----------------|:---:|-------|
+| Health data (sağlık verileri) | ⚠️ Potentially | Sick leave reasons may constitute health data |
+| Biometric data (biyometrik veri) | ❌ No | StaffInOut does not process biometric data |
+| Racial/ethnic origin | ❌ No | Not collected |
+| Criminal records | ❌ No | Not collected |
+
+Organizations recording sick leave reasons should ensure they have a valid KVKK Article 6(3) basis (typically, written explicit consent or processing by healthcare professionals bound by professional secrecy obligations).
+
+---
+
+## 6. Employee (Data Subject) Rights Under KVKK
+
+KVKK Article 11 grants the following rights to data subjects:
+
+| Right | Description |
+|-------|-------------|
+| Right to learn whether personal data is being processed | Employees can request confirmation of processing |
+| Right to request information about processing | Employees can request details of the purposes and methods |
+| Right to learn the purpose of processing | Must be specified in the privacy notice |
+| Right to know third parties to whom data is transferred | Full list of recipients |
+| Right to request rectification | Correction of inaccurate data |
+| Right to request deletion or destruction | Where the conditions for processing no longer apply |
+| Right to object to automated decisions | Including profiling with legal effects |
+| Right to request compensation | For damages resulting from unlawful processing |
+
+Data subjects must submit their requests to the **data controller** (your organization, for employee data). Your organization has **30 days** to respond. If the request involves StaffInOut's technical systems, we will assist as described in our [Data Processing Overview](/legal/data-processing).
+
+To submit a request: **[REQUIRED INPUT: Application form URL or process under KVKK Article 11]**
+
+---
+
+## 7. Cross-Border Data Transfers Under KVKK
+
+KVKK Article 9 restricts the transfer of personal data to countries outside Turkey. Data may be transferred abroad only if:
+
+1. The destination country is on the **approved country list** published by the KVKK Authority (Kurul), **or**
+2. Adequate protection is provided through **binding commitments** from the foreign data controller/processor and KVKK Authority approval is obtained, **or**
+3. **Explicit consent** has been obtained from the data subject
+
+**[REQUIRED INPUT: Identify which subprocessors operate outside Turkey and the legal mechanism used for each transfer. For example: "Resend (email provider) processes data in [country]. Transfer is conducted on the basis of [explicit consent / KVKK Authority approved country / binding commitments]." If all processing is within Turkey, state this explicitly.]**
+
+---
+
+## 8. Obligation to Inform (Aydınlatma Yükümlülüğü)
+
+KVKK Article 10 requires data controllers to inform data subjects at the time of data collection (or before, where collected indirectly). The required information includes:
+
+- Identity and contact details of the data controller
+- Purposes of processing
+- Categories of personal data collected
+- Third parties to whom data is transferred and the purpose
+- Method and legal basis of collection
+- Data subject's rights under KVKK Article 11
+
+As the data controller for your employees' data, your organization is responsible for providing an **aydınlatma metni** (privacy notice) to all employees before you begin using StaffInOut to process their data. **[REQUIRED INPUT: Confirm whether a template aydınlatma metni is provided to customers or whether customers must draft their own.]**
+
+---
+
+## 9. Data Security Obligations
+
+KVKK Article 12 requires data controllers to take all necessary technical and organizational measures to prevent unauthorized processing, unlawful disclosure, and accidental loss or destruction of personal data.
+
+See [Security Measures](/legal/security-measures) for StaffInOut's implemented security controls. As the data controller, your organization is also responsible for implementing appropriate measures within your own systems and processes.
+
+---
+
+## 10. Data Breach Notification
+
+KVKK Article 12(5) requires that personal data breaches be reported to the **KVKK Authority** and, where necessary, to the affected data subjects **as soon as possible** upon discovery. There is no specific statutory timeframe analogous to GDPR's 72-hour rule, but prompt notification is required.
+
+StaffInOut will notify affected organizations without undue delay upon discovering a breach affecting their data. See [Incident Response](/legal/incident-response) for our procedure.
+
+---
+
+## 11. Contact
+
+For KVKK-related inquiries:
+
+**[REQUIRED INPUT: Company Legal Name]**
+**[REQUIRED INPUT: Turkish address, if applicable]**
+**Email:** [REQUIRED INPUT: privacy@yourdomain.com or kvkk@yourdomain.com]
+**VERBİS Kayıt Numarası (Registration Number):** [REQUIRED INPUT]

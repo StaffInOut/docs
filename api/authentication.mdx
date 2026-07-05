@@ -1,0 +1,181 @@
+---
+title: "Authenticate with the StaffInOut API"
+sidebarTitle: "Authentication"
+description: "StaffInOut uses session cookies for authentication. Sign in to obtain a session, then include cookies on subsequent requests."
+---
+
+The StaffInOut API uses HTTP-only session cookies to authenticate requests. When you sign in successfully, the server sets a `staffio_session` cookie in your browser or HTTP client. That cookie is then sent automatically with every subsequent request, proving your identity without any extra headers or tokens.
+
+There are two separate session systems: one for **admin users** (the people who manage the organization through the dashboard) and one for **employees** (the workers who clock in and out). This page covers admin user authentication. For employee authentication, see [Employee Auth](/api/auth/employee-auth).
+
+## How session cookies work
+
+When you call `POST /api/v1/auth/sign-in` with valid credentials, the API responds with a `Set-Cookie` header:
+
+```
+Set-Cookie: staffio_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/
+```
+
+The cookie is **HTTP-only**, meaning JavaScript running in the browser cannot read or modify it — only the browser's networking layer attaches it to requests. The cookie is also **Secure**, so it is only transmitted over HTTPS.
+
+In a browser-based app, cookie handling is entirely automatic. In a server-side or scripting context, you need to persist and resend the cookie manually (see the curl examples below).
+
+## Signing in
+
+Send your email and password to receive a session cookie and the authenticated principal object.
+
+```bash
+curl -i -X POST https://app.staffinout.com/api/v1/auth/sign-in \
+  -H "Content-Type: application/json" \
+  -c cookies.txt \
+  -d '{
+    "email": "jordan@example.com",
+    "password": "your-password"
+  }'
+```
+
+A successful response looks like this:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "usr_01hx9z3k4m",
+    "saasRole": "user",
+    "orgRole": "owner",
+    "organizationId": "org_01hx9z3k4n",
+    "organizationSlug": "acme-corp"
+  }
+}
+```
+
+The `-c cookies.txt` flag tells curl to save the session cookie to a file so you can reuse it in later requests.
+
+## Making authenticated requests
+
+Pass the saved cookie jar with `-b cookies.txt` on every subsequent request:
+
+```bash
+curl -X GET https://app.staffinout.com/api/v1/auth/session \
+  -H "Accept: application/json" \
+  -b cookies.txt
+```
+
+If your session has expired or the cookie is missing, the API returns `401 UNAUTHENTICATED`.
+
+## Getting current session info
+
+Retrieve the full session summary — including organization details, subscription status, and plan limits — with a single call:
+
+```bash
+curl -X GET https://app.staffinout.com/api/v1/auth/session \
+  -H "Accept: application/json" \
+  -b cookies.txt
+```
+
+The response includes your user profile, the active organization, and a list of all organizations you belong to:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "user": {
+      "id": "usr_01hx9z3k4m",
+      "fullName": "Jordan Rivera",
+      "saasRole": "user"
+    },
+    "organization": {
+      "id": "org_01hx9z3k4n",
+      "displayName": "Acme Corp",
+      "slug": "acme-corp",
+      "timezone": "America/New_York",
+      "role": "owner",
+      "subscription": {
+        "planName": "Pro",
+        "status": "active",
+        "startsAt": "2025-01-01T00:00:00Z",
+        "endsAt": null,
+        "remainingDays": 180,
+        "limits": { "user": 10, "location": 5, "employee": 100 },
+        "limitUsage": { "user": 3, "location": 2, "employee": 47 },
+        "limitRemaining": { "user": 7, "location": 3, "employee": 53 }
+      }
+    },
+    "organizations": [
+      { "id": "org_01hx9z3k4n", "displayName": "Acme Corp", "slug": "acme-corp" }
+    ]
+  }
+}
+```
+
+## Getting the authenticated principal
+
+If you only need the minimal identity object (user ID, roles, and active organization), call the `/me` endpoint instead:
+
+```bash
+curl -X GET https://app.staffinout.com/api/v1/auth/me \
+  -H "Accept: application/json" \
+  -b cookies.txt
+```
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "usr_01hx9z3k4m",
+    "saasRole": "user",
+    "orgRole": "owner",
+    "organizationId": "org_01hx9z3k4n",
+    "organizationSlug": "acme-corp"
+  }
+}
+```
+
+## Refreshing a session
+
+Sessions expire after a period of inactivity. You can proactively extend the session by calling the refresh endpoint. This returns a fresh cookie without requiring the user to sign in again.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/auth/refresh \
+  -b cookies.txt \
+  -c cookies.txt
+```
+
+Use both `-b` (send existing cookie) and `-c` (save the new cookie) so your cookie jar stays up to date.
+
+<Note>
+  Browsers handle session refresh automatically when your frontend calls this endpoint. In server-side integrations, make sure to replace the old cookie value with the one returned in the `Set-Cookie` response header.
+</Note>
+
+## Switching organizations
+
+If your account belongs to multiple organizations, you can switch the active organization context without signing out. All subsequent requests will be scoped to the newly selected organization.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/org/switch \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -c cookies.txt \
+  -d '{ "organizationSlug": "second-org-slug" }'
+```
+
+The response returns a refreshed principal reflecting the new `organizationId` and `organizationSlug`.
+
+## Signing out
+
+To invalidate the session and clear the cookie, call the logout endpoint:
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/auth/logout \
+  -b cookies.txt
+```
+
+After a successful logout, the `staffio_session` cookie is cleared and any further requests using the old cookie will receive `401 UNAUTHENTICATED`.
+
+## Employee authentication
+
+Employees authenticate through a separate, organization-scoped endpoint using a username and password. Their sessions are stored in a different cookie (`staffio_employee_session`) and are completely independent from admin user sessions. See [Employee Auth](/api/auth/employee-auth) for details.
+
+<Warning>
+  Never log or store the raw cookie value in plaintext. Treat the session cookie as a secret credential — anyone who holds it can act as the authenticated user until it expires.
+</Warning>

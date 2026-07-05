@@ -1,0 +1,164 @@
+---
+title: "Manage Employee Leave Requests and Approvals"
+sidebarTitle: "Leave Management"
+description: "Review, approve, and reject employee leave requests. Configure yearly leave allowances and monitor leave balances across your team."
+---
+
+Leave management in StaffInOut gives both managers and employees a structured workflow for requesting, reviewing, and approving time off. Managers can submit leave on behalf of employees or respond to requests that employees raise themselves. All leave history is retained so you can accurately report on balances and usage at any time.
+
+## Leave types
+
+Every leave request is categorized with one of four types:
+
+| Type | Description |
+|---|---|
+| `annual` | Planned vacation or personal time off drawn from the employee's yearly leave allowance. |
+| `sick` | Medical or health-related absence drawn from the medical leave allowance. |
+| `unpaid` | Absence that does not draw from any allowance and is not compensated. |
+| `other` | Any other absence type, drawn from the configurable "other" leave allowance. |
+
+Leave allowances for each type are set per organization in **Settings → Leave Allowances** using the `yearlyLeaveDays`, `medicalLeaveDays`, and `otherLeaveDays` fields.
+
+## Leave request lifecycle
+
+A leave request moves through a simple approval workflow from the moment it is submitted to its final state.
+
+<Note>
+  Once a leave request has been approved it cannot be changed. If an approved absence needs to be reversed, you must contact your StaffInOut administrator to handle the correction manually.
+</Note>
+
+| From | To | Who |
+|---|---|---|
+| `pending` | `approved` | Manager |
+| `pending` | `rejected` | Manager |
+| `pending` | `withdrawn` | Employee |
+| `approved` | — | Cannot be changed after approval |
+
+## Submitting a leave request
+
+### Manager submitting on behalf of an employee
+
+Use this endpoint when a manager is creating a leave entry directly — for example, when recording an absence that has already occurred.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/leave-requests \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "employeeId": "emp_01hx3k2b9n",
+    "type": "sick",
+    "reason": "Flu – confirmed by medical certificate",
+    "dates": ["2024-07-15", "2024-07-16"]
+  }'
+```
+
+### Employee submitting their own request
+
+Employees can raise leave requests directly from the employee portal. These arrive in the manager queue with a `pending` status.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/employee/leave-requests \
+  -H "Authorization: Bearer <employee-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "annual",
+    "reason": "Family holiday",
+    "dates": ["2024-08-05", "2024-08-06", "2024-08-07", "2024-08-08", "2024-08-09"]
+  }'
+```
+
+<Info>
+  The `dates` field is an array of ISO 8601 date strings (`YYYY-MM-DD`). You can include any combination of non-consecutive dates in a single request — for example, to cover isolated days within a period that includes weekends or public holidays.
+</Info>
+
+## Multi-day leave requests
+
+To request more than one day off, pass all the relevant dates in the `dates` array. Dates do not need to be consecutive:
+
+```json
+{
+  "employeeId": "emp_01hx3k2b9n",
+  "type": "annual",
+  "dates": ["2024-12-24", "2024-12-27", "2024-12-31"]
+}
+```
+
+This creates a single leave request covering three separate days, which the manager approves or rejects as one decision.
+
+## Reviewing and approving requests
+
+### From the dashboard
+
+<Steps>
+  <Step title="Open Leave Management">
+    Navigate to **Workforce → Leave Management** in the sidebar. Pending requests are shown at the top of the list.
+  </Step>
+  <Step title="Review the request">
+    Click a request to view the employee's name, leave type, requested dates, and any reason they provided.
+  </Step>
+  <Step title="Approve or reject">
+    Click **Approve** to grant the leave or **Reject** to decline it. You can optionally add a note before confirming.
+  </Step>
+</Steps>
+
+### Via the API
+
+**Approve a request:**
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/leave-requests/:leaveRequestId/approve \
+  -H "Authorization: Bearer <token>"
+```
+
+**Reject a request:**
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/leave-requests/:leaveRequestId/reject \
+  -H "Authorization: Bearer <token>"
+```
+
+## Employee withdrawal
+
+An employee can withdraw their own leave request as long as it has not yet been approved. This is useful if plans change before a manager has acted on the request.
+
+```bash
+curl -X POST https://app.staffinout.com/api/v1/employee/leave-requests/:leaveRequestId/withdraw \
+  -H "Authorization: Bearer <employee-token>"
+```
+
+<Warning>
+  Withdrawal is only possible while the request is in `pending` status. Once a manager has approved the request, the employee can no longer withdraw it. Contact a manager to handle any approved leave that needs to be reversed.
+</Warning>
+
+## Filtering leave requests
+
+Use the filter bar on the Leave Management page to narrow the list:
+
+| Filter | Description |
+|---|---|
+| **Status** | Show only `pending`, `approved`, `rejected`, or `withdrawn` requests. |
+| **Type** | Filter by `annual`, `sick`, `unpaid`, or `other`. |
+| **Date range** | Show requests that include dates within a specific period. |
+| **Employee** | Filter by a specific employee's name or ID. |
+
+You can export the filtered results to XLSX using the **Export** button.
+
+## Configuring leave allowances
+
+Leave allowances determine how many days of each type an employee is entitled to per calendar year. Configure these in **Settings → Leave Allowances**:
+
+| Setting | Description |
+|---|---|
+| `yearlyLeaveDays` | Maximum annual leave days per employee per year. |
+| `medicalLeaveDays` | Maximum sick leave days per employee per year. |
+| `otherLeaveDays` | Maximum "other" leave days per employee per year. |
+
+<Note>
+  Unpaid leave does not draw from any allowance and is not capped by these settings.
+</Note>
+
+Allowance balances are tracked per employee and automatically updated when a leave request is approved.
+
+## Viewing leave balances
+
+A complete breakdown of each employee's used, remaining, and pending leave — split by type — is available in the **Reports → Leave Balances** section. Use this report to plan staffing coverage, identify employees approaching their limits, and produce payroll-ready summaries at the end of each period.
