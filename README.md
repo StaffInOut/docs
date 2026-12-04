@@ -1,55 +1,38 @@
-# Mintlify Starter Kit
+# StaffInOut — Documentation
 
-Use the starter kit to get your docs deployed and ready to customize.
+The specification behind [StaffInOut](https://staffinout.com): workforce attendance without biometrics. This repository holds the product documentation and the REST API reference — not the application source, which is private.
 
-Click the green **Use this template** button at the top of this repo to copy the Mintlify starter kit. The starter kit contains examples with
+118 pages, Turkish and English, built with [Mintlify](https://mintlify.com).
 
-- Guide pages
-- Navigation
-- Customizations
-- API reference pages
-- Use of popular components
+## What is in here
 
-**[Follow the full quickstart guide](https://starter.mintlify.com/quickstart)**
+| Folder | Content |
+|---|---|
+| `getting-started/` | Registration, organisation setup, inviting team members |
+| `attendance/` | Locations, login strategies (dynamic QR, static QR, PIN, form), device management, visitor access |
+| `workforce/` | Employees, shifts, leave management, routes |
+| `reports/` | Activity log, timesheets, leave balances, route compliance |
+| `organization/` | Members, settings, billing, subscriptions |
+| `api/` | Endpoint-by-endpoint REST reference: auth, access, employees, shifts, reports, pagination, error codes |
+| `technical/` | Architecture, deployment, environment variables |
+| `legal/` | Privacy and documentation audit notes |
+| `tr/` | Turkish translation of the full set |
 
-## AI-assisted writing
-
-Set up your AI coding tool to work with Mintlify:
+## Running locally
 
 ```bash
-npx skills add https://mintlify.com/docs
-```
-
-This command installs Mintlify's documentation skill for your configured AI tools like Claude Code, Cursor, Windsurf, and others. The skill includes component reference, writing standards, and workflow guidance.
-
-See the [AI tools guides](/ai-tools) for tool-specific setup.
-
-## Development
-
-Install the [Mintlify CLI](https://www.npmjs.com/package/mint) to preview your documentation changes locally. To install, use the following command:
-
-```
 npm i -g mint
-```
-
-Run the following command at the root of your documentation, where your `docs.json` is located:
-
-```
 mint dev
 ```
 
-View your local preview at `http://localhost:3000`.
+Preview at `http://localhost:3000`.
 
-## Publishing changes
+## API conventions worth knowing
 
-Install our GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app) to propagate changes from your repo to your deployment. Changes are deployed to production automatically after pushing to the default branch.
+- All datetimes are stored in **UTC**; organisation-scoped responses return ISO strings with the organisation's offset.
+- Datetime filters sent in are interpreted as UTC and never re-shifted server-side, so filtering stays deterministic.
+- Every resource is scoped to an organisation; pagination is cursor-based.
 
-## Need help?
+---
 
-### Troubleshooting
-
-- If your dev environment isn't running: Run `mint update` to ensure you have the most recent version of the CLI.
-- If a page loads as a 404: Make sure you are running in a folder with a valid `docs.json`.
-
-### Resources
-- [Mintlify documentation](https://mintlify.com/docs)
+BS Digital Teknoloji A.Ş. · İstanbul
